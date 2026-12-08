@@ -378,8 +378,7 @@ private struct AdaptiveCard: View {
             if case let .adaptive(_, goal, _) = rule { return goal.setpoint }; return nil } ?? model.prefs.adaptiveGoal.setpoint
         let forecast = Forecast(history: model.history, now: model.cpu, trend: model.trend,
                                 minutes: Double(model.prefs.lookAheadMinutes), setpoint: active && !model.boost ? setpoint : nil)
-        let target = model.targets.first.flatMap { $0 } ?? model.fans.first?.actual ?? 0
-        let (line, sub) = describe(active: active, setpoint: setpoint, peak: forecast.peak, target: target, preset: preset)
+        let (line, sub) = model.adaptiveSummary
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
@@ -406,18 +405,29 @@ private struct AdaptiveCard: View {
         .padding(.horizontal, 14).padding(.vertical, 12)
         .card()
     }
+}
 
-    private func describe(active: Bool, setpoint: Double, peak: Double, target: Int, preset: CoolingPreset) -> (String, String) {
+extension AppModel {
+    /// One-line status of Adaptive AI for the window card and the menu bar popover.
+    var adaptiveSummary: (title: String, subtitle: String) {
+        let preset = selected
+        let active = preset.isAdaptive
+        let setpoint = preset.rules.first.flatMap { rule -> Double? in
+            if case let .adaptive(_, goal, _) = rule { return goal.setpoint }; return nil } ?? prefs.adaptiveGoal.setpoint
+        let peak = Forecast(history: history, now: cpu, trend: trend, minutes: Double(prefs.lookAheadMinutes),
+                            setpoint: active && !boost ? setpoint : nil).peak
+        let target = targets.first.flatMap { $0 } ?? fans.first?.actual ?? 0
         let rpm = groupedRPM(target)
-        if model.boost {
+        if boost {
+            let back = boostReturnName ?? CoolingPreset.system.displayName
             return (L("Буст — оба вентилятора на максимуме", "Boost — both fans at full speed"),
-                    L("Остановите буст, чтобы вернуть ", "Stop boost to hand control back to ") + preset.displayName)
+                    L("Затем вернётся «\(back)»", "Then back to \(back)"))
         }
         guard active else {
             return (L("Управляет «\(preset.displayName)»", "\(preset.displayName) is in control"),
                     L("Прогноз продолжает работать для сравнения", "Forecast still runs, so you can compare"))
         }
-        let now = model.cpu ?? setpoint
+        let now = cpu ?? setpoint
         if peak > setpoint + 1.5 {
             return (L("Прогноз \(Int(peak.rounded()))° через ~2 мин — заранее до \(rpm)", "Predicted \(Int(peak.rounded()))° in ~2 min — ramping to \(rpm) early"),
                     L("Ранний разгон — меньше шума на пике", "An early ramp means less noise at the peak"))

@@ -209,67 +209,7 @@ struct Chip: View {
     }
 }
 
-// MARK: - Fan rotor
-
-/// Accumulates rotation so speed changes do not make the blades jump.
-final class SpinPhase {
-    private var angle = 0.0
-    private var last: Date?
-    func advance(to date: Date, revolutionsPerSecond: Double) -> Double {
-        if let last { angle = (angle + date.timeIntervalSince(last) * revolutionsPerSecond * 360).truncatingRemainder(dividingBy: 360) }
-        last = date
-        return angle
-    }
-}
-
-struct FanBlades: View {
-    var ring: Color = Color(hex: "#3A3A3F")
-    var ringWidth: CGFloat = 2
-    var hub: Color? = nil
-
-    var body: some View {
-        Canvas { context, size in
-            let s = size.width / 124
-            context.translateBy(x: size.width / 2, y: size.height / 2)
-            context.scaleBy(x: s, y: s)
-            let disc = Path(ellipseIn: CGRect(x: -60, y: -60, width: 120, height: 120))
-            context.fill(disc, with: .color(Tone.well))
-            context.stroke(disc, with: .color(ring), lineWidth: ringWidth)
-            var blade = Path()
-            blade.move(to: CGPoint(x: 3, y: -14))
-            blade.addCurve(to: CGPoint(x: 27, y: -50), control1: CGPoint(x: 15, y: -19), control2: CGPoint(x: 30, y: -28))
-            blade.addCurve(to: CGPoint(x: -5, y: -14), control1: CGPoint(x: 16, y: -53), control2: CGPoint(x: 3, y: -42))
-            blade.closeSubpath()
-            for i in 0..<7 {
-                context.fill(blade.applying(CGAffineTransform(rotationAngle: CGFloat(i) * .pi * 2 / 7)), with: .color(Color(hex: "#C9C9CE")))
-            }
-            let cap = Path(ellipseIn: CGRect(x: -15, y: -15, width: 30, height: 30))
-            context.fill(cap, with: .color(Tone.control))
-            context.stroke(cap, with: .color(Color(hex: "#4A4A50")), lineWidth: 1)
-            if let hub { context.fill(Path(ellipseIn: CGRect(x: -5.5, y: -5.5, width: 11, height: 11)), with: .color(hub)) }
-        }
-    }
-}
-
-struct SpinningFan: View {
-    let rpm: Double
-    let size: CGFloat
-    var ring: Color = Color(hex: "#3A3A3F")
-    var ringWidth: CGFloat = 2
-    var hub: Color? = nil
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var phase = SpinPhase()
-
-    var body: some View {
-        let still = reduceMotion || rpm <= 0
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { timeline in
-            FanBlades(ring: ring, ringWidth: ringWidth, hub: hub)
-                .rotationEffect(.degrees(still ? 0 : phase.advance(to: timeline.date, revolutionsPerSecond: rpm / 1000)))
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
+// MARK: - Fan rotor: see FanRotor.swift
 
 // MARK: - Shared app state
 
@@ -374,6 +314,9 @@ final class AppModel {
     var history: [Double] = []
     var trend = 0.0
     var boost = false
+    /// When a running boost hands control back, and to which profile.
+    var boostEnds: Date?
+    var boostReturnName: String?
     var notice = ""
     var setupTitle: String?
     var menuPreview = ""
@@ -392,6 +335,8 @@ final class AppModel {
     @ObservationIgnored var onSave: (CoolingPreset, String?) throws -> CoolingPreset = { preset, _ in preset }
     @ObservationIgnored var onDelete: (String) throws -> Void = { _ in }
     @ObservationIgnored var onAbout: () -> Void = {}
+    @ObservationIgnored var onOpenWindow: () -> Void = {}
+    @ObservationIgnored var onOpenSettings: () -> Void = {}
     @ObservationIgnored var onLaunchAtLogin: (Bool) -> Void = { _ in }
     @ObservationIgnored var onResetLearning: () -> Void = {}
     @ObservationIgnored private var toastTask: Task<Void, Never>?

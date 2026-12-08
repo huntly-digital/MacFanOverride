@@ -59,6 +59,8 @@
 		E03000000000000000000801 /* StatusMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000021 /* StatusMenu.swift */; };
 		E03000000000000000000802 /* ProfileAutomation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000020 /* ProfileAutomation.swift */; };
 		E03000000000000000000803 /* ProfileAutomationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000004 /* ProfileAutomationTests.swift */; };
+		E03000000000000000000804 /* FanRotor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000022 /* FanRotor.swift */; };
+		E03000000000000000000805 /* StatusPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000023 /* StatusPopover.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -106,6 +108,8 @@
 		E03000000000000000000020 /* ProfileAutomation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAutomation.swift; sourceTree = "<group>"; };
 		E03000000000000000000021 /* StatusMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusMenu.swift; sourceTree = "<group>"; };
 		E03000000000000000000004 /* ProfileAutomationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAutomationTests.swift; sourceTree = "<group>"; };
+		E03000000000000000000022 /* FanRotor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanRotor.swift; sourceTree = "<group>"; };
+		E03000000000000000000023 /* StatusPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusPopover.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -148,6 +152,8 @@
 				F10000000000000000000001 /* main.swift */,
 				E03000000000000000000020 /* ProfileAutomation.swift */,
 				E03000000000000000000021 /* StatusMenu.swift */,
+				E03000000000000000000022 /* FanRotor.swift */,
+				E03000000000000000000023 /* StatusPopover.swift */,
 				F10000000000000000000002 /* Monitor.swift */,
 				F10000000000000000000003 /* FanReadings.swift */,
 				F10000000000000000000004 /* SmokeCheck.swift */,
@@ -301,6 +307,8 @@
 				B10000000000000000000001 /* main.swift in Sources */,
 				E03000000000000000000800 /* ProfileAutomation.swift in Sources */,
 				E03000000000000000000801 /* StatusMenu.swift in Sources */,
+				E03000000000000000000804 /* FanRotor.swift in Sources */,
+				E03000000000000000000805 /* StatusPopover.swift in Sources */,
 				B10000000000000000000002 /* Monitor.swift in Sources */,
 				B10000000000000000000003 /* FanReadings.swift in Sources */,
 				B10000000000000000000004 /* SmokeCheck.swift in Sources */,

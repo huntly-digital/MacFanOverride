@@ -67,6 +67,10 @@ MainActor.assumeIsolated {
         smoke.schedule(for: monitor)
     } else {
         monitor = Monitor()
+        // Opens the menu bar popover after launch, for visual checks.
+        if arguments.elementsEqual(["--show-popover"]) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { MainActor.assumeIsolated { monitor.showStatusPopover() } }
+        }
     }
 #else
     monitor = Monitor()

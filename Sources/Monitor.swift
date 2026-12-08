@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import IOKit.ps
 import ServiceManagement
 import UserNotifications
@@ -26,6 +27,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private var selected: CoolingPreset { allPresets.first { $0.id == selectedID } ?? .system }
     private lazy var model: AppModel = makeModel()
     private var boostReturnID: String?
+    private var boostEnds: Date?
+    private var boostTask: Task<Void, Never>?
     private var triggers = ProfileTriggers()
     private var lastTriggerCheck = -Double.infinity
     private var shaped: (id: String, targets: [Int?])?
@@ -73,6 +76,15 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         status.install()
+        status.makePopoverContent = { [unowned self] in
+            let host = NSHostingController(rootView: StatusPopover().environment(self.model))
+            host.sizingOptions = .preferredContentSize
+            return host
+        }
+        status.onPopoverShow = { [weak self] in
+            self?.refreshDetails(force: true)
+            self?.cooling.refreshStatus()
+        }
         syncDockMode()
         configureStatusMenu()
         configureApplicationMenu()
@@ -164,6 +176,14 @@ final class Monitor: NSObject, NSApplicationDelegate {
         model.onBoost = { [weak self] in self?.toggleBoost() }
         model.onSetup = { [weak self] in self?.performProfileAction() }
         model.onAbout = { [weak self] in self?.showAbout() }
+        model.onOpenWindow = { [weak self] in
+            self?.status.closePopover()
+            self?.showDetails()
+        }
+        model.onOpenSettings = { [weak self] in
+            self?.status.closePopover()
+            self?.openSettings()
+        }
         model.onSave = { [weak self] preset, editing in
             guard let self else { return preset }
             let saved = try self.store.save(preset, fans: self.fanSamples, sensors: self.sensors)
@@ -218,8 +238,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         prefs.menuBarReading(fans: fanSamples, sensors: sensors, trend: trend, profile: selected.displayName)
     }
 
-    private func refreshDetails() {
-        guard details != nil else { return }
+    private func refreshDetails(force: Bool = false) {
+        guard force || details != nil || status.isPopoverShown else { return }
         let presets = allPresets
         let chosen = presets.first { $0.id == selectedID } ?? .system
         let action = cooling.action(for: chosen)
@@ -236,6 +256,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         assign(\.history, cpuSamples.suffix(30).map(\.value))
         assign(\.trend, (trendPerMinute * 10).rounded() / 10)
         assign(\.boost, boostReturnID != nil)
+        assign(\.boostEnds, boostEnds)
+        assign(\.boostReturnName, boostReturnID.flatMap { id in presets.first { $0.id == id }?.displayName })
         assign(\.menuPreview, menuBarReading.title)
         // The design has no helper panel; surface the helper only while the chosen profile is not in effect.
         let needsAttention = active != chosen.id || cooling.needsSetup
@@ -281,6 +303,10 @@ final class Monitor: NSObject, NSApplicationDelegate {
         controller?.window?.makeKeyAndOrderFront(nil)
     }
 
+    /// Opens the classic menu; the popover takes a plain click.
+    func showStatusMenu() { status.showMenu() }
+    func showStatusPopover() { if !status.isPopoverShown { status.togglePopover() } }
+
     private func markActiveProfile() {
         status.markProfiles(active: cooling.activeProfileID, starting: cooling.startingProfileID, startingNote: cooling.statusText)
     }
@@ -292,7 +318,11 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     private func chooseProfile(_ id: String, fromMenu: Bool, automatic: Bool = false, keepBoost: Bool = false) {
         guard let preset = allPresets.first(where: { $0.id == id }) else { return }
-        if !keepBoost { boostReturnID = nil }
+        if !keepBoost {
+            boostReturnID = nil
+            boostEnds = nil
+            boostTask?.cancel()
+        }
         if !automatic { triggers.manualChoice() }
         selectedID = id
         shaped = nil
@@ -311,6 +341,12 @@ final class Monitor: NSObject, NSApplicationDelegate {
             let back = selectedID
             chooseProfile(CoolingPreset.turbo.id, fromMenu: false, keepBoost: true)
             boostReturnID = back
+            boostEnds = Date().addingTimeInterval(5 * 60)
+            boostTask = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(5 * 60))
+                guard !Task.isCancelled, let self, let back = self.boostReturnID else { return }
+                self.chooseProfile(back, fromMenu: false)
+            }
             refreshDetails()
         }
     }
@@ -533,6 +569,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         drivePoller.poll()
         checkTriggers()
         cooling.tick(presetTargets: { [unowned self] in self.liveTargets(for: $0, commit: true) },
-                     visible: details != nil)
+                     visible: details != nil || status.isPopoverShown)
     }
 }

@@ -111,7 +111,7 @@ final class SmokeCheck: @unchecked Sendable {
             MainActor.assumeIsolated { monitor.menu.cancelTracking() }
         }
         RunLoop.main.add(close, forMode: .common)
-        monitor.statusItem?.button?.performClick(nil)
+        monitor.showStatusMenu()
     }
 
     @MainActor private func verifyRoot(_ monitor: Monitor) {
