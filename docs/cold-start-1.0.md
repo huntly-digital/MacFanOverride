@@ -1,31 +1,31 @@
-# Проверка запуска с 0 RPM в MacFanOverride 1.0 (11)
+# Starting from 0 RPM in MacFanOverride 1.0 (11)
 
-7 декабря 2026 года, MacBook Pro M3 Pro, Mac15,7, macOS 27.2.1 (26B131). Проверены установленное приложение из /Applications и работающий хелпер той же сборки. Обе подписи Apple Development проверены. Хеш работающего хелпера совпал с хешем вложенного в приложение.
+December 7, 2026. MacBook Pro M3 Pro, Mac15,7, macOS 27.2.1 (26B131). Tested the app installed in /Applications together with the running helper of the same build. Both Apple Development signatures were verified. The hash of the running helper matched the helper embedded in the app.
 
-## Аппаратные результаты
+## Hardware results
 
-Скорости приведены в RPM в порядке «левый / правый». Оба тахометра, аппаратные цели, режимы и флаг Ftst читались отдельным процессом. Команды подавались через интерфейс приложения. Перед каждой строкой таблицы оба вентилятора стояли.
+Speeds are in RPM, in "left / right" order. Both tachometers, the hardware targets, the fan modes and the Ftst flag were read by a separate process. Commands were issued through the app's UI. Before each row of the table both fans were stopped.
 
-| Программа и профиль | Цели | Фактические RPM в контрольном отсчёте | Первый отсчёт с движением обоих |
+| App and profile | Targets | Actual RPM at the check sample | First sample with both fans moving |
 | --- | ---: | ---: | ---: |
-| Macs Fan Control 1.5.21 (82), максимальные обороты | 5349 / 5777 | 5352 / 5772 | 6,1 с |
-| MacFanOverride, Турбо | 5349 / 5777 | 5352 / 5731 | 5,8 с |
-| MacFanOverride, Вместе | 3000 / 3000 | 2980 / 3005 | 6,8 с |
-| MacFanOverride, Раздельно | 2600 / 3200 | 2597 / 3201 | 5,8 с |
-| MacFanOverride, кривая по Te05 | 2976 / 2976 при первом подтверждении | 2980 / 2993 | 6,9 с |
+| Macs Fan Control 1.5.21 (82), maximum speed | 5349 / 5777 | 5352 / 5772 | 6.1 s |
+| MacFanOverride, Turbo | 5349 / 5777 | 5352 / 5731 | 5.8 s |
+| MacFanOverride, Together | 3000 / 3000 | 2980 / 3005 | 6.8 s |
+| MacFanOverride, Separate | 2600 / 3200 | 2597 / 3201 | 5.8 s |
+| MacFanOverride, curve on Te05 | 2976 / 2976 at first confirmation | 2980 / 2993 | 6.9 s |
 
-Время отсчитывалось от первого аппаратного снимка после выбора профиля. Критерий приёмки фиксированных режимов — три последовательных измерения обоих тахометров в пределах большего из 120 RPM и 5% от цели за 30 секунд. Для MacFanOverride дополнительно проверялась отметка активного профиля в окне. Кривая связывала 35 °C с 2200 RPM, а 75 °C с 4200 RPM. После каждой пробы активировался системный профиль и проверялись оба канала и Ftst.
+Time is counted from the first hardware snapshot after the profile was selected. Acceptance criterion for fixed modes: three consecutive readings of both tachometers within the larger of 120 RPM or 5% of the target, within 30 seconds. For MacFanOverride the active-profile checkmark in the window was checked as well. The curve mapped 35 °C to 2200 RPM and 75 °C to 4200 RPM. After each run the system profile was activated, and both channels and Ftst were checked.
 
-Во второй пробе той же кривой при изменении температуры цель прошла через 2816, 2752, 2924 и 2858 RPM. При целях 2752 и 2924 два тахометра показали соответственно 2753 / 2739 и 2910 / 2927 RPM. Диапазон целей составил 172 RPM. За отведённое время дополнительная семисекундная нагрузка не дала отклонения на 120 RPM от самой первой цели 2816. Возврат в «Авто» подтверждён и в этой пробе.
+In a second run of the same curve, as the temperature changed, the target moved through 2816, 2752, 2924 and 2858 RPM. At targets 2752 and 2924 the two tachometers read 2753 / 2739 and 2910 / 2927 RPM. The targets spanned 172 RPM. Within the allotted time, an extra seven-second load did not move the speed 120 RPM away from the very first target of 2816. Return to Auto was confirmed in this run too.
 
-По завершении три временных пресета удалены, исходная библиотека сверена. Последний аппаратный снимок и ответ хелпера подтвердили системное управление обоими вентиляторами.
+At the end, the three temporary presets were deleted and the original library was compared against the saved one. The last hardware snapshot and the helper's reply confirmed system control of both fans.
 
-## Что изменилось после пробы сборки 10
+## What changed after testing build 10
 
-На холодном старте контроллер принимает команду до того, как её результат становится виден при чтении. В сборке 10 хелпер преждевременно объявлял отказ и передачу управления macOS. Тогда штатный профиль был восстановлен через оригинал. В сборке 11 хелпер сохраняет исходное состояние обоих вентиляторов до записи, ожидает фактической смены режима и отслеживает разгон по тахометрам. При отмене или сбое он отправляет выключение общего режима даже при ещё наблюдаемом нуле. Запись восстановления сохраняется до подтверждения возврата.
+On a cold start the controller accepts a command before its result becomes visible on read. In build 10 the helper declared a failure too early and handed control back to macOS. The stock profile was then restored through the original app. In build 11 the helper saves the original state of both fans before writing, waits for the mode to actually change and tracks the spin-up through the tachometers. On cancel or failure it sends the shared-mode-off command even while a zero is still being read. The recovery record is kept until the return is confirmed.
 
-## Программные проверки и границы
+## Software checks and limits
 
-Имитатор воспроизводит запоздалое включение и выключение общего флага, отказ первого канала, остановку одного вентилятора, истечение сеанса, потерю датчика, сон, обрыв связи и перезапуск хелпера между сохранением журнала и исполнением команды. Отдельно проверены чтение пресетов предыдущих версий, сохранение двух разных правил, отмена в окне во время разгона и отображение результата восстановления.
+A simulator reproduces late switching of the shared flag on and off, failure of the first channel, one fan stopping, session expiry, loss of a sensor, sleep, a dropped connection and a helper restart between saving the journal and executing a command. Separately verified: reading presets from earlier versions, saving two different rules, cancelling in the window during spin-up, and showing the result of a recovery.
 
-Аппаратная проверка относится к указанным модели и сборке macOS. Для пресета с одним ручным каналом и одним системным самостоятельное штатное регулирование второго канала при общем Ftst не установлено. Такой запрос отклоняется до первой записи.
+The hardware results apply to the stated model and macOS build. For a preset with one manual channel and one system channel, it is not established that the second channel keeps regulating itself while the shared Ftst flag is set. Such a request is rejected before the first write.

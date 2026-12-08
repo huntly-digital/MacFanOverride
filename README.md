@@ -4,7 +4,7 @@
 
 MacFanOverride is a native macOS menu bar app that shows every temperature sensor and fan speed on your Mac and lets you take full control of the fans: fixed RPM, temperature curves, adaptive cooling and automatic profile switching. One click hands control back to macOS.
 
-[Install with Homebrew](#install-with-homebrew) · [Build from source](#build-from-source) · [Features](#features) · [Tech specs](#tech-specs) · [Contributing](#contributing)
+[Install with Homebrew](#install-with-homebrew) · [Build from source](#build-from-source) · [Features](#features) · [Tech specs](#tech-specs) · [Contributing](#contributing) · [License](#license)
 
 ---
 
@@ -60,7 +60,7 @@ Remove the app. `--zap` also deletes preferences and saved presets:
 brew uninstall --cask --zap macfanoverride
 ```
 
-> **Status:** the tap `huntly-digital/homebrew-tap` goes live with the first public release. Until then, [build from source](#build-from-source).
+> **Status:** the tap [`huntly-digital/homebrew-tap`](https://github.com/huntly-digital/homebrew-tap) is live; the `macfanoverride` cask is added there with the first public release. Until then, [build from source](#build-from-source).
 
 After installing, open MacFanOverride from `/Applications`, click **Connect helper…** and allow the background item when macOS asks (**System Settings → General → Login Items & Extensions**). Monitoring works without this step; fan control needs it.
 
@@ -150,7 +150,7 @@ Sources/     App: menu bar, windows, presets, polling, XPC client (Swift + C)
 Helper/      Privileged helper: cooling engine, SMC writes, launchd plist
 Tests/       Swift Testing suites and the C actuator harness
 Resources/   App icon and rotor artwork
-docs/        Hardware QA protocols for each release
+docs/        Hardware test protocol for the current release
 ```
 
 ## Running tests
@@ -173,7 +173,7 @@ debug_app=build/Build/Products/Debug/MacFanOverride.app/Contents/MacOS/MacFanOve
 "$debug_app" --smoke-thermal
 ```
 
-Hardware test protocols for each release are in [`docs/`](docs/).
+The hardware test of release 1.0 on `Mac15,7` (cold start from 0 RPM, Turbo, fixed and curve profiles) is in [`docs/cold-start-1.0.md`](docs/cold-start-1.0.md).
 
 ## Contributing
 
@@ -186,3 +186,7 @@ Bug reports, hardware dumps from new Mac models, translations and pull requests 
 ## Disclaimer
 
 MacFanOverride writes to the System Management Controller of your Mac. The helper always tries to return control to macOS on failure, but running fans outside the system's own policy is at your own risk. This project is not affiliated with Apple.
+
+## License
+
+[MIT](LICENSE) © 2026 Huntly Digital. Use it, fork it, ship it.
