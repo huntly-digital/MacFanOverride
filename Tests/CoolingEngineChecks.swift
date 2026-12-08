@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 
 private final class Fake: CoolingIO, CoolingJournal {
     var supportsPairedControl = true
@@ -72,27 +73,28 @@ private final class Fake: CoolingIO, CoolingJournal {
     func engine() throws -> CoolingEngine { try CoolingEngine(io: self, journal: self, now: { self.time }) }
 }
 
-@main private enum CoolingEngineChecks {
+// shortcut: assertions are still precondition, so a failure crashes the test run; move to #expect when touching a check.
+@Suite(.serialized) enum CoolingEngineChecks {
     static let user = UUID(), other = UUID()
     static func apply(_ e: CoolingEngine, _ a: Int? = 3000, _ b: Int? = 3000, _ token: String? = nil) -> CoolingReply {
         e.apply(.init(version: 1, targets: [a, b], lease: token), sender: user)
     }
-    static func seconds(_ count: Int, _ e: CoolingEngine, _ f: Fake, _ token: String) {
+    fileprivate static func seconds(_ count: Int, _ e: CoolingEngine, _ f: Fake, _ token: String) {
         for _ in 0..<count { f.time += 1; e.tick(); _ = e.heartbeat(sender: user, lease: token) }
     }
-    static func handoff(_ e: CoolingEngine, _ f: Fake, _ token: String) {
+    fileprivate static func handoff(_ e: CoolingEngine, _ f: Fake, _ token: String) {
         let result = e.release(sender: user, lease: token)
         precondition(result.state == "recovery" && result.systemControlConfirmed == false && !f.records.isEmpty)
         finishHandoff(e, f)
         precondition(e.status(user).state == "automatic" && e.status(user).systemControlConfirmed == true)
     }
 
-    static func finishHandoff(_ e: CoolingEngine, _ f: Fake) {
+    fileprivate static func finishHandoff(_ e: CoolingEngine, _ f: Fake) {
         for _ in 0..<12 where !f.records.isEmpty { f.time += 1; e.tick() }
         precondition(f.records.isEmpty && !f.diagnostic && f.fans.allSatisfy { $0.mode != 1 })
     }
 
-    static func profiles() throws {
+    @Test static func profiles() throws {
         let f = Fake(), e = try f.engine()
         precondition(e.status(user).pairedControl == true && e.status(user).state == "automatic")
         f.acceptManualAt = f.time + 9 // cold controller retains modes 3 and 0 for several seconds
@@ -120,7 +122,7 @@ private final class Fake: CoolingIO, CoolingJournal {
         print("PASS parked and intervening firmware states, one paired request, three distinct tachometer samples, retargeting and return")
     }
 
-    static func failures() throws {
+    @Test static func failures() throws {
         let f = Fake(), e = try f.engine()
         precondition(apply(e, nil, 3200).state == "invalid" && f.writes.isEmpty)
         precondition(apply(e, 5000, 3000).state == "invalid" && f.writes.isEmpty)
@@ -161,7 +163,7 @@ private final class Fake: CoolingIO, CoolingJournal {
         print("PASS foreign owners, unsupported/mixed profiles, failed writes, bounded spin-up, lease, sensor, sleep and disconnect")
     }
 
-    static func restart() throws {
+    @Test static func restart() throws {
         let f = Fake(), e = try f.engine()
         f.preflightManualSucceeds = true
         let token = apply(e).lease!
@@ -198,7 +200,7 @@ private final class Fake: CoolingIO, CoolingJournal {
         print("PASS restart at every durable intent and hardware write, external override, failed rollback, old journal")
     }
 
-    static func asynchronousController() throws {
+    @Test static func asynchronousController() throws {
         let f = Fake(), e = try f.engine()
         f.enableDelay = 2; f.disableDelay = 2; f.modeDelay = 1; f.targetDelay = 1
         let result = apply(e), token = result.lease!
@@ -238,7 +240,7 @@ private final class Fake: CoolingIO, CoolingJournal {
         print("PASS delayed ON/OFF, delayed mode and target, post-rejection ON after restart, slow readback timeout")
     }
 
-    static func hotSilicon() throws {
+    @Test static func hotSilicon() throws {
         let f = Fake(), e = try f.engine()
         f.update(0, actual: 2000); f.update(1, actual: 2000) // speed macOS runs before the takeover
         f.level = .hot
@@ -263,5 +265,4 @@ private final class Fake: CoolingIO, CoolingJournal {
         print("PASS hot silicon allows only speeds at or above macOS, critical only maximum, missing sensors refuse")
     }
 
-    static func main() throws { try profiles(); try failures(); try restart(); try asynchronousController(); try hotSilicon() }
 }

@@ -1,9 +1,9 @@
 import Foundation
+import Testing
 
-@main
 enum PresetLinkChecks {
-    @MainActor
-    static func main() throws {
+    @Test("Linked and independent fan rules round-trip") @MainActor
+    static func linkedAndIndependentRules() throws {
         let domain = "digital.huntly.MacFanOverride.PresetTests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
@@ -61,6 +61,5 @@ enum PresetLinkChecks {
         let legacy = #"{"id":"x","name":"Legacy","rules":[{"fixed":{"rpm":1900}}]}"#
         let decoded = try JSONDecoder().decode(CoolingPreset.self, from: Data(legacy.utf8))
         precondition(decoded.options == PresetOptions())
-        print("PASS existing independent rules, shared fixed and curve round trips, targets and common limits")
     }
 }

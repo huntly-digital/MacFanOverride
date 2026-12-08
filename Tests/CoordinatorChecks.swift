@@ -1,5 +1,6 @@
 import Foundation
 import ServiceManagement
+import Testing
 
 private actor FakeChannel: CoolingChannel {
     enum Call: Equatable {
@@ -29,8 +30,7 @@ private actor FakeChannel: CoolingChannel {
     func hasNoCall() -> Bool { calls.isEmpty }
 }
 
-@main
-struct CoordinatorChecks {
+@Suite(.serialized) struct CoordinatorChecks {
     static func sample(_ state: String = "automatic", targets: [Int?] = [nil, nil], token: String? = nil,
                        qualified: [Int] = [0, 1]) -> CoolingReply {
         let fans = targets.enumerated().map { i, rpm in
@@ -47,7 +47,7 @@ struct CoordinatorChecks {
         fatalError("State transition timed out")
     }
 
-    @MainActor static func checkManualRefusal() async throws {
+    @Test @MainActor static func checkManualRefusal() async throws {
         let fake = FakeChannel()
         var time = 0.0, failures = 0, updates = 0
         let coordinator = CoolingCoordinator(channel: fake, controlAvailable: true, serviceStatus: { .enabled },
@@ -121,7 +121,7 @@ struct CoordinatorChecks {
         precondition(empty)
     }
 
-    @MainActor static func checkStoppedFans() async throws {
+    @Test @MainActor static func checkStoppedFans() async throws {
         let fake = FakeChannel()
         let coordinator = CoolingCoordinator(channel: fake, controlAvailable: true, serviceStatus: { .enabled },
                                               register: { fatalError("Unexpected registration") })
@@ -204,7 +204,7 @@ struct CoordinatorChecks {
         try await wait { coordinator.activeProfileID == CoolingPreset.system.id }
     }
 
-    @MainActor static func checkHelperUpdate() async throws {
+    @Test @MainActor static func checkHelperUpdate() async throws {
         let channel = FakeChannel()
         var registrations = 0, openedSettings = 0, observations = 0
         var service = SMAppService.Status.enabled
@@ -299,7 +299,7 @@ struct CoordinatorChecks {
         precondition(refreshed == 1 && empty)
     }
 
-    @MainActor static func checkPairedSpinUp() async throws {
+    @Test @MainActor static func checkPairedSpinUp() async throws {
         let fake = FakeChannel()
         var failures = 0, time = 0.0
         let coordinator = CoolingCoordinator(channel: fake, controlAvailable: true, serviceStatus: { .enabled },
@@ -400,7 +400,7 @@ struct CoordinatorChecks {
         try await wait { coordinator.activeProfileID == "system" }
     }
 
-    @MainActor static func main() async throws {
+    @Test @MainActor static func approvalQualificationAndSleep() async throws {
         let fake = FakeChannel()
         var time = 0.0
         var service = SMAppService.Status.requiresApproval
@@ -492,12 +492,10 @@ struct CoordinatorChecks {
         clone.qualifyNext()
         empty = await fake.hasNoCall()
         precondition(empty)
-        precondition(coolingText("Сеанс истёк.") == ("Сеанс истёк.", "The session expired."))
-        precondition(coolingText("Новое сообщение") == ("Новое сообщение", "Новое сообщение"))
-        try await checkManualRefusal()
-        try await checkHelperUpdate()
-        try await checkStoppedFans()
-        try await checkPairedSpinUp()
-        print("PASS approval, background polling, last click wins, confirmed readbacks, release while busy, rejection, qualification, sleep, stale readings, isolated bundle, per-fan refusal, helper updates, parked fans and verified two-fan spin-up")
+    }
+
+    @Test static func helperMessagesInEnglish() {
+        #expect(coolingText("Сеанс истёк.") == ("Сеанс истёк.", "The session expired."))
+        #expect(coolingText("Новое сообщение") == ("Новое сообщение", "Новое сообщение"))
     }
 }
