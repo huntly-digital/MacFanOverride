@@ -55,6 +55,10 @@
 		E03000000000000000000209 /* Thermals.c in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* Thermals.c */; };
 		E03000000000000000000210 /* InternalDriveThermals.c in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000032 /* InternalDriveThermals.c */; };
 		E03000000000000000000300 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000A /* IOKit.framework */; };
+		E03000000000000000000800 /* ProfileAutomation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000020 /* ProfileAutomation.swift */; };
+		E03000000000000000000801 /* StatusMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000021 /* StatusMenu.swift */; };
+		E03000000000000000000802 /* ProfileAutomation.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000020 /* ProfileAutomation.swift */; };
+		E03000000000000000000803 /* ProfileAutomationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000004 /* ProfileAutomationTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -99,6 +103,9 @@
 		E03000000000000000000002 /* CoordinatorChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoordinatorChecks.swift; sourceTree = "<group>"; };
 		E03000000000000000000003 /* PresetLinkChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetLinkChecks.swift; sourceTree = "<group>"; };
 		E03000000000000000000010 /* MacFanOverrideTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MacFanOverrideTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E03000000000000000000020 /* ProfileAutomation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAutomation.swift; sourceTree = "<group>"; };
+		E03000000000000000000021 /* StatusMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusMenu.swift; sourceTree = "<group>"; };
+		E03000000000000000000004 /* ProfileAutomationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAutomationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -139,6 +146,8 @@
 			isa = PBXGroup;
 			children = (
 				F10000000000000000000001 /* main.swift */,
+				E03000000000000000000020 /* ProfileAutomation.swift */,
+				E03000000000000000000021 /* StatusMenu.swift */,
 				F10000000000000000000002 /* Monitor.swift */,
 				F10000000000000000000003 /* FanReadings.swift */,
 				F10000000000000000000004 /* SmokeCheck.swift */,
@@ -203,6 +212,7 @@
 				E03000000000000000000001 /* CoolingEngineChecks.swift */,
 				E03000000000000000000002 /* CoordinatorChecks.swift */,
 				E03000000000000000000003 /* PresetLinkChecks.swift */,
+				E03000000000000000000004 /* ProfileAutomationTests.swift */,
 			); path = Tests; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
@@ -289,6 +299,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				B10000000000000000000001 /* main.swift in Sources */,
+				E03000000000000000000800 /* ProfileAutomation.swift in Sources */,
+				E03000000000000000000801 /* StatusMenu.swift in Sources */,
 				B10000000000000000000002 /* Monitor.swift in Sources */,
 				B10000000000000000000003 /* FanReadings.swift in Sources */,
 				B10000000000000000000004 /* SmokeCheck.swift in Sources */,
@@ -321,6 +333,8 @@
 				E03000000000000000000101 /* CoolingEngineChecks.swift in Sources */,
 				E03000000000000000000102 /* CoordinatorChecks.swift in Sources */,
 				E03000000000000000000103 /* PresetLinkChecks.swift in Sources */,
+				E03000000000000000000803 /* ProfileAutomationTests.swift in Sources */,
+				E03000000000000000000802 /* ProfileAutomation.swift in Sources */,
 				E03000000000000000000200 /* CoolingCoordinator.swift in Sources */,
 				E03000000000000000000201 /* CoolingXPC.swift in Sources */,
 				E03000000000000000000202 /* CoolingClient.swift in Sources */,

@@ -116,7 +116,8 @@ final class SmokeCheck: @unchecked Sendable {
 
     @MainActor private func verifyRoot(_ monitor: Monitor) {
         let items = monitor.menu.items.filter { !$0.isHidden }
-        let presets: [CoolingPreset] = [.system, .turbo, customProfile]
+        let smart = CoolingPreset.smartPresets(fans: [], goal: .balanced)
+        let presets: [CoolingPreset] = [smart.adaptive, .system, smart.silent, .turbo, customProfile]
         // Show, separator, fan heading, two fans, separator, profile heading, profiles, separator, settings, quit.
         guard items.count == presets.count + 10,
               items[0].target === monitor, items[0].action == NSSelectorFromString("showDetails"),

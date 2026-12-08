@@ -26,16 +26,13 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private var selected: CoolingPreset { allPresets.first { $0.id == selectedID } ?? .system }
     private lazy var model: AppModel = makeModel()
     private var boostReturnID: String?
-    private var autoActivatedID: String?, autoReturnID: String?, suppressedTriggerID: String?
+    private var triggers = ProfileTriggers()
     private var lastTriggerCheck = -Double.infinity
     private var shaped: (id: String, targets: [Int?])?
     private var cpuSamples: [(time: Double, value: Double)] = []
     private var trendPerMinute = 0.0
     private var hotWarned = false
-    private var silentFanReads = 0
-    private var fanWarned = false
-    private var spinTimer: Timer?
-    private var spinAngle = 0.0
+    private var fanWatchdog = FanWatchdog()
 
     /// Built-ins first, matching the sidebar; adaptive and silent follow the detected fans.
     private var allPresets: [CoolingPreset] {
@@ -58,10 +55,9 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private var thermalNote: String?
     private var details: MonitorWindow?
 
-    private(set) var statusItem: NSStatusItem?
-    let menu = NSMenu(title: "MacFanOverride")
-    private let fanPlaceholder = NSMenuItem()
-    private var fanItems: [NSMenuItem] = []
+    private lazy var status = StatusMenu { [unowned self] in self.fanSamples.first?.actual }
+    var statusItem: NSStatusItem? { status.item }
+    var menu: NSMenu { status.menu }
 
     init(reader: @escaping @Sendable () -> FanReadings = { FanReadings.readHardware() },
          thermalReader: @escaping @Sendable () -> ThermalReadings = { ThermalReadings.readHardware() },
@@ -76,13 +72,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        statusItem = item
-        if let button = item.button {
-            button.font = .monospacedDigitSystemFont(ofSize: 13, weight: .regular)
-            button.setAccessibilityLabel("MacFanOverride")
-        }
-
+        status.install()
         syncDockMode()
         configureStatusMenu()
         configureApplicationMenu()
@@ -97,7 +87,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
             guard let self, self.details?.window?.isVisible != true else { return }
             self.showDetails()
         }
-        item.menu = menu
         showFans(.waiting)
         showThermals(.waiting)
 
@@ -113,62 +102,13 @@ final class Monitor: NSObject, NSApplicationDelegate {
     }
 
     private func configureStatusMenu() {
-        menu.removeAllItems()
-        fanItems.removeAll()
-        menu.autoenablesItems = false
-        menu.addItem(withTitle: L("Показать MacFanOverride", "Show MacFanOverride"), action: #selector(showDetails), keyEquivalent: "").target = self
-        menu.addItem(.separator())
-        addSection(L("Доступные вентиляторы", "Available fans"))
-        fanPlaceholder.isEnabled = false
-        menu.addItem(fanPlaceholder)
+        status.rebuild(presets: allPresets, target: self)
         refreshFanMenu()
-        menu.addItem(.separator())
-        addSection(L("Профили", "Profiles"))
-        for preset in allPresets {
-            let item = menu.addItem(withTitle: preset.displayName, action: #selector(profileFromMenu(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = preset.id
-        }
         markActiveProfile()
-        menu.addItem(.separator())
-        menu.addItem(withTitle: L("Настройки…", "Settings…"), action: #selector(openSettings), keyEquivalent: ",").target = self
-        menu.addItem(withTitle: L("Выход", "Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
-    }
-
-    private func addSection(_ title: String) {
-        menu.addItem(.sectionHeader(title: title))
     }
 
     private func refreshFanMenu() {
-        let reading = fanReading ?? .waiting
-        fanPlaceholder.isHidden = !fanSamples.isEmpty
-        fanPlaceholder.title = fanSamples.isEmpty ? (reading.note ?? "") : ""
-        while fanItems.count > fanSamples.count { menu.removeItem(fanItems.removeLast()) }
-        for (index, fan) in fanSamples.enumerated() {
-            let name = FanSample.displayName(index: index)
-            if index == fanItems.count {
-                let item = NSMenuItem()
-                let details = NSMenu(title: name)
-                details.autoenablesItems = false
-                for _ in 0..<3 {
-                    details.addItem(withTitle: "", action: nil, keyEquivalent: "").isEnabled = false
-                }
-                item.submenu = details
-                menu.insertItem(item, at: menu.index(of: fanPlaceholder))
-                fanItems.append(item)
-            }
-            let item = fanItems[index]
-            let actual = fan.actual.map(String.init) ?? "—"
-            let title = "\(name) — \(actual) RPM"
-            if item.title != title { item.title = title }
-            item.toolTip = reading.note
-            let values = [(L("Сейчас", "Current"), fan.actual), (L("Минимум", "Minimum"), fan.minimum),
-                          (L("Максимум", "Maximum"), fan.maximum)]
-            for (row, value) in zip(item.submenu?.items ?? [], values) {
-                let text = "\(value.0)    \(value.1.map(String.init) ?? "—") RPM"
-                if row.title != text { row.title = text }
-            }
-        }
+        status.showFans(fanSamples, note: (fanReading ?? .waiting).note)
     }
 
     private func configureApplicationMenu() {
@@ -260,7 +200,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         return controller
     }
 
-    @objc private func showDetails() {
+    @objc func showDetails() {
         let controller = mainController()
         if model.screen == .settings { model.screen = .dashboard }
         model.launchAtLogin = SMAppService.mainApp.status == .enabled
@@ -321,7 +261,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         model.revision += 1
     }
 
-    @objc private func openSettings() {
+    @objc func openSettings() {
         let controller = mainController()
         model.draft = nil
         model.editingID = nil
@@ -342,20 +282,10 @@ final class Monitor: NSObject, NSApplicationDelegate {
     }
 
     private func markActiveProfile() {
-        let active = cooling.activeProfileID
-        for row in menu.items {
-            guard let id = row.representedObject as? String else { continue }
-            if cooling.startingProfileID == id {
-                row.state = .mixed
-                row.toolTip = cooling.statusText
-            } else {
-                row.state = active == id ? .on : .off
-                row.toolTip = nil
-            }
-        }
+        status.markProfiles(active: cooling.activeProfileID, starting: cooling.startingProfileID, startingNote: cooling.statusText)
     }
 
-    @objc private func profileFromMenu(_ row: NSMenuItem) {
+    @objc func profileFromMenu(_ row: NSMenuItem) {
         guard let id = row.representedObject as? String else { return }
         chooseProfile(id, fromMenu: true)
     }
@@ -363,11 +293,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private func chooseProfile(_ id: String, fromMenu: Bool, automatic: Bool = false, keepBoost: Bool = false) {
         guard let preset = allPresets.first(where: { $0.id == id }) else { return }
         if !keepBoost { boostReturnID = nil }
-        if !automatic, let auto = autoActivatedID {
-            // A manual choice wins until the trigger stops matching.
-            suppressedTriggerID = auto
-            autoActivatedID = nil
-        }
+        if !automatic { triggers.manualChoice() }
         selectedID = id
         shaped = nil
         let accepted = cooling.activate(preset) { [weak self] in
@@ -429,20 +355,15 @@ final class Monitor: NSObject, NSApplicationDelegate {
             }
         }
         let match = store.custom.first { $0.options.triggers.contains(where: active) }
-        if let match {
-            guard match.id != suppressedTriggerID, match.id != autoActivatedID, boostReturnID == nil else { return }
-            if autoActivatedID == nil { autoReturnID = selectedID }
-            autoActivatedID = match.id
-            chooseProfile(match.id, fromMenu: false, automatic: true)
-            if prefs.alertAutoSwitch {
+        switch triggers.evaluate(match: match?.id, selected: selectedID, boosting: boostReturnID != nil) {
+        case .none: break
+        case .activate(let id):
+            chooseProfile(id, fromMenu: false, automatic: true)
+            if prefs.alertAutoSwitch, let match {
                 notify(L("Пресет включён автоматически", "Preset switched on"), match.displayName)
             }
-        } else {
-            suppressedTriggerID = nil
-            if let auto = autoActivatedID {
-                autoActivatedID = nil
-                if selectedID == auto { chooseProfile(autoReturnID ?? CoolingPreset.adaptiveID, fromMenu: false, automatic: true) }
-            }
+        case .restore(let id):
+            chooseProfile(id, fromMenu: false, automatic: true)
         }
     }
 
@@ -462,14 +383,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         cpuSamples.append((now, value))
         cpuSamples.removeAll { now - $0.time > 180 }
-        let recent = cpuSamples.filter { now - $0.time <= 60 }
-        if recent.count >= 3 {
-            let mt = recent.map(\.time).reduce(0, +) / Double(recent.count)
-            let mv = recent.map(\.value).reduce(0, +) / Double(recent.count)
-            let num = recent.reduce(0) { $0 + ($1.time - mt) * ($1.value - mv) }
-            let den = recent.reduce(0) { $0 + ($1.time - mt) * ($1.time - mt) }
-            trendPerMinute = den > 0 ? num / den * 60 : 0
-        }
+        if let slope = temperatureSlopePerMinute(cpuSamples.filter { now - $0.time <= 60 }) { trendPerMinute = slope }
         if prefs.learnPerApp, let app = NSWorkspace.shared.frontmostApplication,
            let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier {
             var stats = prefs.appStats
@@ -491,21 +405,14 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     /// A fan we drive that reads 0 or nothing for three polls in a row.
     private func checkFans() {
-        guard prefs.alertFanFailure, let active = cooling.activeProfileID, active != CoolingPreset.system.id else {
-            silentFanReads = 0
-            return
-        }
+        let watching = prefs.alertFanFailure && cooling.activeProfileID.map { $0 != CoolingPreset.system.id } == true
         let wanted = shaped?.targets ?? []
         let silent = fanSamples.indices.contains { i in
             (wanted.indices.contains(i) ? wanted[i] : nil) != nil && (fanSamples[i].actual ?? 0) == 0
         }
-        silentFanReads = silent ? silentFanReads + 1 : 0
-        if silentFanReads >= 3, !fanWarned {
-            fanWarned = true
+        if fanWatchdog.observe(silent: silent, watching: watching) {
             notify(L("Вентилятор не отвечает", "A fan stopped responding"),
                    L("Проверьте MacFanOverride. Управление можно вернуть macOS.", "Open MacFanOverride. You can hand control back to macOS."))
-        } else if silentFanReads == 0 {
-            fanWarned = false
         }
     }
 
@@ -534,49 +441,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
     }
 
     private func updateIndicator() {
-        guard let button = statusItem?.button else { return }
         let reading = menuBarReading
-        syncSpinner(reading.icon == .spin)
-        let image = reading.icon == .spin ? (button.image ?? reading.icon.image) : reading.icon.image
-        if button.image !== image { button.image = image }
-        button.imagePosition = image == nil ? .noImage : (reading.title.isEmpty ? .imageOnly : .imageLeft)
-        if button.title != reading.title { button.title = reading.title }
-        let help = cooling.startingProfileID != nil ? reading.help + " · " + cooling.statusText : reading.help
-        let tooltip = help.isEmpty ? "MacFanOverride" : "MacFanOverride · " + help
-        if button.toolTip != tooltip { button.toolTip = tooltip }
-        button.setAccessibilityValue(reading.title.isEmpty ? tooltip : reading.title)
-    }
-
-    /// Rotates the template rotor at a fraction of the left fan speed; 10 frames per second.
-    private func syncSpinner(_ on: Bool) {
-        guard on != (spinTimer != nil) else { return }
-        spinTimer?.invalidate()
-        spinTimer = nil
-        guard on else { return }
-        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.spinFrame() }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        spinTimer = timer
-    }
-
-    private func spinFrame() {
-        guard let button = statusItem?.button, let base = StatusIcon.templateImage else { return }
-        let rpm = Double(fanSamples.first?.actual ?? 0)
-        guard rpm > 0 || button.image == nil else { return }
-        spinAngle = (spinAngle - rpm / 2000 * 36).truncatingRemainder(dividingBy: 360)
-        let angle = spinAngle
-        let image = NSImage(size: base.size, flipped: false) { rect in
-            let t = NSAffineTransform()
-            t.translateX(by: rect.midX, yBy: rect.midY)
-            t.rotate(byDegrees: angle)
-            t.translateX(by: -rect.midX, yBy: -rect.midY)
-            t.concat()
-            base.draw(in: rect)
-            return true
-        }
-        image.isTemplate = true
-        button.image = image
+        status.show(reading, help: cooling.startingProfileID != nil ? reading.help + " · " + cooling.statusText : reading.help)
     }
 
     private func recordTemperature(_ value: Double?, sensorID: String?) {
@@ -640,7 +506,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         cooling.disconnect()
         timer?.invalidate()
-        spinTimer?.invalidate()
+        status.stop()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
     }
 
