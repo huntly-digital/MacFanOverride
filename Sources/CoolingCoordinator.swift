@@ -59,7 +59,7 @@ final class CoolingCoordinator {
     private var unavailableFans = Set<Int>()
     private var updatingHelper = false
     private var attemptedUpdate = false
-    private var updateError: String?
+    private var updateError: (ru: String, en: String)?
     var onChange: (() -> Void)?
     var onActivationFailure: (() -> Void)?
 
@@ -238,7 +238,7 @@ final class CoolingCoordinator {
         if !controlAvailable { return L("Управление вентиляторами доступно в установленном MacFanOverride.", "Fan control is available in the installed MacFanOverride app.") }
         if updatingHelper { return L("macOS обновляет фоновую службу MacFanOverride.", "macOS is updating the MacFanOverride background service.") }
         if let updateError, serviceStatus() != .requiresApproval {
-            return L("Не удалось обновить помощника. ", "Could not update the helper. ") + updateError
+            return L("Не удалось обновить помощника. ", "Could not update the helper. ") + L(updateError.ru, updateError.en)
         }
         if let notice { return L(notice.0, notice.1) }
         if let failure {
@@ -318,7 +318,7 @@ final class CoolingCoordinator {
             }
         default:
             do { try register() }
-            catch { notice = (error.localizedDescription, error.localizedDescription) }
+            catch { notice = coolingText(error.localizedDescription) }
         }
         refreshStatus()
         onChange?()
@@ -556,7 +556,7 @@ final class CoolingCoordinator {
             do {
                 try await refreshRegistration()
             } catch {
-                if ticket == generation { updateError = error.localizedDescription }
+                if ticket == generation { updateError = coolingText(error.localizedDescription) }
             }
             if ticket == generation && enabled {
                 start(.status)
@@ -669,7 +669,7 @@ final class CoolingCoordinator {
                 let actual = result.failedActual.flatMap { $0.indices.contains(index) ? $0[index] : nil }
                 return "F\(index) \(actual.map(String.init) ?? "—") → \(target)"
             }.joined(separator: " · ")
-            let detail = result.issue?.explanation ?? (result.message, result.message)
+            let detail = result.issue?.explanation ?? coolingText(result.message)
             failure = (detail.0, detail.1, readings.isEmpty ? "" : readings + " RPM.")
             notice = nil
             return

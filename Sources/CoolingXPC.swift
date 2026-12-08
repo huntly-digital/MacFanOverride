@@ -68,7 +68,7 @@ enum CoolingFailure: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .reason(let text): return text
-        case .control(let issue): return issue.explanation.ru
+        case .control(let issue): return issue.explanation.ru // the app shows CoolingReply.issue, not this text
         }
     }
 }

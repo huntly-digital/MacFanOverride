@@ -492,6 +492,8 @@ struct CoordinatorChecks {
         clone.qualifyNext()
         empty = await fake.hasNoCall()
         precondition(empty)
+        precondition(coolingText("Сеанс истёк.") == ("Сеанс истёк.", "The session expired."))
+        precondition(coolingText("Новое сообщение") == ("Новое сообщение", "Новое сообщение"))
         try await checkManualRefusal()
         try await checkHelperUpdate()
         try await checkStoppedFans()
