@@ -1,80 +1,188 @@
 # MacFanOverride
 
-Утилита для строки меню macOS. Базовый вид строки меню показывает цветной значок и среднюю температуру ядер CPU, например `74°C`. В меню значка команда **Показать MacFanOverride** открывает мониторинг. Раздел **Доступные вентиляторы** показывает текущие RPM каждого вентилятора, а в его подменю видны минимальные и максимальные обороты. Ниже можно выбрать **Системный авто**, **Турбо** или собственный пресет. Галочка отмечает подтверждённый активный профиль. Под списком находятся **Настройки…** и **Выход**. Пункт **Настройки…** сразу открывает настройки в главном окне. В карточках вентиляторов видны измеренные обороты, аппаратный диапазон и цель выбранного профиля. Рядом находится таблица температур. Закрытие окна возвращает к работе из строки меню.
+**Free, open-source fan control for Apple Silicon Macs. No subscription, no "Pro" tier, no locked features.**
 
-В **Настройки → Строка меню** можно независимо выбрать значок, датчик и обороты одного или всех вентиляторов, включить десятые доли или стрелку изменения. Стрелка появляется при разнице от 2 °C между соседними измерениями выбранного датчика. Кнопка **Только температура** возвращает базовый вид. Явный выбор индикатора из прежней версии сохраняется при обновлении.
+MacFanOverride is a native macOS menu bar app that shows every temperature sensor and fan speed on your Mac and lets you take full control of the fans: fixed RPM, temperature curves, adaptive cooling and automatic profile switching. One click hands control back to macOS.
 
-В разделе **Основные** переключатель **Показывать приложение в Dock** меняет режим сразу. Кнопка **О MacFanOverride…** в этом разделе открывает окно с версией и номером сборки.
+[Install with Homebrew](#install-with-homebrew) · [Build from source](#build-from-source) · [Features](#features) · [Tech specs](#tech-specs) · [Contributing](#contributing)
 
-На MacBook Pro M3 Pro **Mac15,7** сборка **1.0 (12)** показывает температуры шести энергоэффективных и шести производительных ядер CPU, четырёх кластеров GPU, а также средние для CPU и GPU. В таблице есть группы аккумулятора, питания, Wi-Fi, трекпада и внутреннего SSD. Модель диска и его температуру приложение читает через NVMe SMART. В строку меню можно вынести любое из 29 показаний. Значение `0 RPM` означает, что вентилятор остановился. Прочерк появляется при пропуске, недостоверном показании или задержке ответа. Диапазон показывает минимум и максимум, заявленные контроллером. В автоматическом режиме вентилятор может остановиться. Для других моделей остаётся чтение RPM и границ по аппаратным индексам, если их предоставляет контроллер.
+---
 
-## Настройки и профили в 1.0
+## Why this project exists
 
-В сборке **1.0 (11)** выбор «Турбо» или пресета с двумя целевыми скоростями запускает вентиляторы из состояния 0 RPM на Mac15,7 с macOS 27.2.1 (26B131). Пока вентиляторы набирают обороты, окно и строка меню показывают разгон. Активный профиль получает галочку после трёх измерений в пределах допуска на обоих каналах. Выбор «Авто macOS» прекращает разгон или активный профиль. При потере связи, превышении температурного порога или истечении срока подтверждения хелпер проверяет возврат управления macOS. [Результаты проверки на M3 Pro](docs/cold-start-1.0.md)
+Most fan utilities for macOS are either paid apps or free apps with the useful parts cut out: manual curves, per-fan control, sensor choice or automation sit behind a paywall or a subscription. Controlling a fan in your own computer should not need a license key.
 
-Для общей скорости выберите **Вместе → Фиксированный**, для двух разных скоростей — **Раздельно → Фиксированный** у каждого вентилятора. В режиме **По температуре** задайте датчик и две точки кривой. Профиль с одним ручным каналом и другим в «Авто» можно сохранить. Применение такого сочетания на этой модели закрыто, пока самостоятельное регулирование второго вентилятора при общем флаге ручного режима не подтверждено.
+MacFanOverride has three goals:
 
-В сборке **1.0 (6)** библиотека профилей, настройки и редактор открываются в одном окне. В **Настройки…** можно сразу изменить язык, единицы, точность и источник для строки меню. Кнопка **Назад** возвращает на предыдущую страницу. Выбранный размер окна сохраняется.
+- **No paywall.** Every feature is in the free build. Nothing is reserved for a paid tier, and there never will be one.
+- **Your rules.** Pick the sensor, the curve, the RPM range and when a profile turns on. The app does not hide settings to keep things "simple".
+- **Full control and transparency.** The source is open. You can read exactly what the privileged helper writes to the SMC, build it yourself and sign it with your own Apple Developer account.
 
-Клик по профилю в библиотеке или меню запускает его применение, если доступно управление. Галочка отмечает профиль, который подтвердил контроллер. В карточках раздельно показаны фактические и целевые RPM. При отказе интерфейс показывает причину и сохраняет отметку подтверждённого профиля.
+## Features
 
-**Новый пресет…** открывает редактор внутри главного окна. Для каждого вентилятора можно задать системный режим, фиксированные RPM или кривую с двумя точками в °C и RPM. График обновляется при редактировании. Сохранённый профиль появляется в библиотеке.
+**Monitoring** (no admin rights needed)
+- Live RPM, target and hardware min/max for every fan.
+- 29 sensors on a MacBook Pro M3 Pro: each P-core and E-core, GPU clusters, CPU and GPU averages, battery, power, Wi-Fi, trackpad and the internal SSD (read through NVMe SMART).
+- Menu bar readout you configure: icon style, any sensor, one fan or all fans, tenths of a degree, a trend arrow.
+- °C or °F, English or Russian, with or without a Dock icon.
 
-На испытанном MacBook Pro M3 Pro в сборке 6 штатный запрос ручного режима для F0 был отклонён. Оба канала сохранили системный режим. [Проверка сборки 6](docs/compact-1.0.md)
+**Control** (through a signed helper)
+- **Auto (macOS)** – hand control back to the system at any time.
+- **Turbo** – both fans at maximum.
+- **Fixed RPM** – one speed for all fans (*Together*) or a different speed per fan (*Separate*).
+- **Temperature curve** – choose a sensor and two points (°C → RPM), drawn live in the editor.
+- **Adaptive** – holds a temperature goal (*Quiet* 72 °C, *Balanced* 65 °C, *Cool* 56 °C) with a speed ceiling, and reacts to the temperature trend before it peaks.
+- **Triggers** – switch a preset on automatically while Xcode is open, at night (22:00–08:00) or on battery, and return to the previous profile afterwards. A manual choice always wins.
+- A profile is marked active only after the controller confirms the target RPM on every fan.
 
-Сборка **1.0 (7)** сверяет свою версию с ответом работающего хелпера. Если хелпер устарел и оба вентилятора находятся под управлением macOS, приложение в `/Applications/MacFanOverride.app` обновляет регистрацию службы. Команда `--helper-status` возвращает версию запущенного хелпера в поле `helperBuild`. На MacBook Pro M3 Pro переход со службы сборки 5 на сборку 7 прошёл при штатном управлении обоими вентиляторами.
+**Safety**
+- The helper holds control on an 8-second lease. If the app quits, crashes or stops answering, the fans go back to macOS.
+- Over the thermal limit, after sleep, or on any write failure the helper restores system control and verifies it.
+- A watchdog warns when a driven fan reports 0 RPM for three polls in a row.
 
-Сборка **1.0 (8)** учитывает остановку вентиляторов системой на Mac15,7. Если контроллер сообщает системный режим 3, нулевую цель и 0 RPM, профиль, которому нужен этот вентилятор, показывает ожидание. После естественного запуска можно снова выбрать профиль и проверить отклик. Изменение показаний само по себе не запускает проверку или профиль. Фактическое включение «Турбо» требует подтверждения ручного режима и целевых оборотов на обоих вентиляторах.
+## Install with Homebrew
 
-В **1.0 (9)** новый пресет для двух вентиляторов открывается в режиме **Вместе**. Один ползунок или одно введённое значение задаёт одинаковые RPM. Для температурной кривой выберите датчик и задайте две точки на графике либо в полях. Общие обороты ограничены пересечением аппаратных диапазонов. В режиме **Раздельно** каждому вентилятору можно назначить своё правило, в том числе управление macOS. Кнопка **Сохранить** записывает настройки пресета. Выбор профиля в библиотеке обращается к хелперу. Прежние пресеты открываются с раздельными настройками.
+Homebrew is the recommended way to install and update MacFanOverride. The cask installs a signed and notarized build into `/Applications`:
 
-## Сборка и запуск
+```bash
+brew install --cask huntly-digital/tap/macfanoverride
+```
 
-Откройте `MacFanOverride.xcodeproj` в Xcode, выберите схему **MacFanOverride** и **My Mac**. В параметрах подписи обоих targets выберите свою команду Apple Development. Локальный Release собирается из корня проекта.
+Update with the rest of your Homebrew packages:
 
-```sh
+```bash
+brew upgrade --cask macfanoverride
+```
+
+Remove the app. `--zap` also deletes preferences and saved presets:
+
+```bash
+brew uninstall --cask --zap macfanoverride
+```
+
+> **Status:** the tap `huntly-digital/homebrew-tap` goes live with the first public release. Until then, [build from source](#build-from-source).
+
+After installing, open MacFanOverride from `/Applications`, click **Connect helper…** and allow the background item when macOS asks (**System Settings → General → Login Items & Extensions**). Monitoring works without this step; fan control needs it.
+
+## Build from source
+
+### Requirements
+
+- macOS 15 Sequoia or later on Apple Silicon
+- Xcode 16 or later (Swift 6)
+- An Apple Development certificate for fan control. A free Apple ID works for local builds. Monitoring alone runs with ad-hoc signing.
+
+If you don't have Xcode yet, Homebrew can fetch it through `xcodes`:
+
+```bash
+brew install xcodes
+```
+
+```bash
+xcodes install --latest --select
+```
+
+### Build in Xcode
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/huntly-digital/MacFanOverride.git
+   ```
+
+2. Open `MacFanOverride.xcodeproj`, select the **MacFanOverride** scheme and **My Mac**.
+3. Under **Signing & Capabilities**, choose your team for **both** targets: the app and `MacFanOverrideHelper`. They must be signed by the same team, or the app will refuse to talk to the helper.
+4. Build with ⌘B or run with ⌘R.
+
+### Build from the command line
+
+```bash
 xcodebuild -project MacFanOverride.xcodeproj -scheme MacFanOverride -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build build
-open build/Build/Products/Release/MacFanOverride.app
 ```
 
-Минимальная версия сборки — macOS 15, язык — Swift 6. Приложение использует AppKit и IOKit. Мониторинг работает с обычными правами пользователя. Для управления установите подписанный Release в «Программы», запустите его оттуда и нажмите **Подключить помощник…**. Если macOS запросит разрешение, нажмите **Разрешить в macOS…** и включите фоновый элемент. Приложение и собственная служба должны иметь действительные подписи одной команды Apple. Debug по умолчанию имеет подпись ad hoc и подходит для проверки интерфейса.
-
-## Проверка оборудования
-
-Исполняемый файл поддерживает однократный снимок телеметрии и прежний вывод текущих RPM:
-
-```sh
-app=build/Build/Products/Release/MacFanOverride.app/Contents/MacOS/MacFanOverride
-"$app" --telemetry
-"$app" --sample
-"$app" --helper-status
+```bash
+cp -R build/Build/Products/Release/MacFanOverride.app /Applications/
 ```
 
-Обороты и диапазоны считываются каждые две секунды. Датчики платы опрашиваются каждые четыре секунды, внутренний SSD — каждые 30 секунд. У каждого источника своя фоновая очередь, одновременно у источника может выполняться один запрос. При длительном ответе интерфейс показывает прочерк. После пробуждения приложение начинает новый цикл чтения. Если вызов драйвера навсегда заблокируется, для восстановления этого источника может потребоваться перезапуск. При простое CPU контроллер может вернуть последнее значение зоны. Время в меню относится к чтению SMC.
+```bash
+open /Applications/MacFanOverride.app
+```
 
-## Тесты
+macOS only registers the helper for an app launched from `/Applications`. Debug builds are signed ad hoc by default and are meant for UI work.
 
-Логика движка хелпера, координатора и профилей покрыта тестами Swift Testing в цели `MacFanOverrideTests`. Запуск: ⌘U в Xcode или
+### Command-line diagnostics
 
-```sh
+The app binary doubles as a diagnostic tool:
+
+```bash
+app=/Applications/MacFanOverride.app/Contents/MacOS/MacFanOverride
+"$app" --telemetry       # one snapshot of all sensors and fans
+"$app" --sample          # current RPM of each fan
+"$app" --helper-status   # running helper version (helperBuild) and state
+```
+
+## Tech specs
+
+| | |
+|---|---|
+| Version | 1.0 |
+| Platform | macOS 15 Sequoia or later, Apple Silicon |
+| Tested hardware | MacBook Pro 14" M3 Pro (`Mac15,7`), 2 fans: F0 1350–5349 RPM, F1 1458–5777 RPM |
+| Language | Swift 6 (strict concurrency), C for the IOKit/SMC layer |
+| UI | SwiftUI popover and windows on an AppKit status item, Core Animation fan rotors |
+| Hardware access | IOKit: AppleSMC for fans and sensors, NVMe SMART for the SSD |
+| Privilege model | Unprivileged app plus a launchd helper registered with `SMAppService`, talking over XPC |
+| Helper | `digital.huntly.MacFanOverride.helper`, `KeepAlive`, 8 s control lease |
+| Polling | Fans every 2 s, board sensors every 4 s, SSD every 30 s; one background queue per source |
+| Memory | ~13 MiB physical footprint with the menu closed |
+| CPU | ~0.1 % of one core while idle in the menu bar |
+| Tests | Swift Testing (`MacFanOverrideTests`) plus a C harness for SMC writes |
+| Dependencies | None. No third-party packages, no analytics, no network access |
+
+### Hardware support
+
+Monitoring of fan RPM and fan limits works on any Mac whose SMC exposes them. Named sensors and **fan control are verified only on `Mac15,7`**. On other models the app reads what the controller reports and keeps writes disabled until that model is tested. If you own a different Mac, a `--telemetry` dump in an issue helps add it.
+
+## Project structure
+
+```
+Sources/     App: menu bar, windows, presets, polling, XPC client (Swift + C)
+Helper/      Privileged helper: cooling engine, SMC writes, launchd plist
+Tests/       Swift Testing suites and the C actuator harness
+Resources/   App icon and rotor artwork
+docs/        Hardware QA protocols for each release
+```
+
+## Running tests
+
+```bash
 xcodebuild test -project MacFanOverride.xcodeproj -scheme MacFanOverride -destination 'platform=macOS,arch=arm64'
 ```
 
-Проверка C-кода записи в SMC подменяет функции SMC и собирается отдельно:
+The SMC write code is tested with stubbed SMC calls and builds on its own:
 
-```sh
+```bash
 xcrun clang -ISources -IHelper Tests/FanActuatorChecks.c -framework IOKit -framework CoreFoundation -o /tmp/mfo-actuator-checks && /tmp/mfo-actuator-checks
 ```
 
-## Проверки Debug
+Debug builds also include two smoke scenarios that stall a hardware read and simulate sleep and wake. Each opens the menu, checks the result and exits with code 0 on success:
 
-На проверенном Mac можно запустить два сценария по очереди. Первый начинает с реального чтения обоих вентиляторов и задерживает следующий запрос. Второй подаёт тестовые данные, задерживает температуру, затем имитирует сон и пробуждение приложения. Каждый сценарий открывает меню и завершается самостоятельно. Код возврата 0 означает успех.
-
-```sh
-xcodebuild -project MacFanOverride.xcodeproj -scheme MacFanOverride -configuration Debug -destination 'platform=macOS,arch=arm64' -derivedDataPath build build
+```bash
 debug_app=build/Build/Products/Debug/MacFanOverride.app/Contents/MacOS/MacFanOverride
 "$debug_app" --smoke-stall
 "$debug_app" --smoke-thermal
 ```
 
-Аппаратные проверки описаны в [протоколе второго этапа](docs/stage-2-qa.md). Проверка меню, окна и ресурсов версии 0.2.1 — в [протоколе интерфейса](docs/interface-0.2.1.md).
+Hardware test protocols for each release are in [`docs/`](docs/).
+
+## Contributing
+
+Bug reports, hardware dumps from new Mac models, translations and pull requests are welcome.
+
+1. Open an issue describing the change or the bug. For hardware problems, include your model identifier (`sysctl hw.model`), macOS version and the `--telemetry` output.
+2. Keep pull requests focused. Run the test suite before submitting.
+3. Changes to the helper or SMC writes need a note on how they were tested on real hardware.
+
+## Disclaimer
+
+MacFanOverride writes to the System Management Controller of your Mac. The helper always tries to return control to macOS on failure, but running fans outside the system's own policy is at your own risk. This project is not affiliated with Apple.
