@@ -1,0 +1,411 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B10000000000000000000001 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* main.swift */; };
+		B10000000000000000000002 /* Monitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* Monitor.swift */; };
+		B10000000000000000000003 /* FanReadings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* FanReadings.swift */; };
+		B10000000000000000000004 /* SmokeCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* SmokeCheck.swift */; };
+		B10000000000000000000005 /* ReadFans.c in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* ReadFans.c */; };
+		B10000000000000000000006 /* RotorTemplate.png in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* RotorTemplate.png */; };
+		B10000000000000000000007 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000008 /* AppIcon.icns */; };
+		B10000000000000000000008 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* AppKit.framework */; };
+		B10000000000000000000009 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000A /* IOKit.framework */; };
+		B10000000000000000000010 /* HardwarePoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* HardwarePoller.swift */; };
+		B10000000000000000000017 /* DesignKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000017 /* DesignKit.swift */; };
+		B10000000000000000000016 /* MonitorWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* MonitorWindow.swift */; };
+		B10000000000000000000011 /* ThermalReadings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000011 /* ThermalReadings.swift */; };
+		B10000000000000000000012 /* Thermals.c in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* Thermals.c */; };
+		B10000000000000000000032 /* InternalDriveThermals.c in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000032 /* InternalDriveThermals.c */; };
+		D03000000000000000000500 /* AppPreferences.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000100 /* AppPreferences.swift */;  };
+		D03000000000000000000501 /* SettingsWindow.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000101 /* SettingsWindow.swift */;  };
+		D03000000000000000000502 /* Presets.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000102 /* Presets.swift */;  };
+		D03000000000000000000503 /* PresetEditor.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000103 /* PresetEditor.swift */;  };
+		D03000000000000000000504 /* CoolingCoordinator.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000104 /* CoolingCoordinator.swift */;  };
+		D03000000000000000000505 /* CoolingXPC.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000105 /* CoolingXPC.swift */;  };
+		D03000000000000000000506 /* CoolingClient.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000106 /* CoolingClient.swift */;  };
+		D03000000000000000000600 /* CoolingEngine.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000200 /* CoolingEngine.swift */;  };
+		D03000000000000000000601 /* CoolingHardware.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000201 /* CoolingHardware.swift */;  };
+		D03000000000000000000602 /* CoolingDaemon.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000202 /* CoolingDaemon.swift */;  };
+		D03000000000000000000603 /* FanActuator.c in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000203 /* FanActuator.c */;  };
+		D03000000000000000000604 /* CoolingXPC.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000105 /* CoolingXPC.swift */;  };
+		D03000000000000000000605 /* ReadFans.c in Sources */ = { isa = PBXBuildFile; fileRef = F10000000000000000000005 /* ReadFans.c */;  };
+		D03000000000000000000710 /* Security.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = D03000000000000000000300 /* Security.framework */;  };
+		D03000000000000000000711 /* ServiceManagement.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = D03000000000000000000301 /* ServiceManagement.framework */;  };
+		D03000000000000000000720 /* IOKit.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = F1000000000000000000000A /* IOKit.framework */;  };
+		D03000000000000000000721 /* Security.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = D03000000000000000000300 /* Security.framework */;  };
+		D03000000000000000000730 /* MacFanOverrideHelper in Embed Helper */ = { isa = PBXBuildFile; fileRef = D03000000000000000000400 /* MacFanOverrideHelper */; settings = { ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		D03000000000000000000731 /* digital.huntly.MacFanOverride.helper.plist in Embed LaunchDaemon */ = { isa = PBXBuildFile; fileRef = D03000000000000000000205 /* digital.huntly.MacFanOverride.helper.plist */;  };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F10000000000000000000001 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* Monitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Monitor.swift; sourceTree = "<group>"; };
+		F10000000000000000000003 /* FanReadings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanReadings.swift; sourceTree = "<group>"; };
+		F10000000000000000000004 /* SmokeCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmokeCheck.swift; sourceTree = "<group>"; };
+		F10000000000000000000005 /* ReadFans.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = ReadFans.c; sourceTree = "<group>"; };
+		F10000000000000000000006 /* ReadFans.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ReadFans.h; sourceTree = "<group>"; };
+		F10000000000000000000007 /* RotorTemplate.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = RotorTemplate.png; sourceTree = "<group>"; };
+		F10000000000000000000008 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
+		F10000000000000000000009 /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
+		F1000000000000000000000A /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
+		F1000000000000000000000B /* MacFanOverride.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacFanOverride.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F10000000000000000000010 /* HardwarePoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwarePoller.swift; sourceTree = "<group>"; };
+		F10000000000000000000017 /* DesignKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignKit.swift; sourceTree = "<group>"; };
+		F10000000000000000000016 /* MonitorWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitorWindow.swift; sourceTree = "<group>"; };
+		F10000000000000000000011 /* ThermalReadings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThermalReadings.swift; sourceTree = "<group>"; };
+		F10000000000000000000012 /* Thermals.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = Thermals.c; sourceTree = "<group>"; };
+		F10000000000000000000032 /* InternalDriveThermals.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = InternalDriveThermals.c; sourceTree = "<group>"; };
+		F10000000000000000000013 /* Thermals.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Thermals.h; sourceTree = "<group>"; };
+		F10000000000000000000033 /* InternalDriveThermals.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = InternalDriveThermals.h; sourceTree = "<group>"; };
+		F10000000000000000000014 /* SMCRead.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SMCRead.h; sourceTree = "<group>"; };
+		F10000000000000000000015 /* TelemetryBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = TelemetryBridge.h; sourceTree = "<group>"; };
+		D03000000000000000000100 /* AppPreferences.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPreferences.swift; sourceTree = "<group>"; };
+		D03000000000000000000101 /* SettingsWindow.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindow.swift; sourceTree = "<group>"; };
+		D03000000000000000000102 /* Presets.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presets.swift; sourceTree = "<group>"; };
+		D03000000000000000000103 /* PresetEditor.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetEditor.swift; sourceTree = "<group>"; };
+		D03000000000000000000104 /* CoolingCoordinator.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingCoordinator.swift; sourceTree = "<group>"; };
+		D03000000000000000000105 /* CoolingXPC.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingXPC.swift; sourceTree = "<group>"; };
+		D03000000000000000000106 /* CoolingClient.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingClient.swift; sourceTree = "<group>"; };
+		D03000000000000000000200 /* CoolingEngine.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingEngine.swift; sourceTree = "<group>"; };
+		D03000000000000000000201 /* CoolingHardware.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingHardware.swift; sourceTree = "<group>"; };
+		D03000000000000000000202 /* CoolingDaemon.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingDaemon.swift; sourceTree = "<group>"; };
+		D03000000000000000000203 /* FanActuator.c */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = FanActuator.c; sourceTree = "<group>"; };
+		D03000000000000000000204 /* FanActuator.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = FanActuator.h; sourceTree = "<group>"; };
+		D03000000000000000000205 /* digital.huntly.MacFanOverride.helper.plist */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = digital.huntly.MacFanOverride.helper.plist; sourceTree = "<group>"; };
+		D03000000000000000000300 /* Security.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
+		D03000000000000000000301 /* ServiceManagement.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = System/Library/Frameworks/ServiceManagement.framework; sourceTree = SDKROOT; };
+		D03000000000000000000400 /* MacFanOverrideHelper */ = { isa = PBXFileReference; explicitFileType = compiled.mach-o.executable; includeInIndex = 0; path = MacFanOverrideHelper; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A20000000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000008 /* AppKit.framework in Frameworks */,
+				B10000000000000000000009 /* IOKit.framework in Frameworks */,
+				D03000000000000000000710 /* Security.framework in Frameworks */,
+				D03000000000000000000711 /* ServiceManagement.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D03000000000000000000811 /* Frameworks */ = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (
+				D03000000000000000000720 /* IOKit.framework in Frameworks */,
+				D03000000000000000000721 /* Security.framework in Frameworks */,
+			); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000002 /* Sources */,
+				D03000000000000000000800 /* Helper */,
+				A10000000000000000000003 /* Resources */,
+				A10000000000000000000004 /* Frameworks */,
+				A10000000000000000000005 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000002 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000001 /* main.swift */,
+				F10000000000000000000002 /* Monitor.swift */,
+				F10000000000000000000003 /* FanReadings.swift */,
+				F10000000000000000000004 /* SmokeCheck.swift */,
+				F10000000000000000000005 /* ReadFans.c */,
+				F10000000000000000000010 /* HardwarePoller.swift */,
+				F10000000000000000000017 /* DesignKit.swift */,
+				F10000000000000000000016 /* MonitorWindow.swift */,
+				D03000000000000000000100 /* AppPreferences.swift */,
+				D03000000000000000000101 /* SettingsWindow.swift */,
+				D03000000000000000000102 /* Presets.swift */,
+				D03000000000000000000103 /* PresetEditor.swift */,
+				D03000000000000000000104 /* CoolingCoordinator.swift */,
+				D03000000000000000000105 /* CoolingXPC.swift */,
+				D03000000000000000000106 /* CoolingClient.swift */,
+				F10000000000000000000011 /* ThermalReadings.swift */,
+				F10000000000000000000012 /* Thermals.c */,
+				F10000000000000000000032 /* InternalDriveThermals.c */,
+				F10000000000000000000013 /* Thermals.h */,
+				F10000000000000000000033 /* InternalDriveThermals.h */,
+				F10000000000000000000014 /* SMCRead.h */,
+				F10000000000000000000015 /* TelemetryBridge.h */,
+				F10000000000000000000006 /* ReadFans.h */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000003 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000007 /* RotorTemplate.png */,
+				F10000000000000000000008 /* AppIcon.icns */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000004 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000009 /* AppKit.framework */,
+				F1000000000000000000000A /* IOKit.framework */,
+				D03000000000000000000300 /* Security.framework */,
+				D03000000000000000000301 /* ServiceManagement.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000005 /* Products */ = {
+			isa = PBXGroup;
+			children = ( F1000000000000000000000B /* MacFanOverride.app */, D03000000000000000000400 /* MacFanOverrideHelper */, );
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D03000000000000000000800 /* Helper */ = { isa = PBXGroup; children = (
+				D03000000000000000000200 /* CoolingEngine.swift */,
+				D03000000000000000000201 /* CoolingHardware.swift */,
+				D03000000000000000000202 /* CoolingDaemon.swift */,
+				D03000000000000000000203 /* FanActuator.c */,
+				D03000000000000000000204 /* FanActuator.h */,
+				D03000000000000000000205 /* digital.huntly.MacFanOverride.helper.plist */,
+			); path = Helper; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D03000000000000000000812 /* Embed Helper */ = { isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = Contents/Library/LaunchServices; dstSubfolderSpec = 1; name = "Embed Helper"; files = (
+				D03000000000000000000730 /* MacFanOverrideHelper in Embed Helper */,
+			); runOnlyForDeploymentPostprocessing = 0; };
+		D03000000000000000000813 /* Embed LaunchDaemon */ = { isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = Contents/Library/LaunchDaemons; dstSubfolderSpec = 1; name = "Embed LaunchDaemon"; files = (
+				D03000000000000000000731 /* digital.huntly.MacFanOverride.helper.plist in Embed LaunchDaemon */,
+			); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXContainerItemProxy section */
+		D03000000000000000000821 /* PBXContainerItemProxy */ = { isa = PBXContainerItemProxy; containerPortal = A40000000000000000000001 /* Project object */; proxyType = 1; remoteGlobalIDString = D03000000000000000000820; remoteInfo = MacFanOverrideHelper; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		D03000000000000000000822 /* MacFanOverrideHelper */ = { isa = PBXTargetDependency; target = D03000000000000000000820 /* MacFanOverrideHelper */; targetProxy = D03000000000000000000821 /* PBXContainerItemProxy */; };
+/* End PBXTargetDependency section */
+
+/* Begin PBXNativeTarget section */
+		A30000000000000000000001 /* MacFanOverride */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A50000000000000000000002 /* Target configuration list */;
+			buildPhases = (
+				A20000000000000000000001 /* Sources */,
+				A20000000000000000000002 /* Frameworks */,
+				A20000000000000000000003 /* Resources */,
+				D03000000000000000000812 /* Embed Helper */,
+				D03000000000000000000813 /* Embed LaunchDaemon */,
+			);
+			buildRules = ();
+			dependencies = ( D03000000000000000000822 /* MacFanOverrideHelper */, );
+			name = MacFanOverride;
+			productName = MacFanOverride;
+			productReference = F1000000000000000000000B /* MacFanOverride.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D03000000000000000000820 /* MacFanOverrideHelper */ = { isa = PBXNativeTarget; buildConfigurationList = D03000000000000000000830 /* Helper configuration list */; buildPhases = ( D03000000000000000000810 /* Sources */, D03000000000000000000811 /* Frameworks */, ); buildRules = (); dependencies = (); name = MacFanOverrideHelper; productName = MacFanOverrideHelper; productReference = D03000000000000000000400 /* MacFanOverrideHelper */; productType = "com.apple.product-type.tool"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A40000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					A30000000000000000000001 = { ProvisioningStyle = Manual; };
+					D03000000000000000000820 = { ProvisioningStyle = Manual; };
+				};
+			};
+			buildConfigurationList = A50000000000000000000001 /* Project configuration list */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = ( en, Base, );
+			mainGroup = A10000000000000000000001;
+			productRefGroup = A10000000000000000000005 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = ( A30000000000000000000001 /* MacFanOverride */, D03000000000000000000820 /* MacFanOverrideHelper */, );
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A20000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000006 /* RotorTemplate.png in Resources */,
+				B10000000000000000000007 /* AppIcon.icns in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A20000000000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B10000000000000000000001 /* main.swift in Sources */,
+				B10000000000000000000002 /* Monitor.swift in Sources */,
+				B10000000000000000000003 /* FanReadings.swift in Sources */,
+				B10000000000000000000004 /* SmokeCheck.swift in Sources */,
+				B10000000000000000000010 /* HardwarePoller.swift in Sources */,
+				B10000000000000000000017 /* DesignKit.swift in Sources */,
+				B10000000000000000000016 /* MonitorWindow.swift in Sources */,
+				D03000000000000000000500 /* AppPreferences.swift in Sources */,
+				D03000000000000000000501 /* SettingsWindow.swift in Sources */,
+				D03000000000000000000502 /* Presets.swift in Sources */,
+				D03000000000000000000503 /* PresetEditor.swift in Sources */,
+				D03000000000000000000504 /* CoolingCoordinator.swift in Sources */,
+				D03000000000000000000505 /* CoolingXPC.swift in Sources */,
+				D03000000000000000000506 /* CoolingClient.swift in Sources */,
+				B10000000000000000000011 /* ThermalReadings.swift in Sources */,
+				B10000000000000000000012 /* Thermals.c in Sources */,
+				B10000000000000000000032 /* InternalDriveThermals.c in Sources */,
+				B10000000000000000000005 /* ReadFans.c in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D03000000000000000000810 /* Sources */ = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
+				D03000000000000000000600 /* CoolingEngine.swift in Sources */,
+				D03000000000000000000601 /* CoolingHardware.swift in Sources */,
+				D03000000000000000000602 /* CoolingDaemon.swift in Sources */,
+				D03000000000000000000603 /* FanActuator.c in Sources */,
+				D03000000000000000000604 /* CoolingXPC.swift in Sources */,
+				D03000000000000000000605 /* ReadFans.c in Sources */,
+			); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A60000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A60000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		A60000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 16;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Sources/Info.plist;
+				INFOPLIST_KEY_LSUIElement = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = digital.huntly.MacFanOverride;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/TelemetryBridge.h;
+			};
+			name = Debug;
+		};
+		A60000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 16;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Sources/Info.plist;
+				INFOPLIST_KEY_LSUIElement = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = digital.huntly.MacFanOverride;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/TelemetryBridge.h;
+			};
+			name = Release;
+		};
+		D03000000000000000000831 /* Debug */ = { isa = XCBuildConfiguration; buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				CURRENT_PROJECT_VERSION = 12;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources", );
+				MARKETING_VERSION = 1.0;
+				OTHER_CODE_SIGN_FLAGS = "$(inherited) --identifier $(PRODUCT_BUNDLE_IDENTIFIER)";
+				PRODUCT_BUNDLE_IDENTIFIER = digital.huntly.MacFanOverride.helper;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = Helper/FanActuator.h;
+			}; name = Debug; };
+		D03000000000000000000832 /* Release */ = { isa = XCBuildConfiguration; buildSettings = {
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Manual;
+				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
+				CURRENT_PROJECT_VERSION = 12;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources", );
+				MARKETING_VERSION = 1.0;
+				OTHER_CODE_SIGN_FLAGS = "$(inherited) --identifier $(PRODUCT_BUNDLE_IDENTIFIER)";
+				PRODUCT_BUNDLE_IDENTIFIER = digital.huntly.MacFanOverride.helper;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = Helper/FanActuator.h;
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
+			}; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A50000000000000000000001 /* Project configuration list */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( A60000000000000000000001 /* Debug */, A60000000000000000000002 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A50000000000000000000002 /* Target configuration list */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( A60000000000000000000003 /* Debug */, A60000000000000000000004 /* Release */, );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D03000000000000000000830 /* Helper configuration list */ = { isa = XCConfigurationList; buildConfigurations = ( D03000000000000000000831 /* Debug */, D03000000000000000000832 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = A40000000000000000000001 /* Project object */;
+}

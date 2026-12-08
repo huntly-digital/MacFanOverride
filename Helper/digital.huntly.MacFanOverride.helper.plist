@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+    <key>Label</key><string>digital.huntly.MacFanOverride.helper</string>
+    <key>BundleProgram</key><string>Contents/Library/LaunchServices/MacFanOverrideHelper</string>
+    <key>MachServices</key><dict><key>digital.huntly.MacFanOverride.helper</key><true/></dict>
+    <key>AssociatedBundleIdentifiers</key><array><string>digital.huntly.MacFanOverride</string></array>
+    <key>KeepAlive</key><true/>
+    <key>ThrottleInterval</key><integer>3</integer>
+</dict></plist>

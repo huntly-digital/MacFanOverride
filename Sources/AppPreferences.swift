@@ -1,0 +1,326 @@
+import AppKit
+
+enum AppLanguage: String, CaseIterable {
+    case system, russian = "ru", english = "en"
+}
+
+enum TemperatureUnit: String {
+    case celsius = "C", fahrenheit = "F"
+    var symbol: String { "°" + rawValue }
+}
+
+enum StatusIcon: String, CaseIterable, Codable {
+    case color, mono, spin, none
+
+    @MainActor var image: NSImage? {
+        switch self {
+        case .color: return Self.colorImage
+        case .mono, .spin: return Self.templateImage
+        case .none: return nil
+        }
+    }
+
+    @MainActor static let templateImage: NSImage? = {
+        let file = Bundle.main.url(forResource: "RotorTemplate", withExtension: "png")
+        let image = file.flatMap { NSImage(contentsOf: $0) }
+            ?? NSImage(systemSymbolName: "fanblades.fill", accessibilityDescription: nil)
+        image?.size = NSSize(width: 18, height: 18)
+        image?.isTemplate = true
+        return image
+    }()
+
+    @MainActor private static let colorImage: NSImage? = {
+        guard let file = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+              let source = NSImage(contentsOf: file) else { return templateImage }
+        // Keep only a menu-sized bitmap; the app icon contains large Dock representations.
+        let size = NSSize(width: 18, height: 18)
+        let image = NSImage(size: size)
+        image.lockFocus()
+        source.draw(in: NSRect(origin: .zero, size: size), from: .zero, operation: .sourceOver, fraction: 1)
+        image.unlockFocus()
+        image.isTemplate = false
+        return image
+    }()
+}
+
+enum StatusFan: String, CaseIterable, Codable {
+    case none, first, second, all
+}
+
+struct StatusLayout: Equatable, Codable {
+    var icon: StatusIcon
+    var fan: StatusFan
+    var sensorID: String?
+    var showsTrend: Bool
+    var showTenths: Bool
+
+    static let basic = Self(icon: .color, fan: .none, sensorID: "cpu.average", showsTrend: false, showTenths: false)
+
+    fileprivate var visible: Self {
+        var layout = self
+        if layout.sensorID?.isEmpty == true { layout.sensorID = nil }
+        if layout.icon == .none && layout.fan == .none && layout.sensorID == nil {
+            layout.icon = .mono
+        }
+        return layout
+    }
+}
+
+struct MenuBarReading: Equatable {
+    let title: String
+    let help: String
+    let icon: StatusIcon
+}
+
+final class AppPreferences {
+    // Replace at startup when using an isolated defaults suite.
+    private static let sharedLock = NSLock()
+    // Guarded by sharedLock.
+    nonisolated(unsafe) private static var current = AppPreferences(defaults: .standard)
+    static var shared: AppPreferences {
+        get { sharedLock.lock(); defer { sharedLock.unlock() }; return current }
+        set { sharedLock.lock(); defer { sharedLock.unlock() }; current = newValue }
+    }
+
+    private let defaults: UserDefaults
+    var onChange: (() -> Void)?
+
+    private var savedLayout: StatusLayout
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+        if let data = defaults.data(forKey: Key.layout),
+           let config = try? PropertyListDecoder().decode(StatusLayout.self, from: data) {
+            savedLayout = config.visible
+        } else if let id = defaults.string(forKey: Key.indicator), !id.isEmpty {
+            savedLayout = StatusLayout(icon: .mono, fan: id == "rpm" ? .all : .none,
+                                       sensorID: id == "rpm" ? nil : id, showsTrend: false,
+                                       showTenths: defaults.object(forKey: Key.precise) as? Bool ?? true)
+        } else {
+            savedLayout = .basic
+        }
+    }
+
+    private enum Key {
+        static let language = "appLanguage"
+        static let unit = "temperatureUnit"
+        static let precise = "preciseTemperatures"
+        static let indicator = "statusIndicator"
+        static let layout = "menuBarLayout"
+        static let dock = "showInDock"
+        static let accent = "accentColor"
+        static let percent = "menuBarPercent"
+        static let profile = "menuBarProfile"
+        static let goal = "adaptiveGoal"
+        static let lookAhead = "adaptiveLookAhead"
+        static let perApp = "learnPerApp"
+        static let appRules = "appRules"
+        static let appStats = "appStats"
+        static let warnAbove = "warnAbove"
+        static let alertSwitch = "alertAutoSwitch"
+        static let alertFan = "alertFanFailure"
+    }
+
+    private func set<T: Equatable>(_ value: T, _ key: String, current: T) {
+        guard value != current else { return }
+        defaults.set(value, forKey: key)
+        onChange?()
+    }
+
+    private func setJSON<T: Encodable & Equatable>(_ value: T, _ key: String, current: T) {
+        guard value != current, let data = try? JSONEncoder().encode(value) else { return }
+        defaults.set(data, forKey: key)
+        onChange?()
+    }
+
+    private func json<T: Decodable>(_ key: String, _ fallback: T) -> T {
+        defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) } ?? fallback
+    }
+
+    static let accents = ["#0A84FF", "#5E5CE6", "#30B0C7", "#30D158", "#FF9F0A"]
+    var accentHex: String {
+        get { defaults.string(forKey: Key.accent).flatMap { Self.accents.contains($0) ? $0 : nil } ?? Self.accents[0] }
+        set { set(newValue, Key.accent, current: accentHex) }
+    }
+    var menuBarPercent: Bool {
+        get { defaults.bool(forKey: Key.percent) }
+        set { set(newValue, Key.percent, current: menuBarPercent) }
+    }
+    var menuBarProfile: Bool {
+        get { defaults.bool(forKey: Key.profile) }
+        set { set(newValue, Key.profile, current: menuBarProfile) }
+    }
+    var adaptiveGoal: AdaptiveGoal {
+        get { defaults.string(forKey: Key.goal).flatMap(AdaptiveGoal.init(rawValue:)) ?? .balanced }
+        set { set(newValue.rawValue, Key.goal, current: adaptiveGoal.rawValue) }
+    }
+    var lookAheadMinutes: Int {
+        get { min(5, max(1, defaults.object(forKey: Key.lookAhead) as? Int ?? 3)) }
+        set { set(min(5, max(1, newValue)), Key.lookAhead, current: lookAheadMinutes) }
+    }
+    var learnPerApp: Bool {
+        get { defaults.object(forKey: Key.perApp) as? Bool ?? true }
+        set { set(newValue, Key.perApp, current: learnPerApp) }
+    }
+    var appRules: [String: AppRule] {
+        get { json(Key.appRules, [:]) }
+        set { setJSON(newValue, Key.appRules, current: appRules) }
+    }
+    /// Observed peaks per app bundle ID. Stays on this Mac.
+    var appStats: [String: AppStat] {
+        get { json(Key.appStats, [:]) }
+        // Written every few seconds while learning, so it does not notify observers.
+        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.appStats) }
+    }
+    var warnAbove: Int {
+        get { min(100, max(70, defaults.object(forKey: Key.warnAbove) as? Int ?? 92)) }
+        set { set(min(100, max(70, newValue)), Key.warnAbove, current: warnAbove) }
+    }
+    var alertAutoSwitch: Bool {
+        get { defaults.object(forKey: Key.alertSwitch) as? Bool ?? true }
+        set { set(newValue, Key.alertSwitch, current: alertAutoSwitch) }
+    }
+    var alertFanFailure: Bool {
+        get { defaults.object(forKey: Key.alertFan) as? Bool ?? true }
+        set { set(newValue, Key.alertFan, current: alertFanFailure) }
+    }
+
+    var language: AppLanguage {
+        get { defaults.string(forKey: Key.language).flatMap(AppLanguage.init(rawValue:)) ?? .system }
+        set {
+            guard language != newValue else { return }
+            defaults.set(newValue.rawValue, forKey: Key.language)
+            onChange?()
+        }
+    }
+
+    var unit: TemperatureUnit {
+        get { defaults.string(forKey: Key.unit).flatMap(TemperatureUnit.init(rawValue:)) ?? .celsius }
+        set {
+            guard unit != newValue else { return }
+            defaults.set(newValue.rawValue, forKey: Key.unit)
+            onChange?()
+        }
+    }
+
+    var preciseTemperatures: Bool {
+        get { defaults.object(forKey: Key.precise) as? Bool ?? true }
+        set {
+            guard preciseTemperatures != newValue else { return }
+            defaults.set(newValue, forKey: Key.precise)
+            onChange?()
+        }
+    }
+
+    var statusLayout: StatusLayout {
+        get { savedLayout }
+        set {
+            let config = newValue.visible
+            guard config != savedLayout,
+                  let data = try? PropertyListEncoder().encode(config) else { return }
+            defaults.set(data, forKey: Key.layout)
+            savedLayout = config
+            onChange?()
+        }
+    }
+
+    var showInDock: Bool {
+        get { defaults.bool(forKey: Key.dock) }
+        set {
+            guard showInDock != newValue else { return }
+            defaults.set(newValue, forKey: Key.dock)
+            onChange?()
+        }
+    }
+
+    func menuBarReading(fans: [FanSample], sensors: [SensorReading], trend: String?, profile: String? = nil) -> MenuBarReading {
+        let layout = statusLayout
+        var fields: [String] = []
+        var details: [String] = []
+        if let sensorID = layout.sensorID {
+            let sensor = sensors.first { $0.id == sensorID }
+            var value = formattedTemperature(sensor?.celsius, tenths: layout.showTenths, space: "")
+            if layout.showsTrend, sensor?.celsius?.isFinite == true, let trend, !trend.isEmpty {
+                value += " " + trend
+            }
+            fields.append(value)
+            let sensorName = sensor?.displayName ?? text("Датчик", "Sensor") + " " + sensorID
+            details.append(sensorName + " · " + value)
+        }
+        if layout.fan != .none {
+            let indices: [Int]
+            switch layout.fan {
+            case .first: indices = [0]
+            case .second: indices = [1]
+            case .all: indices = Array(fans.indices)
+            case .none: indices = []
+            }
+            let speeds = indices.map { index -> String in
+                let actual = fans.indices.contains(index) ? fans[index].actual : nil
+                return actual.map(String.init) ?? "—"
+            }
+            fields.append((speeds.isEmpty ? "—" : speeds.joined(separator: " / ")) + " RPM")
+            for (index, speed) in zip(indices, speeds) {
+                details.append(FanSample.displayName(index: index) + " · " + speed + " RPM")
+            }
+        }
+        if menuBarPercent, let fan = fans.first, let actual = fan.actual, let low = fan.minimum, let high = fan.maximum, high > low {
+            let percent = Int((Double(actual - low) / Double(high - low) * 100).rounded())
+            fields.append("\(min(100, max(0, percent)))%")
+        }
+        if menuBarProfile, let profile {
+            fields.append(profile)
+            details.append(text("Профиль", "Profile") + " · " + profile)
+        }
+        return MenuBarReading(title: fields.joined(separator: " · "),
+                              help: details.joined(separator: "\n"), icon: layout.icon)
+    }
+
+    var usesRussian: Bool {
+        switch language {
+        case .russian: return true
+        case .english: return false
+        case .system:
+            let supported = Locale.preferredLanguages.lazy.compactMap { tag -> String? in
+                let code = tag.lowercased().prefix { $0 != "-" && $0 != "_" }
+                return code == "ru" || code == "en" ? String(code) : nil
+            }
+            return supported.first == "ru"
+        }
+    }
+
+    func text(_ ru: String, _ en: String) -> String { usesRussian ? ru : en }
+
+    func temperature(_ celsius: Double?) -> String {
+        formattedTemperature(celsius, tenths: preciseTemperatures, space: " ")
+    }
+
+    private func formattedTemperature(_ celsius: Double?, tenths: Bool, space: String) -> String {
+        let unit = unit
+        guard let celsius, celsius.isFinite else { return "—" + space + unit.symbol }
+        let value = unit == .fahrenheit ? celsius * 9 / 5 + 32 : celsius
+        let result = String(format: tenths ? "%.1f" : "%.0f", value)
+        return (usesRussian ? result.replacingOccurrences(of: ".", with: ",") : result) + space + unit.symbol
+    }
+}
+
+enum AppRule: String, Codable, CaseIterable, Sendable {
+    case auto, precool, quiet, max
+
+    var displayName: String {
+        switch self {
+        case .auto: return L("Решает AI", "Let AI decide")
+        case .precool: return L("Заранее охлаждать", "Pre-cool")
+        case .quiet: return L("Тихий предел", "Quiet cap")
+        case .max: return L("Максимум", "Max cooling")
+        }
+    }
+}
+
+struct AppStat: Codable, Equatable, Sendable {
+    var name: String
+    var peak: Double
+    var seconds: Double
+}
+
+func L(_ ru: String, _ en: String) -> String { AppPreferences.shared.text(ru, en) }

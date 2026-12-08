@@ -1,0 +1,259 @@
+#if DEBUG
+import AppKit
+
+// The reference-Mac fan test starts with real RPM. The temperature test uses
+// two artificial channels so a missing value and a late result are repeatable.
+final class SmokeCheck: @unchecked Sendable {
+    let preferences: UserDefaults
+    private let suiteName: String
+    private let thermal: Bool
+    private let lock = NSLock()
+    private var fanReads = 0
+    private var thermalReads = 0
+    private let delayed = DispatchSemaphore(value: 0)
+    private let recovery = DispatchSemaphore(value: 0)
+    private let customProfile = CoolingPreset(id: "smoke.custom", name: "Тестовый профиль", rules: [.system, .system])
+    @MainActor private var phase = 0
+    @MainActor private var menuOpened = false
+    @MainActor private var initialTitle = ""
+    @MainActor private var beforeWakeTitle = ""
+    @MainActor private var menuObserver: NSObjectProtocol?
+
+    init(thermal: Bool) {
+        self.thermal = thermal
+        let name = "digital.huntly.MacFanOverride.smoke." + UUID().uuidString
+        suiteName = name
+        preferences = UserDefaults(suiteName: name)!
+        preferences.set("ru", forKey: "appLanguage")
+        preferences.set(false, forKey: "preciseTemperatures")
+        // Exercise the migration of the previous release's RPM choice.
+        preferences.set("rpm", forKey: "statusIndicator")
+    }
+
+    func read() -> FanReadings {
+        lock.lock()
+        fanReads += 1
+        let attempt = fanReads
+        lock.unlock()
+        if !thermal {
+            if attempt == 2 { _ = delayed.wait(timeout: .now() + 50) }
+            return FanReadings.readHardware()
+        }
+        return .values([FanSample(actual: 0, minimum: 1100, maximum: 5000),
+                        FanSample(actual: 1800 + attempt, minimum: 1300, maximum: 5500)])
+    }
+
+    func readThermals() -> ThermalReadings {
+        lock.lock()
+        thermalReads += 1
+        let attempt = thermalReads
+        lock.unlock()
+        let a: Double?
+        let b: Double
+        if !thermal {
+            a = 40 + Double(attempt)
+            b = 50
+        } else {
+            switch attempt {
+            case 1: (a, b) = (40.6, 49)
+            case 2: (a, b) = (nil, 51)
+            case 3:
+                _ = delayed.wait(timeout: .now() + 50)
+                (a, b) = (91, 92) // Completed after wake; must never restore old rows.
+            default:
+                if attempt == 4 { _ = recovery.wait(timeout: .now() + 50) }
+                (a, b) = (43, 52)
+            }
+        }
+        return .values([SensorReading(id: "QA01", label: "Датчик A", celsius: a),
+                        SensorReading(id: "QB02", label: "Датчик B", celsius: b)], Date())
+    }
+
+    @MainActor func schedule(for monitor: Monitor) {
+        let stopped = FanSample(actual: 0, minimum: 1100, maximum: 5000)
+        let missing = FanSample(actual: nil, minimum: nil, maximum: nil)
+        precondition(FanReadings.values([stopped, missing]).title(previousCount: 0) == "0 / — RPM")
+        precondition(FanReadings.values([missing, stopped]).title(previousCount: 0) == "— / 0 RPM")
+        precondition(FanReadings.unavailable.title(previousCount: 2) == "— / — RPM")
+        do {
+            try PresetStore(defaults: preferences).save(customProfile, fans: [stopped, stopped], sensors: [])
+        } catch { fail("could not seed isolated custom profile: \(error)") }
+        let start = ProcessInfo.processInfo.systemUptime
+        let timer = Timer(timeInterval: 0.15, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                let title = monitor.statusItem?.button?.title ?? ""
+                if ProcessInfo.processInfo.systemUptime - start > 42 {
+                    self.fail("deadline; status=\(title); menu=\(monitor.menu.items.map(\.title)); sensors=\(monitor.sensors)")
+                }
+                if self.thermal {
+                    self.checkThermal(monitor, title: title)
+                } else {
+                    self.checkFan(monitor, title: title)
+                }
+            }
+        }
+        RunLoop.main.add(timer, forMode: .default)
+    }
+
+    private func counts() -> (fans: Int, thermals: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        return (fanReads, thermalReads)
+    }
+
+    @MainActor private func openMenu(_ monitor: Monitor) {
+        menuObserver = NotificationCenter.default.addObserver(
+            forName: NSMenu.didBeginTrackingNotification, object: monitor.menu, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.menuOpened = true }
+        }
+        let close = Timer(fire: Date(timeIntervalSinceNow: 0.4), interval: 0, repeats: false) { _ in
+            MainActor.assumeIsolated { monitor.menu.cancelTracking() }
+        }
+        RunLoop.main.add(close, forMode: .common)
+        monitor.statusItem?.button?.performClick(nil)
+    }
+
+    @MainActor private func verifyRoot(_ monitor: Monitor) {
+        let items = monitor.menu.items.filter { !$0.isHidden }
+        let presets: [CoolingPreset] = [.system, .turbo, customProfile]
+        // Show, separator, fan heading, two fans, separator, profile heading, profiles, separator, settings, quit.
+        guard items.count == presets.count + 10,
+              items[0].target === monitor, items[0].action == NSSelectorFromString("showDetails"),
+              items[1].isSeparatorItem, items[2].title == "Доступные вентиляторы",
+              items[5].isSeparatorItem, items[6].title == "Профили",
+              items[7 + presets.count].isSeparatorItem,
+              items.filter({ $0.submenu != nil }).count == 2 else {
+            fail("unexpected menu: \(items.map(\.title))")
+        }
+        for (row, profile) in zip(items.dropFirst(7), presets) {
+            guard row.representedObject as? String == profile.id, row.title == profile.displayName,
+                  row.target === monitor, row.isEnabled, row.action == NSSelectorFromString("profileFromMenu:"),
+                  monitor.responds(to: row.action) else { fail("inaccessible profile: \(profile.id)") }
+        }
+        let settings = items[8 + presets.count]
+        let quit = items[9 + presets.count]
+        guard settings.keyEquivalent == ",", settings.target === monitor, settings.action == NSSelectorFromString("openSettings"),
+              quit.keyEquivalent == "q", quit.target === NSApp, quit.action == #selector(NSApplication.terminate(_:))
+        else { fail("missing settings or quit") }
+    }
+
+    @MainActor private func verifyFanRows(_ monitor: Monitor, rpmTitle: String, stale: Bool = false) {
+        let rows = monitor.menu.items.filter { $0.submenu != nil && !$0.isHidden }
+        let speeds = rpmTitle.components(separatedBy: " RPM")[0].components(separatedBy: " / ")
+        guard speeds.count == 2, rows.count == speeds.count else { fail("expected both fans: \(rpmTitle)") }
+        for (index, row) in rows.enumerated() {
+            guard row.title.hasPrefix(FanSample.displayName(index: index)), row.title.hasSuffix(speeds[index] + " RPM"),
+                  let details = row.submenu?.items, details.count == 3,
+                  details.allSatisfy({ !$0.isEnabled && $0.action == nil }),
+                  details[0].title.hasPrefix("Сейчас"), details[0].title.hasSuffix(speeds[index] + " RPM"),
+                  details[1].title.hasPrefix("Минимум"), details[2].title.hasPrefix("Максимум")
+            else { fail("invalid fan menu: \(row.title)") }
+            if stale {
+                guard details.allSatisfy({ $0.title.hasSuffix("— RPM") }) else { fail("stale fan details") }
+            } else if thermal {
+                let minimum = index == 0 ? 1100 : 1300
+                let maximum = index == 0 ? 5000 : 5500
+                guard details[1].title.hasSuffix("\(minimum) RPM"), details[2].title.hasSuffix("\(maximum) RPM")
+                else { fail("unexpected fan bounds: \(row.title)") }
+            }
+        }
+    }
+
+    @MainActor private func select(_ id: String, in monitor: Monitor) -> String {
+        var layout = AppPreferences.shared.statusLayout
+        layout.fan = id == "rpm" ? .all : .none
+        layout.sensorID = id == "rpm" ? nil : id
+        AppPreferences.shared.statusLayout = layout
+        guard AppPreferences(defaults: preferences).statusLayout == layout else {
+            fail("status layout did not persist in isolated preferences")
+        }
+        return monitor.statusItem?.button?.title ?? ""
+    }
+
+    private func temperatureTitle(_ title: String) -> String {
+        title.filter { !$0.isWhitespace }
+    }
+
+    @MainActor private func checkFan(_ monitor: Monitor, title: String) {
+        let reads = counts()
+        switch phase {
+        case 0:
+            guard title.range(of: #"^\d+ / \d+ RPM$"#, options: .regularExpression) != nil else { return }
+            verifyRoot(monitor)
+            verifyFanRows(monitor, rpmTitle: title)
+            initialTitle = title
+            phase = 1
+        case 1:
+            let liveTemperature = monitor.sensors.first { $0.id == "QA01" }?.celsius
+            guard title == "— / — RPM", reads.thermals >= 2, let liveTemperature, liveTemperature >= 42 else { return }
+            guard reads.fans == 2 else { fail("overlapping fan reads: \(reads.fans)") }
+            verifyFanRows(monitor, rpmTitle: title, stale: true)
+            phase = 2
+            openMenu(monitor)
+        default:
+            guard menuOpened else { return }
+            finish("first_title=\(initialTitle) delayed_title=\(title) reads_started=\(reads.fans) thermal_reads=\(reads.thermals)")
+        }
+    }
+
+    @MainActor private func checkThermal(_ monitor: Monitor, title: String) {
+        let a = monitor.sensors.first { $0.id == "QA01" }?.celsius
+        let b = monitor.sensors.first { $0.id == "QB02" }?.celsius
+        if a == 91 || b == 92 { fail("pre-wake result displayed") }
+        switch phase {
+        case 0:
+            guard title.hasPrefix("0 / "), a == 40.6, b == 49, monitor.sampledAt != nil else { return }
+            verifyRoot(monitor)
+            verifyFanRows(monitor, rpmTitle: title)
+            initialTitle = title
+            guard temperatureTitle(select("QA01", in: monitor)) == "41°C" else { fail("40.6 °C did not round to 41 °C") }
+            phase = 1
+        case 1:
+            guard a == nil, b == 51, monitor.sampledAt != nil else { return }
+            guard ["—°C", "—"].contains(temperatureTitle(title)) else { fail("missing channel indicator: \(title)") }
+            guard temperatureTitle(select("QB02", in: monitor)) == "51°C" else { fail("second channel selection") }
+            beforeWakeTitle = select("rpm", in: monitor)
+            guard beforeWakeTitle.hasPrefix("0 / "), beforeWakeTitle != initialTitle else { fail("fan did not update during temperature mode") }
+            phase = 2
+        case 2:
+            guard counts().thermals >= 3, a == nil, b == nil, monitor.sampledAt == nil,
+                  title.hasPrefix("0 / "), title != beforeWakeTitle else { return }
+            guard counts().thermals == 3 else { fail("overlapping thermal reads") }
+            let stale = select("QB02", in: monitor)
+            guard ["—°C", "—"].contains(temperatureTitle(stale)) else { fail("stale indicator: \(stale)") }
+            phase = 3
+            openMenu(monitor)
+        case 3:
+            guard menuOpened else { return }
+            phase = 4
+            let workspace = NSWorkspace.shared
+            workspace.notificationCenter.post(name: NSWorkspace.willSleepNotification, object: workspace)
+            workspace.notificationCenter.post(name: NSWorkspace.didWakeNotification, object: workspace)
+            delayed.signal()
+        case 4:
+            guard counts().thermals >= 4 else { return }
+            guard a == nil, b == nil, monitor.sampledAt == nil else { fail("late result restored during wake") }
+            phase = 5
+            recovery.signal()
+        default:
+            guard a == 43, b == 52, temperatureTitle(title) == "52°C", monitor.sampledAt != nil else { return }
+            guard select("rpm", in: monitor).hasPrefix("0 / ") else { fail("RPM restoration") }
+            finish("profiles=system,turbo,custom settings_indicator=ok rounded_temperature=ok preferences=ok partial_channel=ok zero_rpm=ok stale=ok fan_progress=ok wake_generation=ok recovered=43/52")
+        }
+    }
+
+    @MainActor private func finish(_ details: String) {
+        if let menuObserver { NotificationCenter.default.removeObserver(menuObserver) }
+        preferences.removePersistentDomain(forName: suiteName)
+        print("menu_opened=\(menuOpened) \(details)")
+        NSApp.terminate(nil)
+    }
+
+    @MainActor private func fail(_ details: String) -> Never {
+        preferences.removePersistentDomain(forName: suiteName)
+        print("smoke_failed phase=\(phase) reads=\(counts()) \(details)")
+        exit(1)
+    }
+}
+#endif

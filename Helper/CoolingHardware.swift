@@ -1,0 +1,105 @@
+import Darwin
+import Foundation
+
+struct MacCoolingIO: CoolingIO {
+    private static func hostValue(_ name: String) -> String? {
+        var bytes = [CChar](repeating: 0, count: 64)
+        var length = bytes.count
+        guard sysctlbyname(name, &bytes, &length, nil, 0) == 0 else { return nil }
+        return String(decoding: bytes.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+    }
+
+    private static let supportedModel = hostValue("hw.model") == "Mac15,7"
+    private static let pairedBuild = hostValue("kern.osversion") == "26B131"
+    var supportsPairedControl: Bool { Self.supportedModel && Self.pairedBuild }
+
+    func snapshot() throws -> CoolingSnapshot {
+        guard Self.supportedModel else {
+            throw CoolingFailure.reason("Эта модель Mac не проверена.")
+        }
+        var raw = [MFControlFan](repeating: MFControlFan(), count: 2), diagnostic: Int32 = -1
+        guard MFControlRead(&raw, &diagnostic) else { throw CoolingFailure.reason("Не удалось считать полный профиль AppleSMC.") }
+        return CoolingSnapshot(fans: raw.enumerated().map { i,f in
+            CoolingFan(index: i, mode: Int(f.mode), target: Int(f.target), actual: Int(f.actual),
+                       minimum: Int(f.minimum), maximum: Int(f.maximum))
+        }, diagnostic: diagnostic != 0)
+    }
+
+    func hasCompetitor() -> Bool { MFCompetingApp() }
+    func manual(_ i: Int, diagnostic: Bool) -> Bool {
+        supportsPairedControl && MFControlManual(Int32(clamping: i), diagnostic)
+    }
+    func target(_ i: Int, _ rpm: Int, diagnostic: Bool) -> Bool {
+        supportsPairedControl && MFControlTarget(Int32(clamping: i), Int32(clamping: rpm), diagnostic)
+    }
+    func auto(_ i: Int, diagnostic: Bool) -> Bool {
+        Self.supportedModel && MFControlAuto(Int32(clamping: i), diagnostic)
+    }
+    func setDiagnostic(_ enabled: Bool) -> Bool {
+        // A recorded session must be releasable even after a system update.
+        Self.supportedModel && (!enabled || supportsPairedControl) && MFSetDiagnostic(enabled)
+    }
+    func thermalLevel() -> CoolingThermal {
+        let sensors: CoolingThermal
+        switch MFThermalLevel() {
+        case 0: sensors = .normal
+        case 1: sensors = .hot
+        case 2: sensors = .critical
+        default: return .invalid
+        }
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal, .fair: return sensors
+        case .serious: return sensors == .critical ? .critical : .hot
+        default: return .critical
+        }
+    }
+}
+
+struct DiskCoolingJournal: CoolingJournal {
+    private let dir = URL(fileURLWithPath: "/var/db/digital.huntly.MacFanOverride", isDirectory: true)
+    private var file: URL { dir.appendingPathComponent("lease.json") }
+
+    private func directory(create: Bool) throws -> Bool {
+        var info = stat()
+        if lstat(dir.path, &info) != 0 {
+            guard errno == ENOENT else { throw POSIXError(.EACCES) }
+            if !create { return false }
+            guard mkdir(dir.path, 0o700) == 0 || errno == EEXIST else { throw POSIXError(.EACCES) }
+            guard lstat(dir.path, &info) == 0 else { throw POSIXError(.EACCES) }
+        }
+        guard (info.st_mode & S_IFMT) == S_IFDIR, info.st_uid == 0,
+              (info.st_mode & 0o077) == 0 else { throw POSIXError(.EACCES) }
+        return true
+    }
+
+    func load() throws -> [Int: CoolingClaim] {
+        guard try directory(create: false) else { return [:] }
+        var info = stat()
+        guard lstat(file.path, &info) == 0 else {
+            if errno == ENOENT { return [:] }
+            throw POSIXError(.EACCES)
+        }
+        guard info.st_uid == 0, (info.st_mode & S_IFMT) == S_IFREG, info.st_size < 64_000 else {
+            throw POSIXError(.EACCES)
+        }
+        return try JSONDecoder().decode([Int: CoolingClaim].self, from: Data(contentsOf: file))
+    }
+
+    func save(_ records: [Int: CoolingClaim]) throws {
+        guard try directory(create: !records.isEmpty) else { return }
+        if records.isEmpty {
+            guard unlink(file.path) == 0 || errno == ENOENT else { throw POSIXError(.EIO) }
+        } else {
+            let data = try JSONEncoder().encode(records)
+            try data.write(to: file, options: .atomic)
+            let fd = open(file.path, O_RDONLY | O_NOFOLLOW)
+            guard fd >= 0 else { throw POSIXError(.EIO) }
+            defer { close(fd) }
+            guard fsync(fd) == 0 else { throw POSIXError(.EIO) }
+        }
+        let fd = open(dir.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+        guard fd >= 0 else { throw POSIXError(.EIO) }
+        defer { close(fd) }
+        guard fsync(fd) == 0 else { throw POSIXError(.EIO) }
+    }
+}

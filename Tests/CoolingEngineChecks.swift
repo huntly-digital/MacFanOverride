@@ -1,0 +1,267 @@
+import Foundation
+
+private final class Fake: CoolingIO, CoolingJournal {
+    var supportsPairedControl = true
+    var fans = (0...1).map { CoolingFan(index: $0, mode: 3, target: 0, actual: 0, minimum: 1000, maximum: 4000) }
+    var records = [Int: CoolingClaim]()
+    var time = 100.0, thermal = true, competitor = false, diagnostic = false
+    var level = CoolingThermal.normal
+    var acceptManualAt = 100.0, failTarget: Int?, failClear = false, failSave = false
+    var immediateMotion = true, preflightManualSucceeds = false
+    var enableDelay = 0.0, disableDelay = 0.0, enableRejected = false
+    var modeDelay = 0.0, targetDelay = 0.0
+    private var pending = [(at: Double, run: () -> Void)]()
+    var writes = [String]()
+    var checkpoints = [(records: [Int: CoolingClaim], fans: [CoolingFan], flag: Bool)]()
+
+    func snapshot() throws -> CoolingSnapshot {
+        let ready = pending.filter { $0.at <= time }.sorted { $0.at < $1.at }
+        pending.removeAll { $0.at <= time }
+        for event in ready { event.run() }
+        return CoolingSnapshot(fans: fans, diagnostic: diagnostic)
+    }
+    private func enqueue(_ delay: Double, _ action: @escaping () -> Void) {
+        if delay == 0 { action() } else { pending.append((time + delay, action)) }
+    }
+    func hasCompetitor() -> Bool { competitor }
+    func thermalLevel() -> CoolingThermal { thermal ? level : .invalid }
+    func load() throws -> [Int: CoolingClaim] { records }
+    func save(_ next: [Int: CoolingClaim]) throws {
+        if failSave { throw CoolingFailure.reason("disk") }
+        records = next
+        checkpoints.append((records, fans, diagnostic))
+    }
+    func update(_ i: Int, mode: Int? = nil, target: Int? = nil, actual: Int? = nil) {
+        let f = fans[i]
+        fans[i] = CoolingFan(index: i, mode: mode ?? f.mode, target: target ?? f.target,
+                             actual: actual ?? f.actual, minimum: f.minimum, maximum: f.maximum)
+    }
+
+    private func sent(_ write: String) {
+        writes.append(write)
+        precondition(!records.isEmpty)
+        checkpoints.append((records, fans, diagnostic))
+    }
+    func manual(_ i: Int, diagnostic flag: Bool) -> Bool {
+        precondition(diagnostic == flag)
+        let canSet = flag ? time >= acceptManualAt : preflightManualSucceeds
+        if canSet { enqueue(modeDelay) { self.update(i, mode: 1, target: 1500) } }
+        sent("manual\(i):\(flag)")
+        return canSet
+    }
+    func target(_ i: Int, _ rpm: Int, diagnostic flag: Bool) -> Bool {
+        precondition(flag && diagnostic && fans[i].mode == 1 && records[i]!.targets.contains(rpm))
+        if i != failTarget { enqueue(targetDelay) { self.update(i, target: rpm, actual: self.immediateMotion ? rpm : nil) } }
+        sent("target\(i)")
+        return i != failTarget
+    }
+    func auto(_ i: Int, diagnostic flag: Bool) -> Bool {
+        precondition(flag == diagnostic && fans[i].mode == 1)
+        update(i, mode: 0); sent("auto\(i)")
+        return true
+    }
+    func setDiagnostic(_ enabled: Bool) -> Bool {
+        precondition(records.count == 2)
+        if enabled { precondition(!diagnostic && records[0]?.global == .enabling) }
+        if enabled || !failClear {
+            enqueue(enabled ? enableDelay : disableDelay) { self.diagnostic = enabled }
+        }
+        sent("flag:\(enabled)")
+        return enabled ? !enableRejected : !failClear
+    }
+    func engine() throws -> CoolingEngine { try CoolingEngine(io: self, journal: self, now: { self.time }) }
+}
+
+@main private enum CoolingEngineChecks {
+    static let user = UUID(), other = UUID()
+    static func apply(_ e: CoolingEngine, _ a: Int? = 3000, _ b: Int? = 3000, _ token: String? = nil) -> CoolingReply {
+        e.apply(.init(version: 1, targets: [a, b], lease: token), sender: user)
+    }
+    static func seconds(_ count: Int, _ e: CoolingEngine, _ f: Fake, _ token: String) {
+        for _ in 0..<count { f.time += 1; e.tick(); _ = e.heartbeat(sender: user, lease: token) }
+    }
+    static func handoff(_ e: CoolingEngine, _ f: Fake, _ token: String) {
+        let result = e.release(sender: user, lease: token)
+        precondition(result.state == "recovery" && result.systemControlConfirmed == false && !f.records.isEmpty)
+        finishHandoff(e, f)
+        precondition(e.status(user).state == "automatic" && e.status(user).systemControlConfirmed == true)
+    }
+
+    static func finishHandoff(_ e: CoolingEngine, _ f: Fake) {
+        for _ in 0..<12 where !f.records.isEmpty { f.time += 1; e.tick() }
+        precondition(f.records.isEmpty && !f.diagnostic && f.fans.allSatisfy { $0.mode != 1 })
+    }
+
+    static func profiles() throws {
+        let f = Fake(), e = try f.engine()
+        precondition(e.status(user).pairedControl == true && e.status(user).state == "automatic")
+        f.acceptManualAt = f.time + 9 // cold controller retains modes 3 and 0 for several seconds
+        let start = apply(e), token = start.lease!
+        precondition(start.state == "starting" && f.diagnostic && start.verified.isEmpty)
+        precondition(f.writes.prefix(2) == ["manual0:false", "flag:true"])
+        precondition(e.release(sender: other, lease: token).state == "conflict")
+        precondition(e.heartbeat(sender: other, lease: token).state == "expired")
+        f.update(0, mode: 0, target: 1000); f.update(1, mode: 0, target: 1000)
+        seconds(9, e, f, token)
+        precondition(f.fans.allSatisfy { $0.target == 3000 })
+        e.tick(); e.tick()
+        precondition(e.heartbeat(sender: user, lease: token).state == "starting")
+        seconds(3, e, f, token)
+        precondition(e.status(user).state == "confirmed" && e.status(user).verified == [0, 1])
+        let stableWrites = f.writes.count
+        precondition(apply(e, 3000, 3000, token).state == "confirmed" && f.writes.count == stableWrites)
+        let edit = apply(e, 2600, 3200, token)
+        precondition(edit.state == "starting" && edit.lease == token)
+        seconds(3, e, f, token)
+        precondition(e.status(user).state == "confirmed" && f.fans.map(\.actual) == [2600, 3200])
+        f.update(1, actual: 1000); e.tick()
+        precondition(e.status(user).state == "starting")
+        handoff(e, f, token)
+        print("PASS parked and intervening firmware states, one paired request, three distinct tachometer samples, retargeting and return")
+    }
+
+    static func failures() throws {
+        let f = Fake(), e = try f.engine()
+        precondition(apply(e, nil, 3200).state == "invalid" && f.writes.isEmpty)
+        precondition(apply(e, 5000, 3000).state == "invalid" && f.writes.isEmpty)
+        f.supportsPairedControl = false
+        precondition(apply(e).state == "unavailable" && f.writes.isEmpty)
+        f.supportsPairedControl = true; f.diagnostic = true
+        precondition(apply(e).state == "conflict" && f.writes.isEmpty && f.diagnostic)
+        f.diagnostic = false; f.failSave = true
+        precondition(apply(e).state == "rejected" && f.writes.isEmpty)
+        f.failSave = false; f.failTarget = 1
+        let partial = apply(e)
+        precondition(partial.state == "recovery" && partial.failedTargets == [3000, 3000] && partial.issue == .targetRejected)
+        finishHandoff(e, f)
+        precondition(e.status(user).state == "rejected" && e.status(user).verified == [0, 1])
+        f.failTarget = nil; f.immediateMotion = false
+        f.update(0, actual: 3000); f.update(1, actual: 0)
+        let spin = apply(e), token = spin.lease!
+        seconds(31, e, f, token)
+        finishHandoff(e, f)
+        let timeout = e.heartbeat(sender: user, lease: token)
+        precondition(timeout.state == "rejected" && timeout.failedActual == [3000, 0] &&
+                     timeout.issue == .rampTimeout && f.records.isEmpty && !f.diagnostic)
+        let hot = apply(e)
+        f.thermal = false; e.tick(); finishHandoff(e, f)
+        precondition(e.heartbeat(sender: user, lease: hot.lease!).state == "rejected" && f.records.isEmpty)
+        f.thermal = true
+        _ = apply(e); f.time += 9; e.tick(); finishHandoff(e, f)
+        precondition(f.records.isEmpty && !f.diagnostic)
+        let sleep = apply(e)
+        precondition(!e.prepareForSleep())
+        finishHandoff(e, f)
+        precondition(e.prepareForSleep() && !f.diagnostic)
+        precondition(e.heartbeat(sender: user, lease: sleep.lease!).state == "expired")
+        precondition(apply(e).state == "unavailable")
+        e.didWake()
+        _ = apply(e); e.disconnected(user); finishHandoff(e, f)
+        precondition(f.records.isEmpty && !f.diagnostic)
+        print("PASS foreign owners, unsupported/mixed profiles, failed writes, bounded spin-up, lease, sensor, sleep and disconnect")
+    }
+
+    static func restart() throws {
+        let f = Fake(), e = try f.engine()
+        f.preflightManualSucceeds = true
+        let token = apply(e).lease!
+        handoff(e, f, token)
+        for point in f.checkpoints where !point.records.isEmpty {
+            let copy = Fake()
+            copy.records = point.records; copy.fans = point.fans; copy.diagnostic = point.flag
+            let recovered = try copy.engine(); recovered.tick(); finishHandoff(recovered, copy)
+            precondition(copy.records.isEmpty && !copy.diagnostic && copy.fans.allSatisfy { $0.mode != 1 })
+        }
+        let new = apply(e)
+        f.competitor = true
+        let before = f.writes.count
+        precondition(e.release(sender: user, lease: new.lease!).state == "recovery" && f.writes.count == before)
+        f.competitor = false; f.failClear = true
+        e.tick()
+        precondition(f.diagnostic && !f.records.isEmpty)
+        f.failClear = false; e.tick(); finishHandoff(e, f)
+        precondition(!f.diagnostic && f.records.isEmpty)
+        let outside = apply(e)
+        f.update(1, target: 3300)
+        let writes = f.writes.count
+        precondition(e.release(sender: user, lease: outside.lease!).state == "recovery" && f.writes.count == writes)
+        f.update(1, target: 3000); e.tick(); finishHandoff(e, f)
+        precondition(f.records.isEmpty)
+        let legacy = Fake()
+        let old = Data(#"{"0":{"original":{"index":0,"mode":3,"target":0,"actual":0,"minimum":1000,"maximum":4000},"targets":[1400],"entering":true}}"#.utf8)
+        legacy.records = try JSONDecoder().decode([Int: CoolingClaim].self, from: old)
+        legacy.update(0, mode: 1, target: 1750)
+        let engine = try legacy.engine(); engine.tick()
+        precondition(!legacy.records.isEmpty && legacy.writes.isEmpty)
+        legacy.update(0, mode: 3); engine.tick()
+        precondition(legacy.records.isEmpty)
+        print("PASS restart at every durable intent and hardware write, external override, failed rollback, old journal")
+    }
+
+    static func asynchronousController() throws {
+        let f = Fake(), e = try f.engine()
+        f.enableDelay = 2; f.disableDelay = 2; f.modeDelay = 1; f.targetDelay = 1
+        let result = apply(e), token = result.lease!
+        precondition(!f.diagnostic && !f.records.isEmpty && result.state == "starting")
+        seconds(1, e, f, token)
+        precondition(!f.diagnostic && e.heartbeat(sender: user, lease: token).state == "starting")
+        seconds(9, e, f, token)
+        precondition(f.diagnostic && e.status(user).state == "confirmed")
+        handoff(e, f, token)
+
+        // Transport returned an error even though its ON reaches the controller
+        // four ticks later. The first OFF (currently still reads zero) comes
+        // before that stale ON. The journal must survive and clear it again.
+        let f2 = Fake(), e2 = try f2.engine()
+        f2.enableDelay = 4; f2.enableRejected = true; f2.disableDelay = 1
+        let failure = apply(e2)
+        precondition(failure.state == "recovery" && failure.issue == .globalModeDenied && !f2.records.isEmpty)
+        e2.tick(); e2.tick(); e2.tick()
+        precondition(!f2.records.isEmpty)
+        for _ in 0..<3 { f2.time += 1; e2.tick() }
+        precondition(!f2.records.isEmpty && !f2.diagnostic)
+        // Restart during the vulnerable interval. The hardware command queue is
+        // independent of this process and will still publish the earlier ON.
+        let relaunched = try f2.engine()
+        f2.time += 1; relaunched.tick()
+        precondition(f2.diagnostic && !f2.records.isEmpty)
+        finishHandoff(relaunched, f2)
+        precondition(f2.writes.filter { $0 == "flag:false" }.count >= 2)
+
+        let f3 = Fake(), e3 = try f3.engine()
+        f3.enableDelay = 10
+        let accepted = apply(e3)
+        seconds(8, e3, f3, accepted.lease!)
+        precondition(e3.status(user).state == "recovery" && e3.status(user).issue == .globalModeReadback)
+        finishHandoff(e3, f3)
+        precondition(e3.status(user).state == "rejected" && e3.status(user).systemControlConfirmed == true)
+        print("PASS delayed ON/OFF, delayed mode and target, post-rejection ON after restart, slow readback timeout")
+    }
+
+    static func hotSilicon() throws {
+        let f = Fake(), e = try f.engine()
+        f.update(0, actual: 2000); f.update(1, actual: 2000) // speed macOS runs before the takeover
+        f.level = .hot
+        let low = apply(e, 1500, 3000)
+        precondition(low.issue == .thermalLimit && f.records.isEmpty && f.writes.isEmpty)
+        let start = apply(e, 4000, 3000), token = start.lease!
+        precondition(start.state == "starting")
+        seconds(3, e, f, token)
+        precondition(e.status(user).state == "confirmed" && f.fans.map(\.actual) == [4000, 3000])
+        let lower = apply(e, 1500, 3000, token)
+        precondition(lower.issue == .thermalLimit)
+        finishHandoff(e, f)
+        f.level = .critical
+        precondition(apply(e, 3000, 3000).issue == .thermalLimit)
+        let maxed = apply(e, 4000, 4000), maxToken = maxed.lease!
+        precondition(maxed.state == "starting")
+        seconds(3, e, f, maxToken)
+        precondition(e.status(user).state == "confirmed")
+        handoff(e, f, maxToken)
+        f.level = .normal; f.thermal = false
+        precondition(apply(e, 4000, 4000).issue == .invalidTemperature && f.records.isEmpty)
+        print("PASS hot silicon allows only speeds at or above macOS, critical only maximum, missing sensors refuse")
+    }
+
+    static func main() throws { try profiles(); try failures(); try restart(); try asynchronousController(); try hotSilicon() }
+}

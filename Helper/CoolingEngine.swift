@@ -1,0 +1,454 @@
+import Foundation
+
+struct CoolingSnapshot {
+    let fans: [CoolingFan]
+    let diagnostic: Bool
+}
+
+protocol CoolingIO {
+    var supportsPairedControl: Bool { get }
+    func snapshot() throws -> CoolingSnapshot
+    func hasCompetitor() -> Bool
+    func manual(_ index: Int, diagnostic: Bool) -> Bool
+    func target(_ index: Int, _ rpm: Int, diagnostic: Bool) -> Bool
+    func auto(_ index: Int, diagnostic: Bool) -> Bool
+    func setDiagnostic(_ enabled: Bool) -> Bool
+    func thermalLevel() -> CoolingThermal
+}
+
+/// Hottest qualified die zone, read by the helper itself.
+enum CoolingThermal { case normal, hot, critical, invalid }
+
+enum GlobalClaim: String, Codable {
+    case prepared, enabling, enabled
+}
+
+struct CoolingClaim: Codable {
+    var original: CoolingFan
+    var targets: [Int]
+    var entering: Bool? = nil
+    // Only F0 carries the transaction marker. Both before-images are persisted
+    // together. Absent in journals written by the per-channel helper.
+    var global: GlobalClaim? = nil
+}
+
+protocol CoolingJournal {
+    func load() throws -> [Int: CoolingClaim]
+    func save(_ records: [Int: CoolingClaim]) throws
+}
+
+// All commands, timers, connection invalidations and sleep events use the daemon's
+// serial hardware queue. Its independent watchdog restarts a stalled helper.
+final class CoolingEngine {
+    private let io: CoolingIO, journal: CoolingJournal
+    private let now: () -> TimeInterval
+    private var claims: [Int: CoolingClaim]
+    private var client: UUID?, token: String?
+    private var leaseDeadline = 0.0
+    private var desired = [Int]()
+    private var startDeadline: Double?
+    private var lastCheck = -Double.infinity
+    private var lastAttempt = -Double.infinity
+    private var enableUntil = 0.0
+    private var handoffSince: Double?
+    private var lastReleaseWrite = -Double.infinity
+    private var lastOffCommand = -Double.infinity
+    private var offAcknowledged = false
+    private var lastCleanSample = -Double.infinity
+    private var cleanSamples = 0
+    private var matches = 0
+    private var sleeping = false
+    private var lastFailure: (owner: UUID, token: String, text: String, issue: CoolingIssue?, targets: [Int?], actual: [Int?])?
+
+    init(io: CoolingIO, journal: CoolingJournal, now: @escaping () -> TimeInterval) throws {
+        self.io = io; self.journal = journal; self.now = now
+        claims = try journal.load()
+        guard claims.allSatisfy({ i, c in
+            (0...1).contains(i) && i == c.original.index && [0, 3].contains(c.original.mode)
+                && !c.targets.isEmpty && (i == 0 || c.global == nil)
+        }), claims[0]?.global == nil || claims.count == 2 else {
+            throw CoolingFailure.reason("Повреждён журнал восстановления.")
+        }
+    }
+
+    private func reply(_ state: String, _ message: String, _ s: CoolingSnapshot? = nil,
+                       owner: UUID? = nil, verified: [Int] = []) -> CoolingReply {
+        var response = CoolingReply(state: state, message: message,
+                                    lease: owner != nil && client == owner ? token : nil,
+                                    fans: s?.fans ?? [], verified: verified, manualUnavailable: [],
+                                    waitingForSystemFans: [])
+        response.pairedControl = s != nil && io.supportsPairedControl
+        response.systemControlConfirmed = claims.isEmpty && s?.diagnostic == false &&
+            s?.fans.allSatisfy { $0.mode != 1 } == true && !io.hasCompetitor()
+        return response
+    }
+
+    private func snapshot() throws -> CoolingSnapshot {
+        let s = try io.snapshot()
+        guard s.fans.map(\.index) == [0, 1], s.fans.allSatisfy({
+            [0, 1, 3].contains($0.mode) && $0.actual >= 0 && $0.target >= 0 &&
+                $0.minimum > 0 && $0.maximum > $0.minimum
+        }) else { throw CoolingFailure.reason("Контроллер сообщает неизвестное состояние вентиляторов.") }
+        return s
+    }
+
+    private func persist(_ records: [Int: CoolingClaim]) throws {
+        try journal.save(records)
+        claims = records
+    }
+
+    private func change(_ index: Int, _ action: (inout CoolingClaim) -> Void) throws {
+        guard var c = claims[index] else { throw CoolingFailure.reason("Нет записи о владении каналом.") }
+        action(&c)
+        var next = claims; next[index] = c
+        try persist(next)
+    }
+
+    private func failureReply(_ sender: UUID, snapshot: CoolingSnapshot?) -> CoolingReply? {
+        guard let failure = lastFailure, failure.owner == sender else { return nil }
+        let restored = claims.isEmpty
+        var result = reply(restored ? "rejected" : "recovery", failure.text, snapshot,
+                           verified: restored ? [0, 1] : [])
+        result.issue = failure.issue
+        result.failedTargets = failure.targets
+        result.failedActual = failure.actual
+        return result
+    }
+
+    func status(_ sender: UUID) -> CoolingReply {
+        do {
+            let s = try snapshot()
+            if let result = failureReply(sender, snapshot: s) { return result }
+            if !claims.isEmpty && client == nil {
+                return reply("recovery", "Ожидается подтверждение возврата управления macOS.", s)
+            }
+            if io.hasCompetitor() || (claims.isEmpty && (s.diagnostic || s.fans.contains { $0.mode == 1 })) {
+                return reply("conflict", "Управление занято другой программой.", s)
+            }
+            guard let client else { return reply("automatic", "", s) }
+            guard client == sender else { return reply("conflict", "Активен другой сеанс управления.", s) }
+            let confirmed = startDeadline == nil && targetsMatch(s)
+            return reply(confirmed ? "confirmed" : "starting", "", s, owner: sender,
+                         verified: confirmed ? [0, 1] : [])
+        } catch { return reply("unavailable", error.localizedDescription) }
+    }
+
+    // The legacy selector remains part of the signed XPC interface. Per-channel
+    // qualification cannot acquire a controller-wide flag.
+    func qualify(_ index: Int, sender: UUID) -> CoolingReply {
+        reply("unavailable", "Для этой версии примените профиль обоих вентиляторов.", try? snapshot())
+    }
+
+    private func checkHardware(_ speeds: [Int]? = nil) throws {
+        guard !io.hasCompetitor() else { throw CoolingFailure.control(.changedOwnership) }
+        let level = io.thermalLevel()
+        if level == .normal { return }
+        guard level != .invalid else { throw CoolingFailure.control(.invalidTemperature) }
+        // Hot silicon: manual control may only run fans at or above the speed macOS ran
+        // before the takeover; near the limit only the maximum is allowed.
+        let wanted = speeds ?? desired
+        let s = try snapshot()
+        let allowed = wanted.count == 2 && s.fans.allSatisfy { fan in
+            guard wanted.indices.contains(fan.index) else { return false }
+            let rpm = wanted[fan.index]
+            if level == .critical { return rpm >= fan.maximum }
+            return rpm >= (claims[fan.index]?.original.actual ?? fan.actual)
+        }
+        guard allowed else { throw CoolingFailure.control(.thermalLimit) }
+    }
+
+    private func owned(_ fan: CoolingFan) -> Bool {
+        guard let c = claims[fan.index] else { return false }
+        if fan.mode != 1 { return true }
+        if c.targets.contains(fan.target) { return true }
+        // A journaled mode command can initialize a new firmware-selected RPM
+        // before a process crash. This window applies only to a paired before-image.
+        return claims[0]?.global != nil && c.entering == true &&
+            (fan.target == 0 || (fan.minimum...fan.maximum).contains(fan.target))
+    }
+
+    private func checkOwned(_ s: CoolingSnapshot, diagnostic: Bool) throws {
+        guard !io.hasCompetitor(), s.diagnostic == diagnostic, s.fans.allSatisfy(owned) else {
+            throw CoolingFailure.control(.changedOwnership)
+        }
+    }
+
+    func apply(_ r: CoolingRequest, sender: UUID) -> CoolingReply {
+        guard !sleeping else { return reply("unavailable", "Mac засыпает.") }
+        guard r.version == 1, r.targets.count == 2 else { return reply("invalid", "Некорректный запрос.") }
+        if r.targets.allSatisfy({ $0 == nil }) { return release(sender: sender, lease: r.lease) }
+        if !claims.isEmpty || client != nil {
+            guard client == sender, token == r.lease, now() < leaseDeadline else {
+                return reply("conflict", "Активен другой сеанс или идёт восстановление.")
+            }
+        } else if r.lease != nil { return reply("expired", "Сеанс истёк.") }
+        let speeds = r.targets.compactMap { $0 }
+        guard speeds.count == 2 else {
+            return reply("invalid", "Совместимость ручного режима одного вентилятора с системным режимом второго не подтверждена.", try? snapshot())
+        }
+        do {
+            let s = try snapshot()
+            guard io.supportsPairedControl else { return reply("unavailable", "Эта версия системы не проверена.", s) }
+            guard zip(s.fans, speeds).allSatisfy({ ($0.minimum...$0.maximum).contains($1) }) else {
+                return reply("invalid", "Цель выходит за аппаратные пределы.", s)
+            }
+            try checkHardware(speeds)
+            if client == nil {
+                guard claims.isEmpty, !s.diagnostic, s.fans.allSatisfy({ $0.mode != 1 }) else {
+                    return reply("conflict", "Контроллер уже занят.", s)
+                }
+                try begin(s, speeds: speeds, sender: sender)
+            } else {
+                let enabling = claims[0]?.global == .enabling
+                try checkOwned(s, diagnostic: enabling ? s.diagnostic : true)
+                if desired != speeds {
+                    // Preserve a running deadline when a ramp is still unproven.
+                    desired = speeds
+                    resetProof()
+                    if !enabling { try issueTargets() }
+                }
+            }
+            leaseDeadline = now() + 8
+            return status(sender)
+        } catch { return fail(error, sender: sender) }
+    }
+
+    private func begin(_ s: CoolingSnapshot, speeds: [Int], sender: UUID) throws {
+        var next = [Int: CoolingClaim]()
+        for f in s.fans { next[f.index] = CoolingClaim(original: f, targets: [f.target]) }
+        next[0]?.global = .prepared
+        try persist(next)
+        client = sender; token = UUID().uuidString; desired = speeds; lastFailure = nil
+        leaseDeadline = now() + 8
+        resetProof()
+        // On this model the first per-channel mode command can be rejected
+        // with both fans parked. The original still advances to the global flag.
+        for i in speeds.indices {
+            try checkHardware()
+            try checkOwned(try snapshot(), diagnostic: false)
+            try change(i) { $0.entering = true }
+            if !io.manual(i, diagnostic: false) { break }
+        }
+        try checkHardware()
+        try checkOwned(try snapshot(), diagnostic: false)
+        try change(0) { $0.global = .enabling }
+        enableUntil = now() + 8
+        guard io.setDiagnostic(true) else { throw CoolingFailure.control(.globalModeDenied) }
+        try observeEnable(try snapshot())
+    }
+
+    // Readback on this controller can lag an acknowledged command. The
+    // before-image remains armed even after an ambiguous transport failure.
+    private func observeEnable(_ s: CoolingSnapshot) throws {
+        try checkOwned(s, diagnostic: s.diagnostic)
+        if s.diagnostic {
+            try change(0) { $0.global = .enabled }
+            try issueTargets()
+        } else if now() >= enableUntil {
+            throw CoolingFailure.control(.globalModeReadback)
+        }
+    }
+
+    private func resetProof() {
+        matches = 0; lastCheck = -.infinity
+        if startDeadline == nil { startDeadline = now() + 30 }
+    }
+
+    private func issueTargets() throws {
+        lastAttempt = now()
+        for (i, rpm) in desired.enumerated() {
+            try checkHardware()
+            var s = try snapshot()
+            try checkOwned(s, diagnostic: true)
+            if s.fans[i].mode != 1 {
+                try change(i) { $0.entering = true }
+                _ = io.manual(i, diagnostic: true)
+                s = try snapshot()
+                try checkOwned(s, diagnostic: true)
+                if s.fans[i].mode != 1 { continue }  // retry on a later daemon tick
+            }
+            let previous = s.fans[i].target
+            if previous != rpm {
+                try change(i) { $0.targets = [previous, rpm]; $0.entering = false }
+                guard io.target(i, rpm, diagnostic: true) else {
+                    throw CoolingFailure.control(.targetRejected)
+                }
+            }
+            let after = try snapshot()
+            try checkOwned(after, diagnostic: true)
+            if after.fans[i].mode == 1 && after.fans[i].target == rpm {
+                if claims[i]?.targets != [rpm] || claims[i]?.entering == true {
+                    try change(i) { $0.targets = [rpm]; $0.entering = false }
+                }
+            }
+        }
+    }
+
+    private func matchesTarget(_ fan: CoolingFan) -> Bool {
+        let rpm = desired[fan.index]
+        return fan.mode == 1 && fan.target == rpm && fan.actual > 0 &&
+            abs(fan.actual - rpm) <= max(120, rpm / 20)
+    }
+
+    private func targetsMatch(_ s: CoolingSnapshot) -> Bool {
+        desired.count == 2 && s.diagnostic && s.fans.allSatisfy(matchesTarget)
+    }
+
+    func tick() {
+        guard !claims.isEmpty else { return }
+        guard let sender = client else { _ = abandon(); return }
+        guard now() < leaseDeadline else {
+            _ = fail(CoolingFailure.control(.leaseExpired), sender: sender)
+            return
+        }
+        do {
+            try checkHardware()
+            let s = try snapshot()
+            if claims[0]?.global == .enabling {
+                try observeEnable(s)
+                return
+            }
+            try checkOwned(s, diagnostic: true)
+            if targetsMatch(s) {
+                if startDeadline == nil { return }
+                if now() - lastCheck >= 0.9 { matches += 1; lastCheck = now() }
+                if matches >= 3, let due = startDeadline, now() <= due { startDeadline = nil; return }
+            } else {
+                matches = 0
+                if startDeadline == nil { resetProof() }
+            }
+            if let due = startDeadline, now() >= due {
+                throw CoolingFailure.control(.rampTimeout)
+            }
+            if now() - lastAttempt >= 3 && s.fans.contains(where: { $0.mode != 1 || $0.target != desired[$0.index] }) {
+                try issueTargets()
+            }
+        } catch { _ = fail(error, sender: sender) }
+    }
+
+    private func restore() throws {
+        guard !claims.isEmpty else { return }
+        if handoffSince == nil { handoffSince = now() }
+        var s = try snapshot()
+        guard !io.hasCompetitor() else { throw CoolingFailure.reason("Возврат ожидает освобождения контроллера.") }
+        let phase = claims[0]?.global
+        guard !s.diagnostic || phase == .enabling || phase == .enabled else {
+            throw CoolingFailure.reason("Обнаружен внешний общий режим контроллера.")
+        }
+        let indices = claims.keys.sorted()
+        guard indices.allSatisfy({ owned(s.fans[$0]) }) else {
+            throw CoolingFailure.reason("Ручная цель изменилась извне.")
+        }
+        let writeDue = now() - lastReleaseWrite >= 3
+        if s.diagnostic || s.fans.contains(where: { $0.mode == 1 }) {
+            cleanSamples = 0
+            lastCleanSample = -.infinity
+        }
+        for i in indices where writeDue {
+            s = try snapshot()
+            guard !io.hasCompetitor(), !s.diagnostic || phase == .enabling || phase == .enabled,
+                  indices.allSatisfy({ owned(s.fans[$0]) }) else {
+                throw CoolingFailure.reason("Владение изменилось при возврате управления.")
+            }
+            if s.fans[i].mode == 1 {
+                // A build-9 journal with an interrupted per-channel handoff
+                // cannot attribute an arbitrary firmware-initialized target.
+                guard phase != nil || claims[i]?.entering != true else {
+                    throw CoolingFailure.reason("Не подтверждён владелец ранее начатого перехода.")
+                }
+                lastReleaseWrite = now()
+                _ = io.auto(i, diagnostic: s.diagnostic)
+            }
+        }
+        s = try snapshot()
+        let mayOwnFlag = phase == .enabling || phase == .enabled
+        if mayOwnFlag && (s.diagnostic || !offAcknowledged) && now() - lastOffCommand >= 3 {
+            guard !io.hasCompetitor(),
+                  indices.allSatisfy({ owned(s.fans[$0]) }) else {
+                throw CoolingFailure.reason("Не подтверждён владелец общего режима.")
+            }
+            // Send OFF even when a queued ON is still invisible. A later tick
+            // can send OFF again if the controller subsequently publishes ON.
+            lastOffCommand = now()
+            offAcknowledged = io.setDiagnostic(false)
+            s = try snapshot()
+        }
+        guard !s.diagnostic, !io.hasCompetitor(), indices.allSatisfy({ s.fans[$0].mode != 1 }) else {
+            throw CoolingFailure.reason("Ожидается подтверждение системного управления.")
+        }
+        // With the shared flag cleared, both raw 0 (automatic) and 3 (parked)
+        // are system states. A recovered legacy claim retains its original proof.
+        if phase == nil && !indices.allSatisfy({ s.fans[$0].mode == claims[$0]?.original.mode }) {
+            throw CoolingFailure.reason("Ожидается исходный режим контроллера.")
+        }
+        if phase != nil {
+            if now() - lastCleanSample > 2.5 { cleanSamples = 0 }
+            if now() - lastCleanSample >= 0.9 {
+                cleanSamples += 1
+                lastCleanSample = now()
+            }
+            guard let since = handoffSince, now() - since >= 8, cleanSamples >= 3,
+                  !mayOwnFlag || offAcknowledged else {
+                throw CoolingFailure.reason("Ожидается устойчивое подтверждение возврата macOS.")
+            }
+        }
+        let confirm = try snapshot()
+        guard !confirm.diagnostic, !io.hasCompetitor(), indices.allSatisfy({
+            phase == nil ? confirm.fans[$0].mode == claims[$0]?.original.mode : confirm.fans[$0].mode != 1
+        }) else { throw CoolingFailure.reason("Повторное чтение не подтвердило возврат macOS.") }
+        try persist([:])
+        handoffSince = nil; lastReleaseWrite = -.infinity; lastOffCommand = -.infinity
+        offAcknowledged = false; lastCleanSample = -.infinity; cleanSamples = 0
+    }
+
+    @discardableResult
+    func abandon() -> CoolingReply {
+        let touched = claims.keys.sorted()
+        client = nil; token = nil; desired = []; startDeadline = nil
+        do {
+            try restore()
+            return reply("automatic", "Управление macOS подтверждено.", try? snapshot(), verified: touched)
+        } catch { return reply("recovery", error.localizedDescription, try? snapshot()) }
+    }
+
+    private func fail(_ error: Error, sender: UUID) -> CoolingReply {
+        var issue: CoolingIssue?
+        if case let CoolingFailure.control(code) = error { issue = code }
+        guard let owner = client, let oldToken = token else {
+            var result = reply("rejected", error.localizedDescription, try? snapshot())
+            result.issue = issue
+            return result
+        }
+        let actual = (try? snapshot())?.fans.map { Optional($0.actual) } ?? [nil, nil]
+        let wanted = desired.map(Optional.init)
+        let restored = abandon()
+        lastFailure = (owner, oldToken, error.localizedDescription, issue, wanted, actual)
+        return failureReply(sender, snapshot: try? snapshot()) ?? restored
+    }
+
+    func release(sender: UUID, lease: String?) -> CoolingReply {
+        if claims.isEmpty { lastFailure = nil; return status(sender) }
+        guard client == sender, let token, token == lease else { return reply("conflict", "Чужой сеанс управления.") }
+        lastFailure = nil
+        return abandon()
+    }
+
+    func heartbeat(sender: UUID, lease: String) -> CoolingReply {
+        if let failure = lastFailure, failure.token == lease, let result = failureReply(sender, snapshot: try? snapshot()) { return result }
+        guard !sleeping, sender == client, token == lease, now() < leaseDeadline else {
+            return reply("expired", "Сеанс управления истёк.")
+        }
+        leaseDeadline = now() + 8
+        return status(sender)
+    }
+
+    func disconnected(_ sender: UUID) { if client == sender { abandon() } }
+    func prepareForSleep() -> Bool {
+        sleeping = true
+        return claims.isEmpty || abandon().state == "automatic"
+    }
+    func didWake() {
+        if !claims.isEmpty { abandon() }
+        sleeping = false
+    }
+}
