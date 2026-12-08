@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/banner.svg" alt="MacFanOverride: free, open-source fan control for Apple Silicon Macs" width="100%"></p>
+
 # MacFanOverride
 
 **Free, open-source fan control for Apple Silicon Macs. No subscription, no "Pro" tier, no locked features.**
@@ -18,6 +20,8 @@ MacFanOverride has three goals:
 - **Your rules.** Pick the sensor, the curve, the RPM range and when a profile turns on. The app does not hide settings to keep things "simple".
 - **Full control and transparency.** The source is open. You can read exactly what the privileged helper writes to the SMC, build it yourself and sign it with your own Apple Developer account.
 
+<p align="center"><img src="docs/assets/free-vs-paid.svg" alt="Feature comparison: typical freemium fan apps lock manual RPM, curves, per-fan control and triggers behind a paid tier; MacFanOverride includes all of them for free under MIT" width="100%"></p>
+
 ## Features
 
 **Monitoring** (no admin rights needed)
@@ -25,6 +29,8 @@ MacFanOverride has three goals:
 - 29 sensors on a MacBook Pro M3 Pro: each P-core and E-core, GPU clusters, CPU and GPU averages, battery, power, Wi-Fi, trackpad and the internal SSD (read through NVMe SMART).
 - Menu bar readout you configure: icon style, any sensor, one fan or all fans, tenths of a degree, a trend arrow.
 - °C or °F, English or Russian, with or without a Dock icon.
+
+<p align="center"><img src="docs/assets/modes.svg" alt="Cooling modes: Auto, Turbo, Fixed RPM, Curve, Adaptive, plus automatic triggers" width="100%"></p>
 
 **Control** (through a signed helper)
 - **Auto (macOS)** – hand control back to the system at any time.
@@ -36,6 +42,9 @@ MacFanOverride has three goals:
 - A profile is marked active only after the controller confirms the target RPM on every fan.
 
 **Safety**
+
+<p align="center"><img src="docs/assets/how-it-works.svg" alt="How it works: the app talks to a launchd helper over XPC with an 8-second lease; the helper writes to AppleSMC and returns control to macOS on any failure" width="100%"></p>
+
 - The helper holds control on an 8-second lease. If the app quits, crashes or stops answering, the fans go back to macOS.
 - Over the thermal limit, after sleep, or on any write failure the helper restores system control and verifies it.
 - A watchdog warns when a driven fan reports 0 RPM for three polls in a row.
@@ -149,8 +158,8 @@ Monitoring of fan RPM and fan limits works on any Mac whose SMC exposes them. Na
 Sources/     App: menu bar, windows, presets, polling, XPC client (Swift + C)
 Helper/      Privileged helper: cooling engine, SMC writes, launchd plist
 Tests/       Swift Testing suites and the C actuator harness
-Resources/   App icon and rotor artwork
-docs/        Hardware test protocol for the current release
+Resources/   App icon and menu bar glyph, rendered from docs/assets/*.svg
+docs/        Hardware test protocol and README graphics (assets/*.svg)
 ```
 
 ## Running tests

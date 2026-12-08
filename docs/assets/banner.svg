@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+<defs>
+<linearGradient id="bg0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#141824"/><stop offset="1" stop-color="#0A0B0F"/></linearGradient>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#FFFFFF" stroke-opacity="0.035"/></pattern>
+<radialGradient id="g0" cx="228" cy="320" r="420" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#0A84FF" stop-opacity="0.22"/><stop offset="1" stop-color="#0A84FF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#232B3D"/>
+      <stop offset="1" stop-color="#090B10"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="512" cy="300" r="520" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0A84FF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#0A84FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="heat" x1="190" y1="0" x2="834" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#64D2FF"/>
+      <stop offset="0.42" stop-color="#E9F6FF"/>
+      <stop offset="0.62" stop-color="#FFD60A"/>
+      <stop offset="0.8" stop-color="#FF9F0A"/>
+      <stop offset="1" stop-color="#FF6961"/>
+    </linearGradient>
+    <linearGradient id="blade" x1="-50" y1="-55" x2="45" y2="55" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.55" stop-color="#D5D9E0"/>
+      <stop offset="1" stop-color="#7E8591"/>
+    </linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4A4A52"/>
+      <stop offset="1" stop-color="#1E1E21"/>
+    </linearGradient>
+  
+</defs>
+<rect width="1280" height="640" rx="28" fill="url(#bg0)"/>
+<rect width="1280" height="640" rx="28" fill="url(#grid)"/>
+<rect width="1280" height="640" rx="28" fill="url(#g0)"/>
+<rect x="1" y="1" width="1278" height="638" rx="27" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2"/>
+<g transform="translate(49.05 141.05) scale(0.3495)">
+
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#glow)"/>
+  <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.09" stroke-width="3"/>
+
+  <!-- Temperature gauge: 270° sweep, gap at the bottom -->
+  <path d="M287.14 736.86 A318 318 0 1 1 736.86 736.86" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="36" stroke-linecap="round"/>
+  <path d="M287.14 736.86 A318 318 0 1 1 736.86 736.86" fill="none" stroke="url(#heat)" stroke-width="36" stroke-linecap="round"/>
+  <circle cx="769.3" cy="325" r="30" fill="#F2F2F7" stroke="#0B0E14" stroke-width="10"/>
+
+  <g transform="translate(512 512) scale(4.3)">
+    <circle r="60" fill="#12151B" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="0.8"/>
+    <path fill="url(#blade)" stroke="#0B0E14" stroke-opacity="0.35" stroke-width="0.6" d="M14.83 -5.99 C28.84 -8.27 45.55 -6.40 55.69 5.85 A56 56 0 0 1 42.90 36.00 C36.48 24.60 25.17 12.27 14.62 6.51 ZM13.94 7.86 C24.45 17.39 33.41 31.62 30.15 47.19 A56 56 0 0 1 -1.40 55.98 C3.51 43.86 6.09 27.33 4.03 15.49 ZM2.54 15.80 C1.64 29.95 -3.89 45.83 -18.10 52.99 A56 56 0 0 1 -44.64 33.81 C-32.10 30.09 -17.57 21.80 -9.60 12.80 ZM-10.77 11.84 C-22.39 19.96 -38.26 25.53 -52.72 18.89 A56 56 0 0 1 -54.27 -13.82 C-43.54 -6.34 -28.00 -0.14 -15.99 0.48 ZM-15.97 -1.04 C-29.57 -5.06 -43.82 -14.00 -47.64 -29.44 A56 56 0 0 1 -23.03 -51.04 C-22.19 -37.99 -17.35 -21.98 -10.35 -12.21 ZM-9.14 -13.13 C-14.48 -26.27 -16.38 -42.99 -6.69 -55.60 A56 56 0 0 1 25.55 -49.83 C15.87 -41.04 6.37 -27.27 3.09 -15.70 ZM4.56 -15.34 C11.52 -27.70 23.40 -39.61 39.30 -39.89 A56 56 0 0 1 54.89 -11.10 C41.98 -13.18 25.29 -12.02 14.20 -7.37 Z"/>
+    <circle r="15" fill="url(#cap)" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="0.8"/>
+    <circle r="5.5" fill="#0A84FF"/>
+  </g>
+</g><text x="432" y="262" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="80" font-weight="800" letter-spacing="-1.5" fill="#F2F2F7">MacFan<tspan fill="#0A84FF">Override</tspan></text><text x="432" y="316" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="30" font-weight="500" fill="#AEAEB2" text-anchor="start" >Free, open-source fan control for Apple Silicon Macs.</text><rect x="432" y="352" width="142" height="38" rx="19.0" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/><circle cx="454" cy="371.0" r="5" fill="#30D158"/><text x="466" y="377.3" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="18" font-weight="500" fill="#AEAEB2" text-anchor="start" >No paywall</text><rect x="586.0" y="352" width="160" height="38" rx="19.0" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/><circle cx="608.0" cy="371.0" r="5" fill="#64D2FF"/><text x="620.0" y="377.3" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="18" font-weight="500" fill="#AEAEB2" text-anchor="start" >Full control</text><rect x="758.0" y="352" width="205" height="38" rx="19.0" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/><circle cx="780.0" cy="371.0" r="5" fill="#FFD60A"/><text x="792.0" y="377.3" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="18" font-weight="500" fill="#AEAEB2" text-anchor="start" >Open source · MIT</text><rect x="975.0" y="352" width="133" height="38" rx="19.0" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/><circle cx="997.0" cy="371.0" r="5" fill="#98989F"/><text x="1009.0" y="377.3" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="18" font-weight="500" fill="#AEAEB2" text-anchor="start" >macOS 15+</text><rect x="432" y="430" width="800" height="64" rx="14" fill="#0B0D12" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/><text x="456" y="471" font-family="'SF Mono', ui-monospace, Menlo, Consolas, monospace" font-size="23" fill="#AEAEB2"><tspan fill="#30D158">$</tspan> brew install --cask <tspan fill="#F2F2F7">huntly-digital/tap/macfanoverride</tspan></text><text x="432" y="552" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Inter, Helvetica, Arial, sans-serif" font-size="19" font-weight="500" fill="#98989F" text-anchor="start" >Monitor 29 sensors · Fixed RPM · Curves · Adaptive · Auto-triggers · Back to macOS in one click</text>
+</svg>
