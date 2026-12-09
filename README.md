@@ -8,6 +8,8 @@ MacFanOverride is a native macOS menu bar app that shows every temperature senso
 
 [Install with Homebrew](#install-with-homebrew) · [Build from source](#build-from-source) · [Features](#features) · [Tech specs](#tech-specs) · [Contributing](#contributing) · [License](#license)
 
+<p align="center"><img src="docs/assets/screens/dashboard.png" alt="MacFanOverride dashboard: Turbo profile with both fans at full speed, CPU core average, Adaptive AI forecast and sensor readings" width="760"></p>
+
 ---
 
 ## Why this project exists
@@ -48,6 +50,19 @@ MacFanOverride has three goals:
 - The helper holds control on an 8-second lease. If the app quits, crashes or stops answering, the fans go back to macOS.
 - Over the thermal limit, after sleep, or on any write failure the helper restores system control and verifies it.
 - A watchdog warns when a driven fan reports 0 RPM for three polls in a row.
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/screens/preset-editor.png" alt="Preset editor: a temperature curve with several points, per-fan preview and trigger options"></td>
+<td width="50%"><img src="docs/assets/screens/settings.png" alt="Settings: language, units, accent colour and alerts"></td>
+</tr>
+<tr>
+<td align="center">Preset editor: draw your own curve, pick the sensor and triggers</td>
+<td align="center">Settings: language, units, accent colour, alerts</td>
+</tr>
+</table>
 
 ## Install with Homebrew
 
