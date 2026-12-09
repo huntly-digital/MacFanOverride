@@ -1,0 +1,60 @@
+name: Bug report
+description: Something does not work or looks wrong.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For a security problem, do not file an issue: see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw instead. Screenshots help.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Monitoring (sensors, fans, menu bar)
+        - Fan control (presets, curve, adaptive, triggers)
+        - Helper (connecting, permissions, Login Items)
+        - Settings or UI
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Mac model
+      description: Output of `sysctl -n hw.model`, for example Mac15,7.
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Output of `sw_vers -productVersion`.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MacFanOverride version
+      description: From About, or the Homebrew cask version.
+    validations:
+      required: true
+  - type: textarea
+    id: helper
+    attributes:
+      label: Helper status
+      description: Output of `/Applications/MacFanOverride.app/Contents/MacOS/MacFanOverride --helper-status`.
+      render: text
+  - type: textarea
+    id: telemetry
+    attributes:
+      label: Telemetry
+      description: Output of `/Applications/MacFanOverride.app/Contents/MacOS/MacFanOverride --telemetry`. It has no serial number, user name or list of apps.
+      render: text

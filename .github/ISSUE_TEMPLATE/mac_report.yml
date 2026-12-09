@@ -1,0 +1,52 @@
+name: Mac report
+description: Tell us how MacFanOverride works on your Mac, so it can be added to the supported list.
+title: "Mac report: "
+labels: [hardware]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fan control is enabled only on tested models. A report from your Mac is how new models get named sensors and, after testing, fan control. Please send one even if everything works.
+  - type: input
+    id: model
+    attributes:
+      label: Model identifier
+      description: Output of `sysctl -n hw.model`, for example Mac15,7.
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Marketing name
+      description: From  → About This Mac, for example MacBook Pro 14" M3 Pro, 2023.
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Output of `sw_vers -productVersion`.
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works
+      options:
+        - label: Fans show RPM and min/max
+        - label: Temperatures show up
+        - label: Sensors have readable names (not raw keys like Tp0X)
+        - label: The menu bar readout updates
+  - type: textarea
+    id: telemetry
+    attributes:
+      label: Telemetry
+      description: Output of `/Applications/MacFanOverride.app/Contents/MacOS/MacFanOverride --telemetry`. It has no serial number, user name or list of apps.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: Wrong sensor names, odd values, how many fans the Mac has.

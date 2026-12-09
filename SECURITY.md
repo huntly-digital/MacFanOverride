@@ -1,0 +1,35 @@
+# Security policy
+
+MacFanOverride installs a helper that runs as root and writes to the System Management Controller, so we treat security reports as the highest priority.
+
+## Supported versions
+
+| Version | Supported |
+|---|---|
+| 1.0.x | Yes |
+
+## Reporting a vulnerability
+
+Report privately through GitHub: **Security → Report a vulnerability** on this repository. Please do not open a public issue or pull request for a vulnerability.
+
+Include the macOS version, Mac model (`sysctl -n hw.model`), the app version and steps to reproduce. We aim to reply within 7 days and to ship a fix or a mitigation within 30 days, and we will credit you in the release notes unless you prefer otherwise.
+
+## What the helper can do
+
+The privileged surface is intentionally small and is all in [`Helper/`](Helper):
+
+- The helper is a launchd daemon registered with `SMAppService`. It exposes five XPC calls: `status`, `qualify`, `apply`, `heartbeat` and `release`.
+- It accepts connections only from a client signed with the same Apple team ID and the app's bundle identifier (`setCodeSigningRequirement` with an `anchor apple generic` requirement).
+- It writes only fan mode and fan target keys, and never below the firmware minimum or above the maximum.
+- Control is held on an 8-second lease. If the app quits, crashes or stops sending heartbeats, if the Mac sleeps, if a sensor goes over the thermal limit or if any SMC write fails, the helper hands every fan back to macOS and verifies it.
+
+## In scope
+
+- Anything that lets a process other than the signed app talk to the helper.
+- Anything that makes the helper write keys or values outside the rules above, or keep control after the lease expires.
+- Privilege escalation through the helper, its plist or its install path.
+
+## Out of scope
+
+- Running fans at a fixed speed the user chose. That is the product, not a vulnerability.
+- Issues that require the attacker to already have root.

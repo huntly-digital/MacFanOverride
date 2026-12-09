@@ -34,6 +34,8 @@ MacFanOverride has three goals:
 
 <p align="center"><img src="docs/assets/modes.svg" alt="Cooling modes: Auto, Turbo, Fixed RPM, Curve, Adaptive, plus automatic triggers" width="100%"></p>
 
+<p align="center"><img src="docs/assets/demo.gif" alt="Switching from System Auto to Turbo: both fans spin up to full speed and the helper confirms each target, then control goes back to macOS" width="760"></p>
+
 **Control** (through a signed helper)
 - **Auto (macOS)** – hand control back to the system at any time.
 - **Turbo** – both fans at maximum.
@@ -165,7 +167,7 @@ app=/Applications/MacFanOverride.app/Contents/MacOS/MacFanOverride
 
 ### Hardware support
 
-Monitoring of fan RPM and fan limits works on any Mac whose SMC exposes them. Named sensors and **fan control are verified only on `Mac15,7`**. On other models the app reads what the controller reports and keeps writes disabled until that model is tested. If you own a different Mac, a `--telemetry` dump in an issue helps add it.
+Monitoring of fan RPM and fan limits works on any Mac whose SMC exposes them. Named sensors and **fan control are verified only on `Mac15,7`**. On other models the app reads what the controller reports and keeps writes disabled until that model is tested. Tested models are listed in [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md). If you own a different Mac, a [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml) helps add it.
 
 ## Project structure
 
@@ -174,7 +176,7 @@ Sources/     App: menu bar, windows, presets, polling, XPC client (Swift + C)
 Helper/      Privileged helper: cooling engine, SMC writes, launchd plist
 Tests/       Swift Testing suites and the C actuator harness
 Resources/   App icon and menu bar glyph, rendered from docs/assets/*.svg
-docs/        Hardware test protocol and README graphics (assets/*.svg)
+docs/        Hardware test protocol, compatibility list, README graphics (assets/)
 ```
 
 ## Running tests
@@ -201,11 +203,9 @@ The hardware test of release 1.0 on `Mac15,7` (cold start from 0 RPM, Turbo, fix
 
 ## Contributing
 
-Bug reports, hardware dumps from new Mac models, translations and pull requests are welcome.
+Bug reports, reports from Mac models we have not tested, translations and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); the easiest help is a [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml) from your Mac.
 
-1. Open an issue describing the change or the bug. For hardware problems, include your model identifier (`sysctl hw.model`), macOS version and the `--telemetry` output.
-2. Keep pull requests focused. Run the test suite before submitting.
-3. Changes to the helper or SMC writes need a note on how they were tested on real hardware.
+Changes are listed in [CHANGELOG.md](CHANGELOG.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## Disclaimer
 
