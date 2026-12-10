@@ -20,7 +20,7 @@ private final class CoolingReplyGate: Sendable {
     }
 }
 
-/// Helper and XPC failures arrive as Russian text; English UI looks them up here.
+// Helper and XPC failures arrive as Russian text; English UI looks them up here.
 // shortcut: keyed by the exact Russian string, a new helper message falls back to Russian until it is added here.
 private let coolingEnglish: [String: String] = [
     "Mac засыпает.": "The Mac is going to sleep.",

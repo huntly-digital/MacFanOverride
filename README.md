@@ -158,7 +158,7 @@ app=/Applications/MacFanOverride.app/Contents/MacOS/MacFanOverride
 | UI | SwiftUI popover and windows on an AppKit status item, Core Animation fan rotors |
 | Hardware access | IOKit: AppleSMC for fans and sensors, NVMe SMART for the SSD |
 | Privilege model | Unprivileged app plus a launchd helper registered with `SMAppService`, talking over XPC |
-| Helper | `digital.huntly.MacFanOverride.helper`, `KeepAlive`, 8 s control lease |
+| Helper | `com.huntlydigital.mac-fan-override.helper`, `KeepAlive`, 8 s control lease |
 | Polling | Fans every 2 s, board sensors every 4 s, SSD every 30 s; one background queue per source |
 | Memory | ~13 MiB physical footprint with the menu closed |
 | CPU | ~0.1 % of one core while idle in the menu bar |
@@ -172,10 +172,13 @@ Monitoring of fan RPM and fan limits works on any Mac whose SMC exposes them. Na
 ## Project structure
 
 ```
-Sources/     App: menu bar, windows, presets, polling, XPC client (Swift + C)
-Helper/      Privileged helper: cooling engine, SMC writes, launchd plist
+Sources/
+  MacFanOverride/         Menu bar app: windows, dashboard, polling; Resources/ holds the icon and glyph
+  MacFanOverrideCore/     Presets, scenarios, automation, coordinator, fan and sensor models
+  MacFanOverrideXPC/      App ↔ helper protocol and the app's XPC client
+  MacFanOverrideHelper/   Privileged helper: cooling engine, SMC writes, launchd plist
+  SMCKit/                 C readers for SMC fans, temperatures, power and drive thermals
 Tests/       Swift Testing suites and the C actuator harness
-Resources/   App icon and menu bar glyph, rendered from docs/assets/*.svg
 docs/        Hardware test protocol, compatibility list, README graphics (assets/)
 ```
 
@@ -188,7 +191,7 @@ xcodebuild test -project MacFanOverride.xcodeproj -scheme MacFanOverride -destin
 The SMC write code is tested with stubbed SMC calls and builds on its own:
 
 ```bash
-xcrun clang -ISources -IHelper Tests/FanActuatorChecks.c -framework IOKit -framework CoreFoundation -o /tmp/mfo-actuator-checks && /tmp/mfo-actuator-checks
+xcrun clang -ISources/SMCKit -ISources/MacFanOverrideHelper Tests/FanActuatorChecks.c -framework IOKit -framework CoreFoundation -o /tmp/mfo-actuator-checks && /tmp/mfo-actuator-checks
 ```
 
 Debug builds also include two smoke scenarios that stall a hardware read and simulate sleep and wake. Each opens the menu, checks the result and exits with code 0 on success:
@@ -203,7 +206,7 @@ The hardware test of release 1.0 on `Mac15,7` (cold start from 0 RPM, Turbo, fix
 
 ## Contributing
 
-Bug reports, reports from Mac models we have not tested, translations and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md); the easiest help is a [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml) from your Mac.
+Bug reports, reports from Mac models we have not tested, translations and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md); the easiest help is a [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml) from your Mac.
 
 Changes are listed in [CHANGELOG.md](CHANGELOG.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 

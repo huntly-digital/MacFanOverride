@@ -19,7 +19,7 @@ struct MacCoolingIO: CoolingIO {
         }
         var raw = [MFControlFan](repeating: MFControlFan(), count: 2), diagnostic: Int32 = -1
         guard MFControlRead(&raw, &diagnostic) else { throw CoolingFailure.reason("Не удалось считать полный профиль AppleSMC.") }
-        return CoolingSnapshot(fans: raw.enumerated().map { i,f in
+        return CoolingSnapshot(fans: raw.enumerated().map { i, f in
             CoolingFan(index: i, mode: Int(f.mode), target: Int(f.target), actual: Int(f.actual),
                        minimum: Int(f.minimum), maximum: Int(f.maximum))
         }, diagnostic: diagnostic != 0)
@@ -56,7 +56,7 @@ struct MacCoolingIO: CoolingIO {
 }
 
 struct DiskCoolingJournal: CoolingJournal {
-    private let dir = URL(fileURLWithPath: "/var/db/digital.huntly.MacFanOverride", isDirectory: true)
+    private let dir = URL(fileURLWithPath: "/var/db/com.huntlydigital.mac-fan-override", isDirectory: true)
     private var file: URL { dir.appendingPathComponent("lease.json") }
 
     private func directory(create: Bool) throws -> Bool {

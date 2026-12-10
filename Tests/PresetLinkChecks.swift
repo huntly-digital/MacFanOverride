@@ -4,7 +4,7 @@ import Testing
 enum PresetLinkChecks {
     @Test("Linked and independent fan rules round-trip") @MainActor
     static func linkedAndIndependentRules() throws {
-        let domain = "digital.huntly.MacFanOverride.PresetTests." + UUID().uuidString
+        let domain = "com.huntlydigital.mac-fan-override.PresetTests." + UUID().uuidString
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
         let store = PresetStore(defaults: defaults)

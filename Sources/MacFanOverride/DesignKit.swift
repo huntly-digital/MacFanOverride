@@ -232,9 +232,9 @@ struct SwitchToggle: View {
 struct Chip: View {
     let title: String
     var selected = false
-    var fill: Color? = nil
+    var fill: Color?
     var foreground: Color = Tone.light
-    var ring: Color? = nil
+    var ring: Color?
     var height: CGFloat = 22
     let action: () -> Void
 

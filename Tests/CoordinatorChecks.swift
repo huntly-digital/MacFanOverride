@@ -460,7 +460,7 @@ private actor FakeChannel: CoolingChannel {
         try await wait { failures == 2 }
         precondition(coordinator.action(for: .turbo) == .qualify)
         coordinator.qualifyNext()
-        try await fake.respond(.qualify(0), sample("qualifying", targets: [1500,nil], token: "Q", qualified: []))
+        try await fake.respond(.qualify(0), sample("qualifying", targets: [1500, nil], token: "Q", qualified: []))
         try await wait { coordinator.action(for: .turbo) == .wait }
         precondition(!coordinator.activate(.turbo) { turbo })
         time += 6.5
@@ -471,10 +471,10 @@ private actor FakeChannel: CoolingChannel {
         empty = await fake.hasNoCall()
         precondition(empty, "Qualification must never implicitly apply a profile")
 
-        precondition(coordinator.activate(sparse) { [2900,nil] })
-        try await fake.expect(.apply([2900,nil],nil))
+        precondition(coordinator.activate(sparse) { [2900, nil] })
+        try await fake.expect(.apply([2900, nil], nil))
         coordinator.stopForSleep()
-        try await fake.respond(.apply([2900,nil],nil), sample("confirmed", targets: [2900,nil], token: "old"))
+        try await fake.respond(.apply([2900, nil], nil), sample("confirmed", targets: [2900, nil], token: "old"))
         try await Task.sleep(nanoseconds: 15_000_000)
         precondition(coordinator.activeProfileID == nil)
         coordinator.tick(presetTargets: { _ in turbo }, visible: false)

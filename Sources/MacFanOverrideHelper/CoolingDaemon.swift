@@ -41,7 +41,7 @@ private final class CoolingWorkWatch: @unchecked Sendable {
 // Mutable state is touched only on ioQueue.
 private final class CoolingService: NSObject, NSXPCListenerDelegate, @unchecked Sendable {
     let engine: CoolingEngine
-    private let ioQueue = DispatchQueue(label: "digital.huntly.MacFanOverride.hardware", qos: .utility)
+    private let ioQueue = DispatchQueue(label: "com.huntlydigital.mac-fan-override.hardware", qos: .utility)
     private var timers = [any DispatchSourceProtocol]()
     private var sleepAcknowledgement: (token: Int, deadline: Double)?
 

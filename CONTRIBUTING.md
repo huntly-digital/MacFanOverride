@@ -1,6 +1,6 @@
 # Contributing to MacFanOverride
 
-Thanks for helping. Bug reports, hardware reports from Mac models we have not tested, translations and pull requests are all welcome.
+Thanks for helping. Bug reports, hardware reports from Mac models we have not tested, translations and pull requests are all welcome. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## The most useful thing you can do: report your Mac
 
@@ -31,14 +31,23 @@ xcodebuild test -project MacFanOverride.xcodeproj -scheme MacFanOverride -destin
 ```
 
 ```bash
-xcrun clang -ISources -IHelper Tests/FanActuatorChecks.c -framework IOKit -framework CoreFoundation -o /tmp/mfo-actuator-checks && /tmp/mfo-actuator-checks
+xcrun clang -ISources/SMCKit -ISources/MacFanOverrideHelper Tests/FanActuatorChecks.c -framework IOKit -framework CoreFoundation -o /tmp/mfo-actuator-checks && /tmp/mfo-actuator-checks
+```
+
+## Lint
+
+Swift code is checked by [SwiftLint](https://github.com/realm/SwiftLint) with the rules in `.swiftlint.yml`; CI fails on any warning.
+
+```bash
+brew install swiftlint
+swiftlint --fix && swiftlint lint --strict
 ```
 
 ## Adding a Mac model
 
-1. Sensor names live in the channel table in `Sources/Thermals.c`. Keep the SMC key as the ID, because saved presets refer to it. Finding the keys of a new model needs that hardware, so we work them out together in its Mac report issue.
-2. Grouping (CPU, GPU, battery and so on) is in `Sources/ThermalReadings.swift`.
-3. Fan writes are gated by model in `Sources/ReadFans.c` and `Helper/CoolingHardware.swift`. Enable a model there **only** after the cold-start protocol in [docs/cold-start-1.0.md](docs/cold-start-1.0.md) passed on that hardware, and attach the results to the pull request.
+1. Sensor names live in the channel table in `Sources/SMCKit/Thermals.c`. Keep the SMC key as the ID, because saved presets refer to it. Finding the keys of a new model needs that hardware, so we work them out together in its Mac report issue.
+2. Grouping (CPU, GPU, battery and so on) is in `Sources/MacFanOverrideCore/ThermalReadings.swift`.
+3. Fan writes are gated by model in `Sources/SMCKit/ReadFans.c` and `Sources/MacFanOverrideHelper/CoolingHardware.swift`. Enable a model there **only** after the cold-start protocol in [docs/cold-start-1.0.md](docs/cold-start-1.0.md) passed on that hardware, and attach the results to the pull request.
 
 ## Pull requests
 

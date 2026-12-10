@@ -570,7 +570,9 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let requested = selected
         let prompt = NSAlert()
         prompt.messageText = L("Проверить вентилятор?", "Check fan response?")
-        prompt.informativeText = L("Помощник кратко запросит обороты одного вентилятора и проверит возврат в исходный режим. Проверка второго вентилятора выполняется отдельно.", "The helper will briefly request a speed on one fan and verify return to its original mode. Each fan is checked separately.")
+        prompt.informativeText = L(
+            "Помощник кратко запросит обороты одного вентилятора и проверит возврат в исходный режим. Проверка второго вентилятора выполняется отдельно.",
+            "The helper will briefly request a speed on one fan and verify return to its original mode. Each fan is checked separately.")
         prompt.addButton(withTitle: L("Проверить", "Check fan"))
         prompt.addButton(withTitle: L("Отмена", "Cancel"))
         if let w = details?.window ?? NSApp.keyWindow {

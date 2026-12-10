@@ -21,7 +21,7 @@ final class SmokeCheck: @unchecked Sendable {
 
     init(thermal: Bool) {
         self.thermal = thermal
-        let name = "digital.huntly.MacFanOverride.smoke." + UUID().uuidString
+        let name = "com.huntlydigital.mac-fan-override.smoke." + UUID().uuidString
         suiteName = name
         preferences = UserDefaults(suiteName: name)!
         preferences.set("ru", forKey: "appLanguage")

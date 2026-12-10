@@ -16,7 +16,7 @@ Include the macOS version, Mac model (`sysctl -n hw.model`), the app version and
 
 ## What the helper can do
 
-The privileged surface is intentionally small and is all in [`Helper/`](Helper):
+The privileged surface is intentionally small and is all in [`Sources/MacFanOverrideHelper/`](Sources/MacFanOverrideHelper):
 
 - The helper is a launchd daemon registered with `SMAppService`. It exposes five XPC calls: `status`, `qualify`, `apply`, `heartbeat` and `release`.
 - It accepts connections only from a client signed with the same Apple team ID and the app's bundle identifier (`setCodeSigningRequirement` with an `anchor apple generic` requirement).

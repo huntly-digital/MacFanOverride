@@ -1,0 +1,35 @@
+included:
+  - Sources
+  - Tests
+
+disabled_rules:
+  # House style: dense one-liners, `}\nelse {` after a one-line if, short math/sensor names, trailing commas.
+  - identifier_name
+  - statement_position
+  - void_function_in_ternary
+  - multiple_closures_with_trailing_closure
+  - trailing_comma
+  - large_tuple
+  # Shell and sysctl output is decoded lossily on purpose.
+  - optional_data_string_conversion
+
+# Limits sit just above today's largest code, so they catch growth rather than demand a refactor.
+line_length:
+  warning: 250
+  error: 320
+  ignores_comments: true
+file_length:
+  warning: 900
+  error: 1200
+type_body_length:
+  warning: 700
+  error: 900
+function_body_length:
+  warning: 100
+  error: 150
+cyclomatic_complexity:
+  warning: 30
+  error: 40
+function_parameter_count:
+  warning: 7
+  error: 9

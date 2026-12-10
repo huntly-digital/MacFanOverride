@@ -95,7 +95,7 @@ struct SpinningFan: NSViewRepresentable {
     let size: CGFloat
     var ring: Color = Tone.track
     var ringWidth: CGFloat = 2
-    var hub: Color? = nil
+    var hub: Color?
     var blade: Color = Tone.blade
     var well: Color = Tone.well
     var cap: Color = Tone.hub

@@ -1,8 +1,8 @@
 import Foundation
 import Security
 
-let coolingService = "digital.huntly.MacFanOverride.helper"
-let coolingAppID = "digital.huntly.MacFanOverride"
+let coolingService = "com.huntlydigital.mac-fan-override.helper"
+let coolingAppID = "com.huntlydigital.mac-fan-override"
 
 struct CoolingFan: Codable, Equatable {
     let index, mode, target, actual, minimum, maximum: Int
@@ -10,22 +10,22 @@ struct CoolingFan: Codable, Equatable {
 
 struct CoolingReply: Codable {
     let state, message: String
-    var lease: String? = nil
+    var lease: String?
     var fans: [CoolingFan] = []
     var verified: [Int] = []
     var qualified: [Int] = []
     // nil when talking to a helper predating this per-process observation.
-    var manualUnavailable: [Int]? = nil
-    var helperBuild: String? = nil
+    var manualUnavailable: [Int]?
+    var helperBuild: String?
     // Channels currently stopped by the system controller on this Mac model.
-    var waitingForSystemFans: [Int]? = nil
+    var waitingForSystemFans: [Int]?
     // A validated controller can apply both channels directly, including from standstill.
-    var pairedControl: Bool? = nil
-    var failedTargets: [Int?]? = nil
-    var failedActual: [Int?]? = nil
+    var pairedControl: Bool?
+    var failedTargets: [Int?]?
+    var failedActual: [Int?]?
     // Proof covers both fans and the shared control flag.
-    var systemControlConfirmed: Bool? = nil
-    var issue: CoolingIssue? = nil
+    var systemControlConfirmed: Bool?
+    var issue: CoolingIssue?
 }
 
 struct CoolingRequest: Codable {

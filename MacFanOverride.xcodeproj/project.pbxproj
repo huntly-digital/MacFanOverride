@@ -45,7 +45,7 @@
 		D03000000000000000000720 /* IOKit.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = F1000000000000000000000A /* IOKit.framework */;  };
 		D03000000000000000000721 /* Security.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = D03000000000000000000300 /* Security.framework */;  };
 		D03000000000000000000730 /* MacFanOverrideHelper in Embed Helper */ = { isa = PBXBuildFile; fileRef = D03000000000000000000400 /* MacFanOverrideHelper */; settings = { ATTRIBUTES = (CodeSignOnCopy, ); }; };
-		D03000000000000000000731 /* digital.huntly.MacFanOverride.helper.plist in Embed LaunchDaemon */ = { isa = PBXBuildFile; fileRef = D03000000000000000000205 /* digital.huntly.MacFanOverride.helper.plist */;  };
+		D03000000000000000000731 /* com.huntlydigital.mac-fan-override.helper.plist in Embed LaunchDaemon */ = { isa = PBXBuildFile; fileRef = D03000000000000000000205 /* com.huntlydigital.mac-fan-override.helper.plist */;  };
 		E03000000000000000000101 /* CoolingEngineChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000001 /* CoolingEngineChecks.swift */; };
 		E03000000000000000000102 /* CoordinatorChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000002 /* CoordinatorChecks.swift */; };
 		E03000000000000000000103 /* PresetLinkChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000003 /* PresetLinkChecks.swift */; };
@@ -109,7 +109,7 @@
 		D03000000000000000000202 /* CoolingDaemon.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingDaemon.swift; sourceTree = "<group>"; };
 		D03000000000000000000203 /* FanActuator.c */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = FanActuator.c; sourceTree = "<group>"; };
 		D03000000000000000000204 /* FanActuator.h */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = FanActuator.h; sourceTree = "<group>"; };
-		D03000000000000000000205 /* digital.huntly.MacFanOverride.helper.plist */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = digital.huntly.MacFanOverride.helper.plist; sourceTree = "<group>"; };
+		D03000000000000000000205 /* com.huntlydigital.mac-fan-override.helper.plist */ = { isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = com.huntlydigital.mac-fan-override.helper.plist; sourceTree = "<group>"; };
 		D03000000000000000000300 /* Security.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Security.framework; path = System/Library/Frameworks/Security.framework; sourceTree = SDKROOT; };
 		D03000000000000000000301 /* ServiceManagement.framework */ = { isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ServiceManagement.framework; path = System/Library/Frameworks/ServiceManagement.framework; sourceTree = SDKROOT; };
 		D03000000000000000000400 /* MacFanOverrideHelper */ = { isa = PBXFileReference; explicitFileType = compiled.mach-o.executable; includeInIndex = 0; path = MacFanOverrideHelper; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -150,61 +150,10 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000002 /* Sources */,
-				D03000000000000000000800 /* Helper */,
 				E03000000000000000000500 /* Tests */,
-				A10000000000000000000003 /* Resources */,
 				A10000000000000000000004 /* Frameworks */,
 				A10000000000000000000005 /* Products */,
 			);
-			sourceTree = "<group>";
-		};
-		A10000000000000000000002 /* Sources */ = {
-			isa = PBXGroup;
-			children = (
-				F10000000000000000000001 /* main.swift */,
-				E03000000000000000000020 /* ProfileAutomation.swift */,
-				E03000000000000000000021 /* StatusMenu.swift */,
-				E03000000000000000000022 /* FanRotor.swift */,
-				E03000000000000000000023 /* StatusPopover.swift */,
-				F10000000000000000000002 /* Monitor.swift */,
-				F10000000000000000000003 /* FanReadings.swift */,
-				F10000000000000000000004 /* SmokeCheck.swift */,
-				F10000000000000000000005 /* ReadFans.c */,
-				F10000000000000000000010 /* HardwarePoller.swift */,
-				F10000000000000000000017 /* DesignKit.swift */,
-				F10000000000000000000040 /* Scenarios.swift */,
-				F10000000000000000000041 /* SystemStats.swift */,
-				F10000000000000000000042 /* Dashboard.swift */,
-				F10000000000000000000043 /* ScenariosView.swift */,
-				F10000000000000000000044 /* PowerReadings.c */,
-				F10000000000000000000016 /* MonitorWindow.swift */,
-				D03000000000000000000100 /* AppPreferences.swift */,
-				D03000000000000000000101 /* SettingsWindow.swift */,
-				D03000000000000000000102 /* Presets.swift */,
-				D03000000000000000000103 /* PresetEditor.swift */,
-				D03000000000000000000104 /* CoolingCoordinator.swift */,
-				D03000000000000000000105 /* CoolingXPC.swift */,
-				D03000000000000000000106 /* CoolingClient.swift */,
-				F10000000000000000000011 /* ThermalReadings.swift */,
-				F10000000000000000000012 /* Thermals.c */,
-				F10000000000000000000032 /* InternalDriveThermals.c */,
-				F10000000000000000000013 /* Thermals.h */,
-				F10000000000000000000033 /* InternalDriveThermals.h */,
-				F10000000000000000000014 /* SMCRead.h */,
-				F10000000000000000000015 /* TelemetryBridge.h */,
-				F10000000000000000000006 /* ReadFans.h */,
-				F10000000000000000000045 /* PowerReadings.h */,
-			);
-			path = Sources;
-			sourceTree = "<group>";
-		};
-		A10000000000000000000003 /* Resources */ = {
-			isa = PBXGroup;
-			children = (
-				F10000000000000000000007 /* RotorTemplate.png */,
-				F10000000000000000000008 /* AppIcon.icns */,
-			);
-			path = Resources;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000004 /* Frameworks */ = {
@@ -224,20 +173,108 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		D03000000000000000000800 /* Helper */ = { isa = PBXGroup; children = (
-				D03000000000000000000200 /* CoolingEngine.swift */,
-				D03000000000000000000201 /* CoolingHardware.swift */,
-				D03000000000000000000202 /* CoolingDaemon.swift */,
-				D03000000000000000000203 /* FanActuator.c */,
-				D03000000000000000000204 /* FanActuator.h */,
-				D03000000000000000000205 /* digital.huntly.MacFanOverride.helper.plist */,
-			); path = Helper; sourceTree = "<group>"; };
 		E03000000000000000000500 /* Tests */ = {isa = PBXGroup; children = (
 				E03000000000000000000001 /* CoolingEngineChecks.swift */,
 				E03000000000000000000002 /* CoordinatorChecks.swift */,
 				E03000000000000000000003 /* PresetLinkChecks.swift */,
 				E03000000000000000000004 /* ProfileAutomationTests.swift */,
 			); path = Tests; sourceTree = "<group>"; };
+		A10000000000000000000002 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000020 /* MacFanOverride */,
+				A10000000000000000000021 /* MacFanOverrideCore */,
+				A10000000000000000000022 /* MacFanOverrideXPC */,
+				A10000000000000000000023 /* MacFanOverrideHelper */,
+				A10000000000000000000024 /* SMCKit */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000020 /* MacFanOverride */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000001 /* main.swift */,
+				F10000000000000000000002 /* Monitor.swift */,
+				F10000000000000000000004 /* SmokeCheck.swift */,
+				F10000000000000000000041 /* SystemStats.swift */,
+				F10000000000000000000010 /* HardwarePoller.swift */,
+				F10000000000000000000042 /* Dashboard.swift */,
+				F10000000000000000000017 /* DesignKit.swift */,
+				E03000000000000000000022 /* FanRotor.swift */,
+				F10000000000000000000016 /* MonitorWindow.swift */,
+				D03000000000000000000103 /* PresetEditor.swift */,
+				F10000000000000000000043 /* ScenariosView.swift */,
+				D03000000000000000000101 /* SettingsWindow.swift */,
+				E03000000000000000000021 /* StatusMenu.swift */,
+				E03000000000000000000023 /* StatusPopover.swift */,
+				A10000000000000000000003 /* Resources */,
+			);
+			path = MacFanOverride;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000021 /* MacFanOverrideCore */ = {
+			isa = PBXGroup;
+			children = (
+				D03000000000000000000100 /* AppPreferences.swift */,
+				D03000000000000000000102 /* Presets.swift */,
+				F10000000000000000000040 /* Scenarios.swift */,
+				E03000000000000000000020 /* ProfileAutomation.swift */,
+				D03000000000000000000104 /* CoolingCoordinator.swift */,
+				F10000000000000000000003 /* FanReadings.swift */,
+				F10000000000000000000011 /* ThermalReadings.swift */,
+			);
+			path = MacFanOverrideCore;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000022 /* MacFanOverrideXPC */ = {
+			isa = PBXGroup;
+			children = (
+				D03000000000000000000105 /* CoolingXPC.swift */,
+				D03000000000000000000106 /* CoolingClient.swift */,
+			);
+			path = MacFanOverrideXPC;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000023 /* MacFanOverrideHelper */ = {
+			isa = PBXGroup;
+			children = (
+				D03000000000000000000202 /* CoolingDaemon.swift */,
+				D03000000000000000000200 /* CoolingEngine.swift */,
+				D03000000000000000000201 /* CoolingHardware.swift */,
+				D03000000000000000000203 /* FanActuator.c */,
+				D03000000000000000000204 /* FanActuator.h */,
+				D03000000000000000000205 /* com.huntlydigital.mac-fan-override.helper.plist */,
+			);
+			path = MacFanOverrideHelper;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000024 /* SMCKit */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000014 /* SMCRead.h */,
+				F10000000000000000000015 /* TelemetryBridge.h */,
+				F10000000000000000000005 /* ReadFans.c */,
+				F10000000000000000000006 /* ReadFans.h */,
+				F10000000000000000000012 /* Thermals.c */,
+				F10000000000000000000013 /* Thermals.h */,
+				F10000000000000000000044 /* PowerReadings.c */,
+				F10000000000000000000045 /* PowerReadings.h */,
+				F10000000000000000000032 /* InternalDriveThermals.c */,
+				F10000000000000000000033 /* InternalDriveThermals.h */,
+			);
+			path = SMCKit;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000003 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000008 /* AppIcon.icns */,
+				F10000000000000000000007 /* RotorTemplate.png */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -245,7 +282,7 @@
 				D03000000000000000000730 /* MacFanOverrideHelper in Embed Helper */,
 			); runOnlyForDeploymentPostprocessing = 0; };
 		D03000000000000000000813 /* Embed LaunchDaemon */ = { isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = Contents/Library/LaunchDaemons; dstSubfolderSpec = 1; name = "Embed LaunchDaemon"; files = (
-				D03000000000000000000731 /* digital.huntly.MacFanOverride.helper.plist in Embed LaunchDaemon */,
+				D03000000000000000000731 /* com.huntlydigital.mac-fan-override.helper.plist in Embed LaunchDaemon */,
 			); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXCopyFilesBuildPhase section */
 
@@ -422,12 +459,12 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Sources/Info.plist;
+				INFOPLIST_FILE = Sources/MacFanOverride/Info.plist;
 				INFOPLIST_KEY_LSUIElement = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = digital.huntly.MacFanOverride;
+				PRODUCT_BUNDLE_IDENTIFIER = com.huntlydigital.mac-fan-override;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_OBJC_BRIDGING_HEADER = Sources/TelemetryBridge.h;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/SMCKit/TelemetryBridge.h;
 			};
 			name = Debug;
 		};
@@ -441,12 +478,12 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Sources/Info.plist;
+				INFOPLIST_FILE = Sources/MacFanOverride/Info.plist;
 				INFOPLIST_KEY_LSUIElement = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = digital.huntly.MacFanOverride;
+				PRODUCT_BUNDLE_IDENTIFIER = com.huntlydigital.mac-fan-override;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_OBJC_BRIDGING_HEADER = Sources/TelemetryBridge.h;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/SMCKit/TelemetryBridge.h;
 			};
 			name = Release;
 		};
@@ -457,13 +494,13 @@
 				CURRENT_PROJECT_VERSION = 12;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources", );
+				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources/SMCKit", );
 				MARKETING_VERSION = 1.0;
 				OTHER_CODE_SIGN_FLAGS = "$(inherited) --identifier $(PRODUCT_BUNDLE_IDENTIFIER)";
-				PRODUCT_BUNDLE_IDENTIFIER = digital.huntly.MacFanOverride.helper;
+				PRODUCT_BUNDLE_IDENTIFIER = com.huntlydigital.mac-fan-override.helper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = Helper/FanActuator.h;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/MacFanOverrideHelper/FanActuator.h;
 			}; name = Debug; };
 		D03000000000000000000832 /* Release */ = { isa = XCBuildConfiguration; buildSettings = {
 				CODE_SIGN_IDENTITY = "Apple Development";
@@ -472,32 +509,32 @@
 				CURRENT_PROJECT_VERSION = 12;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources", );
+				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources/SMCKit", );
 				MARKETING_VERSION = 1.0;
 				OTHER_CODE_SIGN_FLAGS = "$(inherited) --identifier $(PRODUCT_BUNDLE_IDENTIFIER)";
-				PRODUCT_BUNDLE_IDENTIFIER = digital.huntly.MacFanOverride.helper;
+				PRODUCT_BUNDLE_IDENTIFIER = com.huntlydigital.mac-fan-override.helper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
-				SWIFT_OBJC_BRIDGING_HEADER = Helper/FanActuator.h;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/MacFanOverrideHelper/FanActuator.h;
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 			}; name = Release; };
 		E03000000000000000000701 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources", );
-				PRODUCT_BUNDLE_IDENTIFIER = digital.huntly.MacFanOverrideTests;
+				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources/SMCKit", );
+				PRODUCT_BUNDLE_IDENTIFIER = com.huntlydigital.MacFanOverrideTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_OBJC_BRIDGING_HEADER = Sources/TelemetryBridge.h;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/SMCKit/TelemetryBridge.h;
 			}; name = Debug; };
 		E03000000000000000000702 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				GENERATE_INFOPLIST_FILE = YES;
-				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources", );
-				PRODUCT_BUNDLE_IDENTIFIER = digital.huntly.MacFanOverrideTests;
+				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources/SMCKit", );
+				PRODUCT_BUNDLE_IDENTIFIER = com.huntlydigital.MacFanOverrideTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_OBJC_BRIDGING_HEADER = Sources/TelemetryBridge.h;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/SMCKit/TelemetryBridge.h;
 			}; name = Release; };
 /* End XCBuildConfiguration section */
 

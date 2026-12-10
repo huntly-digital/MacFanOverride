@@ -1,8 +1,8 @@
-// xcrun clang -ISources Tests/FanActuatorChecks.c -framework IOKit -framework CoreFoundation -o /tmp/mfo-actuator-checks
+// xcrun clang -ISources/SMCKit -ISources/MacFanOverrideHelper Tests/FanActuatorChecks.c -framework IOKit -framework CoreFoundation -o /tmp/mfo-actuator-checks
 // Compiling the actuator here binds its only write transport to the fake even
 // when this executable is run on a supported Mac.
 #define IOConnectCallStructMethod FakeControlMethod
-#include "../Helper/FanActuator.c"
+#include "../Sources/MacFanOverrideHelper/FanActuator.c"
 #include <assert.h>
 #include <stdio.h>
 

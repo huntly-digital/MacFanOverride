@@ -31,9 +31,9 @@ struct CoolingContext: Sendable {
     var trendPerMinute: Double = 0
     var lookAheadMinutes: Double = 3
     var setpointOffset: Double = 0
-    var ceiling: Int? = nil
+    var ceiling: Int?
     /// Replaces the goal's setpoint, for Adaptive AI scenarios.
-    var setpoint: Double? = nil
+    var setpoint: Double?
     /// RPM-per-degree multiplier (scenario response).
     var gain: Double = 1
 }
@@ -277,7 +277,6 @@ struct CoolingPreset: Codable, Equatable, Sendable {
         }
     }
 }
-
 
 enum PresetError: LocalizedError {
     case name, duplicate, missingLimits, rpm, sensor, temperature, fans, readOnly, archive, deleted

@@ -117,7 +117,7 @@ final class CoolingCoordinator {
         if reply.pairedControl != nil && reply.systemControlConfirmed != true { return nil }
         let returnedFromRefusal = reply.state == "rejected" &&
             (pairedControl ? reply.systemControlConfirmed == true : !unavailableFans.isDisjoint(with: reply.verified))
-        guard (["automatic", "qualified", "unverifiedHardware"].contains(reply.state) || returnedFromRefusal), Set(reply.fans.map(\.index)) == [0, 1],
+        guard ["automatic", "qualified", "unverifiedHardware"].contains(reply.state) || returnedFromRefusal, Set(reply.fans.map(\.index)) == [0, 1],
               reply.fans.allSatisfy({ [0, 3].contains($0.mode) }) else { return nil }
         return CoolingPreset.system.id
     }
@@ -140,7 +140,6 @@ final class CoolingCoordinator {
         if case .qualify = running { return true }
         return probe != nil || reply?.state == "qualifying"
     }
-    var canApply: Bool { !qualifying }
 
     private func manualFans(_ preset: CoolingPreset) -> [Int] {
         if preset.id == CoolingPreset.system.id { return [] }
@@ -573,7 +572,7 @@ final class CoolingCoordinator {
                 guard result.verified.contains(fan.index), fan.mode == 1, fan.target == rpm else { return false }
                 return result.pairedControl != true || (fan.actual > 0 && abs(fan.actual - rpm) <= max(120, rpm / 20))
             }
-            return [0,3].contains(fan.mode)
+            return [0, 3].contains(fan.mode)
         }
     }
 

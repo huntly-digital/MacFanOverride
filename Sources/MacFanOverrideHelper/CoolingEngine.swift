@@ -26,10 +26,10 @@ enum GlobalClaim: String, Codable {
 struct CoolingClaim: Codable {
     var original: CoolingFan
     var targets: [Int]
-    var entering: Bool? = nil
+    var entering: Bool?
     // Only F0 carries the transaction marker. Both before-images are persisted
     // together. Absent in journals written by the per-channel helper.
-    var global: GlobalClaim? = nil
+    var global: GlobalClaim?
 }
 
 protocol CoolingJournal {
