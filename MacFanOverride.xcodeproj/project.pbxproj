@@ -16,6 +16,12 @@
 		B10000000000000000000008 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* AppKit.framework */; };
 		B10000000000000000000009 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000A /* IOKit.framework */; };
 		B10000000000000000000010 /* HardwarePoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* HardwarePoller.swift */; };
+		B10000000000000000000040 /* Scenarios.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000040 /* Scenarios.swift */; };
+		B10000000000000000000041 /* SystemStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000041 /* SystemStats.swift */; };
+		B10000000000000000000042 /* Dashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000042 /* Dashboard.swift */; };
+		B10000000000000000000043 /* ScenariosView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000043 /* ScenariosView.swift */; };
+		B10000000000000000000044 /* PowerReadings.c in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000044 /* PowerReadings.c */; };
+		E03000000000000000000211 /* Scenarios.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000040 /* Scenarios.swift */; };
 		B10000000000000000000017 /* DesignKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000017 /* DesignKit.swift */; };
 		B10000000000000000000016 /* MonitorWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000016 /* MonitorWindow.swift */; };
 		B10000000000000000000011 /* ThermalReadings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000011 /* ThermalReadings.swift */; };
@@ -76,6 +82,12 @@
 		F1000000000000000000000A /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
 		F1000000000000000000000B /* MacFanOverride.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacFanOverride.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F10000000000000000000010 /* HardwarePoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwarePoller.swift; sourceTree = "<group>"; };
+		F10000000000000000000040 /* Scenarios.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Scenarios.swift; sourceTree = "<group>"; };
+		F10000000000000000000041 /* SystemStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemStats.swift; sourceTree = "<group>"; };
+		F10000000000000000000042 /* Dashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dashboard.swift; sourceTree = "<group>"; };
+		F10000000000000000000043 /* ScenariosView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenariosView.swift; sourceTree = "<group>"; };
+		F10000000000000000000044 /* PowerReadings.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = PowerReadings.c; sourceTree = "<group>"; };
+		F10000000000000000000045 /* PowerReadings.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PowerReadings.h; sourceTree = "<group>"; };
 		F10000000000000000000017 /* DesignKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignKit.swift; sourceTree = "<group>"; };
 		F10000000000000000000016 /* MonitorWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonitorWindow.swift; sourceTree = "<group>"; };
 		F10000000000000000000011 /* ThermalReadings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThermalReadings.swift; sourceTree = "<group>"; };
@@ -160,6 +172,11 @@
 				F10000000000000000000005 /* ReadFans.c */,
 				F10000000000000000000010 /* HardwarePoller.swift */,
 				F10000000000000000000017 /* DesignKit.swift */,
+				F10000000000000000000040 /* Scenarios.swift */,
+				F10000000000000000000041 /* SystemStats.swift */,
+				F10000000000000000000042 /* Dashboard.swift */,
+				F10000000000000000000043 /* ScenariosView.swift */,
+				F10000000000000000000044 /* PowerReadings.c */,
 				F10000000000000000000016 /* MonitorWindow.swift */,
 				D03000000000000000000100 /* AppPreferences.swift */,
 				D03000000000000000000101 /* SettingsWindow.swift */,
@@ -176,6 +193,7 @@
 				F10000000000000000000014 /* SMCRead.h */,
 				F10000000000000000000015 /* TelemetryBridge.h */,
 				F10000000000000000000006 /* ReadFans.h */,
+				F10000000000000000000045 /* PowerReadings.h */,
 			);
 			path = Sources;
 			sourceTree = "<group>";
@@ -314,6 +332,11 @@
 				B10000000000000000000004 /* SmokeCheck.swift in Sources */,
 				B10000000000000000000010 /* HardwarePoller.swift in Sources */,
 				B10000000000000000000017 /* DesignKit.swift in Sources */,
+				B10000000000000000000040 /* Scenarios.swift in Sources */,
+				B10000000000000000000041 /* SystemStats.swift in Sources */,
+				B10000000000000000000042 /* Dashboard.swift in Sources */,
+				B10000000000000000000043 /* ScenariosView.swift in Sources */,
+				B10000000000000000000044 /* PowerReadings.c in Sources */,
 				B10000000000000000000016 /* MonitorWindow.swift in Sources */,
 				D03000000000000000000500 /* AppPreferences.swift in Sources */,
 				D03000000000000000000501 /* SettingsWindow.swift in Sources */,
@@ -354,6 +377,7 @@
 				E03000000000000000000208 /* ReadFans.c in Sources */,
 				E03000000000000000000209 /* Thermals.c in Sources */,
 				E03000000000000000000210 /* InternalDriveThermals.c in Sources */,
+				E03000000000000000000211 /* Scenarios.swift in Sources */,
 			); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 

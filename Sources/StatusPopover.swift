@@ -14,7 +14,7 @@ struct StatusPopover: View {
                 .accessibilityLabel(L("Температура CPU за последние минуты", "CPU temperature, last few minutes"))
             profiles
             boost
-            Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1).padding(.horizontal, 4).padding(.top, 2)
+            Rectangle().fill(Tone.separator).frame(height: 1).padding(.horizontal, 4).padding(.top, 2)
             VStack(spacing: 0) {
                 command(L("Открыть MacFanOverride", "Open MacFanOverride"), "⌘O", key: "o", action: model.onOpenWindow)
                 command(L("Настройки…", "Settings…"), "⌘,", key: ",", action: model.onOpenSettings)
@@ -26,7 +26,8 @@ struct StatusPopover: View {
         .background(Tone.sidebar)
         .foregroundStyle(Tone.text)
         .font(.ui(13))
-        .id(model.prefs.language)
+        .preferredColorScheme(model.prefs.theme.isLight ? .light : .dark)
+        .id("\(model.prefs.language.rawValue)-\(model.prefs.theme.rawValue)")
     }
 
     private var header: some View {
@@ -39,7 +40,7 @@ struct StatusPopover: View {
                     Text(temp.map { displayDegrees($0, digits: 0) + "°" } ?? "—")
                         .font(.system(size: 34, weight: .semibold)).tracking(-1).monospacedDigit()
                         .foregroundStyle(temp.map(Tone.temperature) ?? Tone.text3)
-                    Image(systemName: "arrow.right").font(.ui(11, .bold)).foregroundStyle(Tone.soft)
+                    Image(systemName: "arrow.right").font(.ui(11, .bold)).foregroundStyle(Tone.text2)
                         .rotationEffect(.degrees(perMinute > 0.3 ? -40 : perMinute < -0.3 ? 40 : 0))
                         .accessibilityLabel(perMinute > 0.3 ? L("Растёт", "Rising") : perMinute < -0.3 ? L("Падает", "Falling") : L("Стабильно", "Steady"))
                 }
@@ -60,8 +61,8 @@ struct StatusPopover: View {
     }
 
     private var status: some View {
-        let (title, subtitle) = model.adaptiveSummary
-        let color = model.boost ? Tone.orange : model.selected.isAdaptive ? model.accent : Color(hex: "#8E8E93")
+        let (title, subtitle) = model.forecastText
+        let color = model.boost ? Tone.orange : model.selected.isAdaptive ? model.accent : Tone.text3
         return HStack(alignment: .top, spacing: 8) {
             Image(systemName: "sparkles").font(.ui(12)).foregroundStyle(color).frame(width: 14).padding(.top, 1)
             VStack(alignment: .leading, spacing: 1) {
@@ -89,7 +90,7 @@ struct StatusPopover: View {
                         Text(preset.displayName).lineLimit(1).truncationMode(.tail)
                         Spacer(minLength: 4)
                         Text(meta(preset, selected: selected)).font(.ui(11)).monospacedDigit()
-                            .foregroundStyle(Color.white.opacity(0.85))
+                            .foregroundStyle(selected ? Color.white.opacity(0.85) : Tone.text2)
                     }
                     .foregroundStyle(selected ? Color.white : Tone.text)
                     .padding(.horizontal, 8).frame(height: 28)
@@ -126,7 +127,7 @@ struct StatusPopover: View {
             .font(.ui(12.5, .semibold)).monospacedDigit()
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(FlatButtonStyle(fill: on ? Tone.orange : Tone.button, foreground: on ? Tone.window : .white,
+        .buttonStyle(FlatButtonStyle(fill: on ? Tone.orange : Tone.button, foreground: on ? Color(hex: "#1B1B1E") : Tone.text,
                                      height: 28, padding: 0, radius: 7, font: .ui(12.5, .semibold)))
     }
 

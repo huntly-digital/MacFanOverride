@@ -32,6 +32,10 @@ struct CoolingContext: Sendable {
     var lookAheadMinutes: Double = 3
     var setpointOffset: Double = 0
     var ceiling: Int? = nil
+    /// Replaces the goal's setpoint, for Adaptive AI scenarios.
+    var setpoint: Double? = nil
+    /// RPM-per-degree multiplier (scenario response).
+    var gain: Double = 1
 }
 
 enum FanRule: Codable, Equatable, Sendable {
@@ -97,7 +101,8 @@ enum FanRule: Codable, Equatable, Sendable {
             if value >= 95 { return limits.upperBound }
             let ahead = max(-15, min(15, context.trendPerMinute * context.lookAheadMinutes))
             let span = Double(limits.upperBound - limits.lowerBound)
-            let raw = Double(limits.lowerBound) + (value + ahead - goal.setpoint - context.setpointOffset + 3) * span / 18
+            let setpoint = context.setpoint ?? goal.setpoint
+            let raw = Double(limits.lowerBound) + (value + ahead - setpoint - context.setpointOffset + 3) * span / 18 * context.gain
             let cap = max(limits.lowerBound, min(limits.upperBound, ceiling, context.ceiling ?? .max))
             return min(cap, max(limits.lowerBound, Int(raw.rounded())))
         }

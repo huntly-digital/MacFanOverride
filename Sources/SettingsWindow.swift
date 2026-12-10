@@ -108,6 +108,7 @@ struct SettingsView: View {
             .font(.ui(12.5, .medium))
             .padding(.horizontal, 7).frame(height: 22)
             .background(Color.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 5))
+            .foregroundStyle(Color.white)
             Text(Date.now.formatted(.dateTime.weekday(.abbreviated).hour().minute())).font(.ui(12.5)).foregroundStyle(Color(hex: "#C7C7CC"))
         }
         .padding(.horizontal, 10).frame(height: 30)
@@ -145,19 +146,22 @@ struct SettingsView: View {
 
     private func showChip(_ title: String, _ on: Bool, _ set: @escaping (Bool) -> Void) -> some View {
         Chip(title: title, selected: on, fill: on ? model.accent.opacity(0.25) : Tone.chip,
-             foreground: on ? .white : Tone.soft, height: 24) { set(!on) }
+             foreground: on ? Tone.text : Tone.soft, height: 24) { set(!on) }
     }
 
     // MARK: Adaptive AI
 
     @ViewBuilder private var adaptive: some View {
-        row(L("Цель по умолчанию", "Default goal"), first: true) {
-            Segmented(options: AdaptiveGoal.allCases.map { ($0, $0.displayName) }, selection: model.pref(\.adaptiveGoal),
-                      height: 28, well: Tone.window, label: L("Цель по умолчанию", "Default goal"))
+        row(L("Сценарии", "Scenarios"), first: true) {
+            Button(L("Настроить сценарии…", "Tune scenarios…")) {
+                model.scenarioCard = model.prefs.scenarioID
+                model.screen = .scenarios
+            }
+            .buttonStyle(FlatButtonStyle(fill: Tone.card2, height: 26, padding: 10, radius: 6, font: .ui(12.5)))
         }
         sliderRow(L("Прогноз вперёд", "Look-ahead"), value: model.pref(\.lookAheadMinutes), range: 1...5,
                   text: "\(model.prefs.lookAheadMinutes) " + L("мин", "min"))
-        toggleRow(L("Учиться по приложениям", "Learn per app"), model.pref(\.learnPerApp))
+        toggleRow(L("Учиться на моих переключениях", "Learn from my overrides"), model.pref(\.learnPerApp))
         if model.prefs.learnPerApp {
             let stats = model.prefs.appStats.sorted { $0.value.seconds > $1.value.seconds }.prefix(6)
             if stats.isEmpty {
@@ -203,10 +207,11 @@ struct SettingsView: View {
             Text(stat.name).font(.ui(12.5)).lineLimit(1).frame(width: 110, alignment: .leading)
             Text(learned).font(.ui(11.5)).foregroundStyle(Tone.text2).lineLimit(1)
             Spacer()
-            Picker(L("Правило для ", "Rule for ") + stat.name, selection: Binding(
-                get: { model.prefs.appRules[id] ?? .auto },
-                set: { var rules = model.prefs.appRules; rules[id] = $0; model.pref(\.appRules).wrappedValue = rules })) {
-                ForEach(AppRule.allCases, id: \.self) { Text($0.displayName).tag($0) }
+            Picker(L("Сценарий для ", "Scenario for ") + stat.name, selection: Binding(
+                get: { model.prefs.appScenarios[id] ?? "" },
+                set: { var map = model.prefs.appScenarios; map[id] = $0.isEmpty ? nil : $0; model.pref(\.appScenarios).wrappedValue = map })) {
+                Text(L("Решает Auto", "Let Auto decide")).tag("")
+                ForEach(model.scenarios) { Text($0.displayName).tag($0.id) }
             }
             .labelsHidden().fixedSize()
         }
@@ -228,6 +233,10 @@ struct SettingsView: View {
         row(L("Единицы температуры", "Temperature units")) {
             Segmented(options: [(TemperatureUnit.celsius, "°C"), (.fahrenheit, "°F")], selection: model.pref(\.unit),
                       height: 28, well: Tone.window, label: L("Единицы температуры", "Temperature units"))
+        }
+        row(L("Тема", "Theme")) {
+            Segmented(options: AppTheme.allCases.map { ($0, $0.name) }, selection: model.pref(\.theme),
+                      height: 28, well: Tone.window, label: L("Тема", "Theme"))
         }
         row(L("Цвет акцента", "Accent color")) {
             HStack(spacing: 8) {

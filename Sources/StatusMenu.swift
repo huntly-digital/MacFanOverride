@@ -22,7 +22,7 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
         self.leftRPM = leftRPM
         super.init()
         popover.behavior = .transient
-        popover.appearance = NSAppearance(named: .darkAqua)
+        applyTheme()
         popover.hasFullSizeContent = true
         popover.delegate = self
     }
@@ -62,6 +62,8 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
     }
 
     func closePopover() { popover.performClose(nil) }
+
+    func applyTheme() { popover.appearance = NSAppearance(named: AppPreferences.shared.theme.isLight ? .aqua : .darkAqua) }
 
     nonisolated func popoverDidClose(_ notification: Notification) {
         MainActor.assumeIsolated { item?.button?.highlight(false) }

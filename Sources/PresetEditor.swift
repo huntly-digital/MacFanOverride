@@ -73,7 +73,7 @@ struct PresetEditorView: View {
                 .textFieldStyle(.plain).font(.ui(15, .semibold))
                 .padding(.horizontal, 10).frame(height: 34)
                 .background(Tone.card, in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(nameEmpty(draft.wrappedValue) ? Color(hex: "#5A5A60") : .clear))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(nameEmpty(draft.wrappedValue) ? Tone.off : .clear))
                 .accessibilityLabel(L("Название пресета", "Preset name"))
             Button {
                 draft.wrappedValue.linked.toggle()
@@ -285,7 +285,7 @@ struct PresetEditorView: View {
             ForEach(PresetTrigger.allCases, id: \.self) { trigger in
                 let on = draft.wrappedValue.options.triggers.contains(trigger)
                 Chip(title: (on ? "✓ " : "+ ") + trigger.displayName, selected: on,
-                     fill: on ? model.accent.opacity(0.2) : .clear, foreground: on ? .white : Tone.text2,
+                     fill: on ? model.accent.opacity(0.2) : .clear, foreground: on ? Tone.text : Tone.text2,
                      ring: on ? nil : Tone.off, height: 24) {
                     if on { draft.wrappedValue.options.triggers.removeAll { $0 == trigger } }
                     else { draft.wrappedValue.options.triggers.append(trigger) }
@@ -383,10 +383,10 @@ private struct CurveChart: View {
                     for i in 1...3 {
                         var h = Path(); h.move(to: CGPoint(x: plot.minX, y: plot.minY + plot.height * CGFloat(i) / 4))
                         h.addLine(to: CGPoint(x: plot.maxX, y: plot.minY + plot.height * CGFloat(i) / 4))
-                        context.stroke(h, with: .color(Color(hex: "#2F2F34")))
+                        context.stroke(h, with: .color(Tone.grid))
                         let x = px(30 + Double(i) * 20)
                         var v = Path(); v.move(to: CGPoint(x: x, y: plot.minY)); v.addLine(to: CGPoint(x: x, y: plot.maxY))
-                        context.stroke(v, with: .color(Color(hex: "#2F2F34")))
+                        context.stroke(v, with: .color(Tone.grid))
                     }
                     let mid = (draft.low + draft.high) / 2
                     for (rpm, y) in [(draft.high, 12.0), (mid, 95.0), (draft.low, 178.0)] {

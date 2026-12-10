@@ -86,9 +86,11 @@ final class AppPreferences {
     var onChange: (() -> Void)?
 
     private var savedLayout: StatusLayout
+    private var savedTheme: AppTheme
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
+        savedTheme = defaults.string(forKey: Key.theme).flatMap(AppTheme.init(rawValue:)) ?? .graphite
         if let data = defaults.data(forKey: Key.layout),
            let config = try? PropertyListDecoder().decode(StatusLayout.self, from: data) {
             savedLayout = config.visible
@@ -111,10 +113,14 @@ final class AppPreferences {
         static let accent = "accentColor"
         static let percent = "menuBarPercent"
         static let profile = "menuBarProfile"
-        static let goal = "adaptiveGoal"
+        static let theme = "theme"
+        static let scenarios = "scenarios"
+        static let scenarioID = "scenario"
+        static let autoMap = "autoScenarios"
+        static let appScenarios = "appScenarios"
+        static let dashboard = "dashboard"
         static let lookAhead = "adaptiveLookAhead"
         static let perApp = "learnPerApp"
-        static let appRules = "appRules"
         static let appStats = "appStats"
         static let warnAbove = "warnAbove"
         static let alertSwitch = "alertAutoSwitch"
@@ -150,9 +156,42 @@ final class AppPreferences {
         get { defaults.bool(forKey: Key.profile) }
         set { set(newValue, Key.profile, current: menuBarProfile) }
     }
-    var adaptiveGoal: AdaptiveGoal {
-        get { defaults.string(forKey: Key.goal).flatMap(AdaptiveGoal.init(rawValue:)) ?? .balanced }
-        set { set(newValue.rawValue, Key.goal, current: adaptiveGoal.rawValue) }
+    var theme: AppTheme {
+        get { savedTheme }
+        set {
+            guard newValue != savedTheme else { return }
+            savedTheme = newValue
+            defaults.set(newValue.rawValue, forKey: Key.theme)
+            onChange?()
+        }
+    }
+    /// Built-in scenarios first, then the user's; a missing built-in is restored with its defaults.
+    var scenarios: [Scenario] {
+        get {
+            let saved: [Scenario] = json(Key.scenarios, [])
+            let builtIn = Scenario.defaults.map { d in saved.first { $0.id == d.id } ?? d }
+            return builtIn + saved.filter { !$0.isBuiltIn }
+        }
+        set { setJSON(newValue, Key.scenarios, current: scenarios) }
+    }
+    /// "auto" or a scenario ID.
+    var scenarioID: String {
+        get { defaults.string(forKey: Key.scenarioID).flatMap { id in id == Scenario.autoID || scenarios.contains { $0.id == id } ? id : nil } ?? Scenario.autoID }
+        set { set(newValue, Key.scenarioID, current: scenarioID) }
+    }
+    /// Auto's choice per activity, keyed by `AutoCategory.rawValue`.
+    var autoMap: [String: String] {
+        get { json(Key.autoMap, AutoCategory.defaultMap) }
+        set { setJSON(newValue, Key.autoMap, current: autoMap) }
+    }
+    /// Scenario Auto uses for an app bundle ID, learned from manual switches.
+    var appScenarios: [String: String] {
+        get { json(Key.appScenarios, [:]) }
+        set { setJSON(newValue, Key.appScenarios, current: appScenarios) }
+    }
+    var dashboard: [WidgetSlot] {
+        get { json(Key.dashboard, WidgetSlot.defaultBoard) }
+        set { setJSON(newValue, Key.dashboard, current: dashboard) }
     }
     var lookAheadMinutes: Int {
         get { min(5, max(1, defaults.object(forKey: Key.lookAhead) as? Int ?? 3)) }
@@ -161,10 +200,6 @@ final class AppPreferences {
     var learnPerApp: Bool {
         get { defaults.object(forKey: Key.perApp) as? Bool ?? true }
         set { set(newValue, Key.perApp, current: learnPerApp) }
-    }
-    var appRules: [String: AppRule] {
-        get { json(Key.appRules, [:]) }
-        set { setJSON(newValue, Key.appRules, current: appRules) }
     }
     /// Observed peaks per app bundle ID. Stays on this Mac.
     var appStats: [String: AppStat] {
@@ -301,19 +336,6 @@ final class AppPreferences {
         let value = unit == .fahrenheit ? celsius * 9 / 5 + 32 : celsius
         let result = String(format: tenths ? "%.1f" : "%.0f", value)
         return (usesRussian ? result.replacingOccurrences(of: ".", with: ",") : result) + space + unit.symbol
-    }
-}
-
-enum AppRule: String, Codable, CaseIterable, Sendable {
-    case auto, precool, quiet, max
-
-    var displayName: String {
-        switch self {
-        case .auto: return L("Решает AI", "Let AI decide")
-        case .precool: return L("Заранее охлаждать", "Pre-cool")
-        case .quiet: return L("Тихий предел", "Quiet cap")
-        case .max: return L("Максимум", "Max cooling")
-        }
     }
 }
 

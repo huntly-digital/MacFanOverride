@@ -71,6 +71,13 @@ MainActor.assumeIsolated {
         if arguments.elementsEqual(["--show-popover"]) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { MainActor.assumeIsolated { monitor.showStatusPopover() } }
         }
+        if arguments.count == 2, arguments.first == "--snapshot", let dir = arguments.last {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(3))
+                await monitor.saveSnapshots(to: URL(filePath: dir))
+                NSApp.terminate(nil)
+            }
+        }
     }
 #else
     monitor = Monitor()

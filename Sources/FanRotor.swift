@@ -93,9 +93,12 @@ private final class RotorView: NSView {
 struct SpinningFan: NSViewRepresentable {
     let rpm: Double
     let size: CGFloat
-    var ring: Color = Color(hex: "#3A3A3F")
+    var ring: Color = Tone.track
     var ringWidth: CGFloat = 2
     var hub: Color? = nil
+    var blade: Color = Tone.blade
+    var well: Color = Tone.well
+    var cap: Color = Tone.hub
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeNSView(context: Context) -> NSView {
@@ -111,8 +114,8 @@ struct SpinningFan: NSViewRepresentable {
         rotor.frame = CGRect(x: 0, y: 0, width: size, height: size)
         rotor.layoutIfNeeded()
         rotor.style(ring: NSColor(ring).cgColor, ringWidth: ringWidth, hub: hub.map { NSColor($0).cgColor },
-                    blade: NSColor(Color(hex: "#C9C9CE")).cgColor, well: NSColor(Tone.well).cgColor,
-                    capFill: NSColor(Tone.control).cgColor, capEdge: NSColor(Color(hex: "#4A4A50")).cgColor)
+                    blade: NSColor(blade).cgColor, well: NSColor(well).cgColor,
+                    capFill: NSColor(cap).cgColor, capEdge: NSColor(cap).cgColor)
         CATransaction.commit()
         rotor.setSpeed(rpm: rpm, reduceMotion: reduceMotion)
     }
