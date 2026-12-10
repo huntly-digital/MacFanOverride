@@ -494,6 +494,35 @@ private actor FakeChannel: CoolingChannel {
         precondition(empty)
     }
 
+    @Test @MainActor static func launchRegistersHelperOnce() {
+        var service = SMAppService.Status.notRegistered
+        var registrations = 0
+        let coordinator = CoolingCoordinator(channel: FakeChannel(), controlAvailable: true, serviceStatus: { service },
+                                              register: {
+                                                  registrations += 1
+                                                  service = .requiresApproval
+                                                  throw NSError(domain: NSPOSIXErrorDomain, code: Int(EPERM))
+                                              }, openSettings: { fatalError("Launch must not open System Settings") })
+        coordinator.connectAtLaunch()
+        precondition(registrations == 1)
+        precondition(!coordinator.statusText.contains("Operation not permitted"), coordinator.statusText)
+        coordinator.connectAtLaunch()
+        precondition(registrations == 1)
+    }
+
+    @Test @MainActor static func setupOpensApprovalRightAway() {
+        var service = SMAppService.Status.notRegistered
+        var settings = 0
+        let coordinator = CoolingCoordinator(channel: FakeChannel(), controlAvailable: true, serviceStatus: { service },
+                                              register: {
+                                                  service = .requiresApproval
+                                                  throw NSError(domain: NSPOSIXErrorDomain, code: Int(EPERM))
+                                              }, openSettings: { settings += 1 })
+        coordinator.setup()
+        precondition(settings == 1, "One click registers the helper and opens System Settings")
+        precondition(!coordinator.statusText.contains("Operation not permitted"), coordinator.statusText)
+    }
+
     @Test static func helperMessagesInEnglish() {
         #expect(coolingText("Сеанс истёк.") == ("Сеанс истёк.", "The session expired."))
         #expect(coolingText("Новое сообщение") == ("Новое сообщение", "Новое сообщение"))

@@ -260,7 +260,7 @@ final class AppPreferences {
     }
 
     var showInDock: Bool {
-        get { defaults.bool(forKey: Key.dock) }
+        get { defaults.object(forKey: Key.dock) as? Bool ?? true }
         set {
             guard showInDock != newValue else { return }
             defaults.set(newValue, forKey: Key.dock)

@@ -302,7 +302,9 @@ final class CoolingCoordinator {
         }
     }
 
-    func setup() {
+    func setup() { setup(askApproval: true) }
+
+    private func setup(askApproval: Bool) {
         guard !updatingHelper else { return }
         pending = nil
         notice = nil
@@ -317,7 +319,11 @@ final class CoolingCoordinator {
             }
         default:
             do { try register() }
+            // register() throws EPERM while macOS waits for approval; that is the expected path, not an error.
+            catch where serviceStatus() == .requiresApproval {}
             catch { notice = coolingText(error.localizedDescription) }
+            // A new daemon waits for the user's approval: take them straight to it instead of a second click.
+            if askApproval && serviceStatus() == .requiresApproval { openSettings() }
         }
         refreshStatus()
         onChange?()
@@ -364,6 +370,11 @@ final class CoolingCoordinator {
         } else {
             notice = ("Проверьте вентилятор, затем снова выберите профиль.", "Check the fan, then select the profile again.")
         }
+    }
+
+    /// Registers or refreshes the helper on launch; approval in System Settings stays the user's step.
+    func connectAtLaunch() {
+        if serviceStatus() != .requiresApproval { setup(askApproval: false) }
     }
 
     func refreshStatus() {

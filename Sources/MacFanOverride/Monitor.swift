@@ -60,6 +60,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private var lastThermalReading = ThermalReadings.waiting
     private var timer: Timer?
     private var asleep = false
+    private var wakeTask: Task<Void, Never>?
     private var fanReading: FanReadings?
     private var fanSamples: [FanSample] = []
     private var boardSensors: [SensorReading] = []
@@ -123,6 +124,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         poll()
+        cooling.connectAtLaunch()
         if prefs.showInDock { showDetails() }
     }
 
@@ -324,6 +326,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         controller?.showWindow(nil)
         if controller?.window?.isMiniaturized == true { controller?.window?.deminiaturize(nil) }
         controller?.window?.makeKeyAndOrderFront(nil)
+        // macOS may refuse activation for a launch it didn't attribute to the user; still bring the window up.
+        controller?.window?.orderFrontRegardless()
     }
 
     /// Opens the classic menu; the popover takes a plain click.
@@ -658,6 +662,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     @objc private func willSleep() {
         asleep = true
+        wakeTask?.cancel()
         stopTune()
         cooling.stopForSleep()
         fans.invalidate()
@@ -671,6 +676,22 @@ final class Monitor: NSObject, NSApplicationDelegate {
         thermals.invalidate()
         drivePoller.invalidate()
         poll()
+        resumeProfileAfterWake()
+    }
+
+    /// The helper hands the fans to macOS before sleep. After wake, bring the chosen profile back
+    /// once the sensors have fresh readings, so sleep doesn't silently switch the user to System Auto.
+    private func resumeProfileAfterWake() {
+        wakeTask?.cancel()
+        let resume = selectedID
+        guard resume != CoolingPreset.system.id else { return }
+        wakeTask = Task { [weak self] in
+            // shortcut: fixed 5 s settle for fresh readings; switch to a "readings fresh" signal if wake reapply misfires.
+            try? await Task.sleep(for: .seconds(5))
+            guard !Task.isCancelled, let self, !self.asleep, self.selectedID == resume,
+                  self.cooling.activeProfileID != resume, self.cooling.startingProfileID == nil else { return }
+            self.chooseProfile(resume, fromMenu: false, automatic: true, keepBoost: true)
+        }
     }
 
     @objc private func poll() {
