@@ -41,7 +41,30 @@ public final class AppModel {
     public var launchAtLogin = false
     public var notificationsBlocked = false
 
-    @ObservationIgnored private let store: AppPreferences
+    /// Last fan reading, as delivered; `fans` is what it shows.
+    public internal(set) var fanReading: FanReadings?
+    public internal(set) var fanNote: String?
+    public internal(set) var thermalNote: String?
+    public internal(set) var sampledAt: String?
+    /// "↑" or "↓" after the menu-bar sensor moved 2° or more since the last sample.
+    public internal(set) var menuTrend: String?
+
+    @ObservationIgnored let store: AppPreferences
+    @ObservationIgnored public let cooling: CoolingCoordinator
+    @ObservationIgnored let notifier: Notifier
+    @ObservationIgnored let activity: ActivitySource
+    @ObservationIgnored let clock: AppClock
+    @ObservationIgnored let loginItem: LoginItem
+    @ObservationIgnored var boardSensors: [SensorReading] = []
+    @ObservationIgnored var driveSensor: SensorReading?
+    @ObservationIgnored var lastThermalReading = ThermalReadings.waiting
+    @ObservationIgnored var trendSensorID: String?
+    @ObservationIgnored var previousTemperature: Double?
+    @ObservationIgnored let timeFormat: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm:ss"
+        return f
+    }()
     public var prefs: AppPreferences { _ = revision; return store }
     @ObservationIgnored public var onSelect: (String) -> Void = { _ in }
     @ObservationIgnored public var onBoost: () -> Void = {}
@@ -58,7 +81,10 @@ public final class AppModel {
     @ObservationIgnored public var onCancelTune: () -> Void = {}
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
-    public init(prefs: AppPreferences) { store = prefs }
+    public init(prefs: AppPreferences, cooling: CoolingCoordinator, notifier: Notifier, activity: ActivitySource,
+                clock: AppClock, loginItem: LoginItem) {
+        (store, self.cooling, self.notifier, self.activity, self.clock, self.loginItem) = (prefs, cooling, notifier, activity, clock, loginItem)
+    }
 
     public var selected: CoolingPreset { presets.first { $0.id == selectedID } ?? .system }
     public var cpu: Double? { sensors.first { $0.id == "cpu.average" }?.celsius ?? sensors.first { $0.celsius != nil }?.celsius }

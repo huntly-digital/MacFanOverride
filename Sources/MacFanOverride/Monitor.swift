@@ -1,8 +1,6 @@
 import CoolingApp
 import AppKit
 import SwiftUI
-import ServiceManagement
-import UserNotifications
 import CoolingCore
 
 @MainActor
@@ -18,23 +16,19 @@ final class Monitor: NSObject, NSApplicationDelegate {
                                                   read: driveReader) { [weak self] in self?.showDrive($0) }
     // Widget data, polled only while the window is open.
     private lazy var powerPoller = HardwarePoller("power", interval: 4, maxAge: 10, stale: PowerReading.none,
-                                                  read: { PowerReading.readHardware() }) { [weak self] in self?.model.power = $0 }
+                                                  read: { PowerReading.readHardware() }) { [weak self] in self?.model.ingest(power: $0) }
     private let heatSampler = HeatSampler()
     private lazy var heatPoller = HardwarePoller("heat", interval: 4, maxAge: 10, stale: [HeatSource](),
-                                                 read: { [heatSampler] in heatSampler.read() }) { [weak self] in self?.model.heat = $0 }
-    /// The last app the user worked in other than this one, for Auto and learning.
-    private var lastApp: NSRunningApplication?
+                                                 read: { [heatSampler] in heatSampler.read() }) { [weak self] in self?.model.ingest(heat: $0) }
+    private let notifier = LiveNotifier()
+    private let activity = LiveActivitySource()
+    private let loginItem = LiveLoginItem()
     private var autoScenario = (id: "efficient", reason: "")
     private var tuneRPM: Int?
     private var tuneTask: Task<Void, Never>?
-    private let clock: DateFormatter = {
-        let f = DateFormatter()
-        f.dateFormat = "HH:mm:ss"
-        return f
-    }()
     private let prefs: AppPreferences
     private let store: PresetStore
-    private let cooling = CoolingCoordinator()
+    private var cooling: CoolingCoordinator { model.cooling }
     private var selectedID = CoolingPreset.system.id
     private var selected: CoolingPreset { allPresets.first { $0.id == selectedID } ?? .system }
     private lazy var model: AppModel = makeModel()
@@ -56,22 +50,14 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let smart = CoolingPreset.smartPresets(fans: fanSamples, goal: .balanced)
         return [smart.adaptive, .system, smart.silent, .turbo] + store.custom
     }
-    private var trendSensorID: String?
-    private var previousTemperature: Double?
-    private var trend: String?
     private var renderedLanguage: AppLanguage?
-    private var lastThermalReading = ThermalReadings.waiting
     private var timer: Timer?
     private var asleep = false
     private var wakeTask: Task<Void, Never>?
     private var detailsRefreshQueued = false
-    private var fanReading: FanReadings?
-    private var fanSamples: [FanSample] = []
-    private var boardSensors: [SensorReading] = []
-    private var driveSensor: SensorReading?
-    private(set) var sensors: [SensorReading] = []
-    private(set) var sampledAt: String?
-    private var thermalNote: String?
+    private var fanSamples: [FanSample] { model.fans }
+    var sensors: [SensorReading] { model.sensors }
+    var sampledAt: String? { model.sampledAt }
     private var details: MonitorWindow?
 
     private lazy var status = StatusMenu { [unowned self] in self.fanSamples.first?.actual }
@@ -92,7 +78,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Ask at launch, not at the first alert: that alert would only show the permission prompt.
-        UNUserNotificationCenter.current().delegate = self
+        notifier.install()
         refreshNotificationPermission(ask: true)
         status.install()
         status.makePopoverContent = { [unowned self] in
@@ -124,8 +110,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let notifications = NSWorkspace.shared.notificationCenter
         notifications.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
         notifications.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
-        notifications.addObserver(self, selector: #selector(appActivated), name: NSWorkspace.didActivateApplicationNotification, object: nil)
-        lastApp = NSWorkspace.shared.frontmostApplication.flatMap { $0.bundleIdentifier == Bundle.main.bundleIdentifier ? nil : $0 }
         let timer = Timer(timeInterval: 2, target: self, selector: #selector(poll), userInfo: nil, repeats: true)
         timer.tolerance = 0.2
         RunLoop.main.add(timer, forMode: .common)
@@ -142,7 +126,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     }
 
     private func refreshFanMenu() {
-        status.showFans(fanSamples, note: (fanReading ?? .waiting).note)
+        status.showFans(fanSamples, note: model.fanNote)
     }
 
     private func configureApplicationMenu() {
@@ -190,7 +174,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
     }
 
     private func makeModel() -> AppModel {
-        let model = AppModel(prefs: prefs)
+        let model = AppModel(prefs: prefs, cooling: CoolingCoordinator(), notifier: notifier, activity: activity,
+                             clock: LiveClock(), loginItem: loginItem)
         model.onSelect = { [weak self] id in
             self?.model.screen = .dashboard
             self?.chooseProfile(id, fromMenu: false)
@@ -222,9 +207,9 @@ final class Monitor: NSObject, NSApplicationDelegate {
             if self.selectedID == id { self.chooseProfile(CoolingPreset.adaptiveID, fromMenu: false) } else { self.refreshDetails() }
         }
         model.onLaunchAtLogin = { [weak self] on in
-            do { on ? try SMAppService.mainApp.register() : try SMAppService.mainApp.unregister() }
+            do { try self?.loginItem.set(on) }
             catch { self?.model.showToast(error.localizedDescription) }
-            self?.model.launchAtLogin = SMAppService.mainApp.status == .enabled
+            self?.model.launchAtLogin = self?.loginItem.isEnabled ?? false
         }
         model.onResetLearning = { [weak self] in
             self?.prefs.appStats = [:]
@@ -248,7 +233,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     @objc func showDetails() {
         let controller = mainController()
         if model.screen == .settings { model.screen = .dashboard }
-        model.launchAtLogin = SMAppService.mainApp.status == .enabled
+        model.launchAtLogin = loginItem.isEnabled
         refreshDetails()
         present(controller)
         cooling.refreshStatus()
@@ -257,10 +242,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if let details, flag { present(details) } else { showDetails() }
         return true
-    }
-
-    private var menuBarReading: MenuBarReading {
-        prefs.menuBarReading(fans: fanSamples, sensors: sensors, trend: trend, profile: selected.displayName)
     }
 
     /// One poll delivers fans, sensors and triggers separately; render the window once for all of them.
@@ -283,8 +264,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         func assign<T: Equatable>(_ key: ReferenceWritableKeyPath<AppModel, T>, _ value: T) {
             if model[keyPath: key] != value { model[keyPath: key] = value }
         }
-        assign(\.fans, fanSamples)
-        assign(\.sensors, sensors)
         assign(\.presets, presets)
         assign(\.selectedID, selectedID)
         assign(\.activeID, active)
@@ -294,7 +273,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         assign(\.boost, boostReturnID != nil)
         assign(\.boostEnds, boostEnds)
         assign(\.boostReturnName, boostReturnID.flatMap { id in presets.first { $0.id == id }?.displayName })
-        assign(\.menuPreview, menuBarReading.title)
+        assign(\.menuPreview, model.menuBarReading.title)
         assign(\.needsHelper, cooling.needsSetup)
         assign(\.autoScenarioID, autoScenario.id)
         assign(\.autoReason, autoScenario.reason)
@@ -307,12 +286,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     private func preferencesChanged() {
         syncDockMode()
-        let layout = prefs.statusLayout
-        if !layout.showsTrend || layout.sensorID != trendSensorID {
-            trendSensorID = layout.showsTrend ? layout.sensorID : nil
-            previousTemperature = sensors.first { $0.id == trendSensorID }?.celsius
-            trend = nil
-        }
         if renderedLanguage != prefs.language {
             renderedLanguage = prefs.language
             configureStatusMenu()
@@ -323,10 +296,11 @@ final class Monitor: NSObject, NSApplicationDelegate {
             hotWarned = false
             refreshNotificationPermission(ask: true)
         }
-        showThermals(lastThermalReading, isSample: false)
+        model.preferencesChanged()
+        updateIndicator()
+        refreshDetailsSoon()
         details?.applyTheme()
         status.applyTheme()
-        model.revision += 1
     }
 
     @objc func openSettings() {
@@ -334,7 +308,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         model.draft = nil
         model.editingID = nil
         model.screen = .settings
-        model.launchAtLogin = SMAppService.mainApp.status == .enabled
+        model.launchAtLogin = loginItem.isEnabled
         refreshDetails()
         present(controller)
     }
@@ -433,22 +407,14 @@ final class Monitor: NSObject, NSApplicationDelegate {
         prefs.scenarioID == Scenario.autoID ? autoScenario.id : prefs.scenarioID
     }
 
-    @objc private func appActivated(_ note: Notification) {
-        guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-              app.bundleIdentifier != Bundle.main.bundleIdentifier else { return }
-        lastApp = app
-    }
-
     /// A manual scenario pick; while Auto was on, Auto learns it for the app in use.
     private func chooseScenario(_ id: String) {
         let wasAuto = prefs.scenarioID == Scenario.autoID
-        if wasAuto, id != Scenario.autoID, prefs.learnPerApp, let app = lastApp?.bundleIdentifier {
+        if wasAuto, id != Scenario.autoID, prefs.learnPerApp, let app = activity.lastApp {
             var learned = prefs.appScenarios
-            learned[app] = id
+            learned[app.id] = id
             prefs.appScenarios = learned
-            if let name = lastApp?.localizedName {
-                model.showToast(L("Auto will use \(model.scenarioName(id)) for \(name)"))
-            }
+            model.showToast(L("Auto will use \(model.scenarioName(id)) for \(app.name)"))
         }
         prefs.scenarioID = id
         if boostReturnID != nil { chooseProfile(CoolingPreset.adaptiveID, fromMenu: false) }
@@ -460,15 +426,15 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         guard now - lastTriggerCheck >= 10 else { return }
         lastTriggerCheck = now
-        let activity = Activity.current(front: lastApp)
-        autoScenario = activity.resolve(scenarios: prefs.scenarios, autoMap: prefs.autoMap,
+        let current = activity.activity()
+        autoScenario = current.resolve(scenarios: prefs.scenarios, autoMap: prefs.autoMap,
                                         learned: prefs.learnPerApp ? prefs.appScenarios : nil)
         let match = store.custom.first { preset in
             preset.options.triggers.contains { trigger in
                 switch trigger {
-                case .xcode: return activity.matches(.xcode)
-                case .night: return activity.night
-                case .battery: return activity.onBattery
+                case .xcode: return current.matches(.xcode)
+                case .night: return current.night
+                case .battery: return current.onBattery
                 }
             }
         }
@@ -477,7 +443,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         case .activate(let id):
             chooseProfile(id, fromMenu: false, automatic: true)
             if prefs.alertAutoSwitch, let match {
-                notify(L("Preset switched on"), match.displayName)
+                notifier.post(title: L("Preset switched on"), body: match.displayName)
             }
         case .restore(let id):
             chooseProfile(id, fromMenu: false, automatic: true)
@@ -540,26 +506,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     /// Keeps `model.notificationsBlocked` current so Settings can say why no alert arrives.
     private func refreshNotificationPermission(ask: Bool) {
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            let status = settings.authorizationStatus
-            if ask, status == .notDetermined {
-                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
-                    Task { @MainActor in self.model.notificationsBlocked = !granted }
-                }
-            } else {
-                Task { @MainActor in self.model.notificationsBlocked = status == .denied }
-            }
-        }
-    }
-
-    private func notify(_ title: String, _ body: String) {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
-            guard granted else { return }
-            let content = UNMutableNotificationContent()
-            content.title = title
-            content.body = body
-            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
-        }
+        Task { model.notificationsBlocked = await notifier.isBlocked(asking: ask) }
     }
 
     /// Trend over the last minute, learning per app and the temperature alert.
@@ -569,10 +516,10 @@ final class Monitor: NSObject, NSApplicationDelegate {
         cpuSamples.append((now, value))
         cpuSamples.removeAll { now - $0.time > 180 }
         if let slope = temperatureSlopePerMinute(cpuSamples.filter { now - $0.time <= 60 }) { trendPerMinute = slope }
-        if prefs.learnPerApp, let app = NSWorkspace.shared.frontmostApplication,
-           let id = app.bundleIdentifier, id != Bundle.main.bundleIdentifier {
+        if prefs.learnPerApp, let app = activity.frontmost {
+            let id = app.id
             var stats = prefs.appStats
-            var stat = stats[id] ?? AppStat(name: app.localizedName ?? id, peak: value, seconds: 0)
+            var stat = stats[id] ?? AppStat(name: app.name, peak: value, seconds: 0)
             stat.peak = max(stat.peak, value)
             stat.seconds += 4
             stats[id] = stat
@@ -581,8 +528,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         }
         if value >= Double(prefs.warnAbove), !hotWarned {
             hotWarned = true
-            notify(L("High temperature"),
-                   L("CPU at \(prefs.temperature(value))"))
+            notifier.post(title: L("High temperature"), body: L("CPU at \(prefs.temperature(value))"))
         } else if value < Double(prefs.warnAbove) - 5 {
             hotWarned = false
         }
@@ -596,8 +542,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
             (wanted.indices.contains(i) ? wanted[i] : nil) != nil && (fanSamples[i].actual ?? 0) == 0
         }
         if fanWatchdog.observe(silent: silent, watching: watching) {
-            notify(L("A fan stopped responding"),
-                   L("Open MacFanOverride. You can hand control back to macOS."))
+            notifier.post(title: L("A fan stopped responding"),
+                          body: L("Open MacFanOverride. You can hand control back to macOS."))
         }
     }
 
@@ -626,25 +572,20 @@ final class Monitor: NSObject, NSApplicationDelegate {
     }
 
     private func updateIndicator() {
-        let reading = menuBarReading
+        syncSelection()
+        let reading = model.menuBarReading
         status.show(reading, help: cooling.startingProfileID != nil ? reading.help + " · " + cooling.statusText : reading.help)
     }
 
-    private func recordTemperature(_ value: Double?, sensorID: String?) {
-        guard prefs.statusLayout.showsTrend, let sensorID, sensorID == prefs.statusLayout.sensorID else { return }
-        trend = nil
-        if let value, let previousTemperature, trendSensorID == sensorID {
-            let change = value - previousTemperature
-            if abs(change) >= 2 { trend = change > 0 ? "↑" : "↓" }
-        }
-        self.previousTemperature = value
-        trendSensorID = sensorID
+    /// The title names the chosen profile, which the model only learns while a window is open.
+    private func syncSelection() {
+        let presets = allPresets
+        if model.presets != presets { model.presets = presets }
+        if model.selectedID != selectedID { model.selectedID = selectedID }
     }
 
     private func showFans(_ reading: FanReadings) {
-        guard fanReading != reading else { return }
-        fanReading = reading
-        fanSamples = reading.valuesForDisplay(previousCount: fanSamples.count)
+        guard model.ingest(fans: reading) else { return }
         checkFans()
         refreshFanMenu()
         updateIndicator()
@@ -652,38 +593,14 @@ final class Monitor: NSObject, NSApplicationDelegate {
     }
 
     private func showDrive(_ reading: InternalDriveReading) {
-        switch reading {
-        case .measured(let sensor): driveSensor = sensor
-        case .absent: driveSensor = nil
-        case .stale: driveSensor = driveSensor?.missing
-        }
-        recordTemperature(driveSensor?.celsius, sensorID: "ssd.internal")
-        showThermals(lastThermalReading, isSample: false)
+        model.ingest(drive: reading)
+        updateIndicator()
+        refreshDetailsSoon()
     }
 
-    private func showThermals(_ reading: ThermalReadings, isSample: Bool = true) {
-        lastThermalReading = reading
-        sampledAt = nil
-        switch reading {
-        case let .values(samples, time):
-            boardSensors = samples
-            if samples.contains(where: { $0.celsius != nil }) { sampledAt = clock.string(from: time) }
-            thermalNote = samples.contains(where: { $0.celsius == nil }) || (driveSensor != nil && driveSensor?.celsius == nil) ? L("A dash means the reading is unavailable") : nil
-        case .waiting:
-            thermalNote = L("Reading sensors…")
-        case .unsupported:
-            boardSensors = []
-            thermalNote = driveSensor == nil ? L("No verified sensors for this model") : nil
-        case .stale:
-            boardSensors = boardSensors.map(\.missing)
-            thermalNote = L("Temperature readings are stale · waiting for sensors")
-        }
-        sensors = boardSensors
-        if let driveSensor { sensors.append(driveSensor) }
-        if isSample { recordCPU() }
-        if isSample, let id = prefs.statusLayout.sensorID, id != "ssd.internal" {
-            recordTemperature(boardSensors.first { $0.id == id }?.celsius, sensorID: id)
-        }
+    private func showThermals(_ reading: ThermalReadings) {
+        model.ingest(thermals: reading)
+        recordCPU()
         updateIndicator()
         refreshDetailsSoon()
     }
@@ -741,13 +658,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         checkTriggers()
         cooling.tick(presetTargets: { [unowned self] in self.liveTargets(for: $0, commit: true) },
                      visible: details != nil || status.isPopoverShown)
-    }
-}
-
-extension Monitor: UNUserNotificationCenterDelegate {
-    /// Without this macOS drops alerts while one of our windows is in front, e.g. Settings right after moving the slider.
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
     }
 }
 

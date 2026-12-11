@@ -10,6 +10,46 @@
           }
         }
       }
+    },
+    "A dash means the reading is unavailable": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочерк означает, что показание недоступно"
+          }
+        }
+      }
+    },
+    "Reading sensors…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтение датчиков…"
+          }
+        }
+      }
+    },
+    "No verified sensors for this model": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для этой модели пока нет проверенных датчиков"
+          }
+        }
+      }
+    },
+    "Temperature readings are stale · waiting for sensors": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Температуры устарели · ожидание датчиков"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
