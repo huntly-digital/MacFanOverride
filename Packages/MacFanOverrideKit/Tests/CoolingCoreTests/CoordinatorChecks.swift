@@ -1,8 +1,7 @@
 import Foundation
-import ServiceManagement
 import Testing
 import CoolingContract
-import CoolingCore
+@testable import CoolingCore
 
 private actor FakeChannel: CoolingChannel {
     enum Call: Equatable {
@@ -209,7 +208,7 @@ private actor FakeChannel: CoolingChannel {
     @Test @MainActor static func checkHelperUpdate() async throws {
         let channel = FakeChannel()
         var registrations = 0, openedSettings = 0, observations = 0
-        var service = SMAppService.Status.enabled
+        var service = HelperStatus.enabled
         var completion: CheckedContinuation<Void, Error>?
         let coordinator = CoolingCoordinator(channel: channel, controlAvailable: true, serviceStatus: { service },
             register: { fatalError("Unexpected new registration") }, expectedHelperBuild: "7", refreshRegistration: {
@@ -405,7 +404,7 @@ private actor FakeChannel: CoolingChannel {
     @Test @MainActor static func approvalQualificationAndSleep() async throws {
         let fake = FakeChannel()
         var time = 0.0
-        var service = SMAppService.Status.requiresApproval
+        var service = HelperStatus.requiresApproval
         var settings = 0, failures = 0
         let coordinator = CoolingCoordinator(channel: fake, controlAvailable: true, serviceStatus: { service },
                                               register: { fatalError("Unexpected registration") },
@@ -497,7 +496,7 @@ private actor FakeChannel: CoolingChannel {
     }
 
     @Test @MainActor static func launchRegistersHelperOnce() {
-        var service = SMAppService.Status.notRegistered
+        var service = HelperStatus.notRegistered
         var registrations = 0
         let coordinator = CoolingCoordinator(channel: FakeChannel(), controlAvailable: true, serviceStatus: { service },
                                               register: {
@@ -513,7 +512,7 @@ private actor FakeChannel: CoolingChannel {
     }
 
     @Test @MainActor static func setupOpensApprovalRightAway() {
-        var service = SMAppService.Status.notRegistered
+        var service = HelperStatus.notRegistered
         var settings = 0
         let coordinator = CoolingCoordinator(channel: FakeChannel(), controlAvailable: true, serviceStatus: { service },
                                               register: {

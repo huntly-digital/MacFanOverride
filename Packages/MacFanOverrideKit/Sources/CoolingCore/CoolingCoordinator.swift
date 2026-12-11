@@ -1,9 +1,7 @@
-import AppKit
-import ServiceManagement
 import CoolingContract
-import CoolingCore
+import Foundation
 
-protocol CoolingChannel: AnyObject, Sendable {
+public protocol CoolingChannel: AnyObject, Sendable {
     func status() async throws -> CoolingReply
     func qualify(fan: Int) async throws -> CoolingReply
     func apply(_ targets: [Int?], lease: String?) async throws -> CoolingReply
@@ -12,12 +10,10 @@ protocol CoolingChannel: AnyObject, Sendable {
     func disconnect()
 }
 
-extension CoolingClient: CoolingChannel {}
-
-enum CoolingAction { case activate, setup, qualify, wait, unavailable }
+public enum CoolingAction: Sendable { case activate, setup, qualify, wait, unavailable }
 
 @MainActor
-final class CoolingCoordinator {
+public final class CoolingCoordinator {
     private struct Session {
         let preset: CoolingPreset
         let targets: [Int?]
@@ -40,7 +36,7 @@ final class CoolingCoordinator {
     private enum HelperVersion { case current, checking, older, incompatible }
 
     private let channel: CoolingChannel
-    private let serviceStatus: () -> SMAppService.Status
+    private let serviceStatus: () -> HelperStatus
     private let register: () throws -> Void
     private let expectedHelperBuild: String?
     private let refreshRegistration: () async throws -> Void
@@ -62,33 +58,15 @@ final class CoolingCoordinator {
     private var updatingHelper = false
     private var attemptedUpdate = false
     private var updateError: LocalizedStringResource?
-    var onChange: (() -> Void)?
-    var onActivationFailure: (() -> Void)?
+    public var onChange: (() -> Void)?
+    public var onActivationFailure: (() -> Void)?
 
-    convenience init() {
-        let service = CoolingClient.service
-        let installedBuild = CoolingClient.installedHelperBuild
-        // SMAppService.status is a synchronous call into backgroundtaskmanagementd, and the UI reads it
-        // dozens of times per poll. One answer per second is enough; (re)registering drops the cached one.
-        var cached: (status: SMAppService.Status, at: TimeInterval)?
-        let status = {
-            let now = ProcessInfo.processInfo.systemUptime
-            if let cached, now - cached.at < 1 { return cached.status }
-            let fresh = service.status
-            cached = (fresh, now)
-            return fresh
-        }
-        self.init(channel: CoolingClient(), controlAvailable: installedBuild != nil,
-                  serviceStatus: status, register: { cached = nil; try service.register() },
-                  expectedHelperBuild: installedBuild,
-                  refreshRegistration: { cached = nil; try await CoolingClient.refreshRegistration(); cached = nil })
-    }
-
-    init(channel: CoolingChannel, controlAvailable: Bool, serviceStatus: @escaping () -> SMAppService.Status,
-         register: @escaping () throws -> Void, expectedHelperBuild: String? = nil,
-         refreshRegistration: @escaping () async throws -> Void = { try await CoolingClient.refreshRegistration() },
-         openSettings: @escaping () -> Void = { SMAppService.openSystemSettingsLoginItems() },
-         now: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }) {
+    /// `serviceStatus` is the helper's registration state; the app maps it from SMAppService.Status.
+    public init(channel: CoolingChannel, controlAvailable: Bool, serviceStatus: @escaping () -> HelperStatus,
+                register: @escaping () throws -> Void, expectedHelperBuild: String? = nil,
+                refreshRegistration: @escaping () async throws -> Void = {},
+                openSettings: @escaping () -> Void = {},
+                now: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }) {
         self.channel = channel
         self.controlAvailable = controlAvailable
         self.serviceStatus = serviceStatus
@@ -102,7 +80,7 @@ final class CoolingCoordinator {
     private var enabled: Bool { controlAvailable && serviceStatus() == .enabled }
     private var waitingFans: [Int] { reply?.waitingForSystemFans ?? [] }
     private var pairedControl: Bool { reply?.pairedControl == true }
-    var startingProfileID: String? {
+    public var startingProfileID: String? {
         guard reply?.state == "starting", now() - lastReadback < 8 else { return nil }
         return session?.preset.id
     }
@@ -123,7 +101,7 @@ final class CoolingCoordinator {
         Set(result.fans.map(\.index)) == [0, 1] && result.fans.allSatisfy { [0, 3].contains($0.mode) && $0.actual >= 0 }
     }
 
-    var activeProfileID: String? {
+    public var activeProfileID: String? {
         guard enabled, let reply, now() - lastReadback < (session == nil ? 21 : 8),
               reply.fans.count == 2, reply.fans.allSatisfy({ $0.actual >= 0 }) else { return nil }
         if let session { return reply.state == "confirmed" ? session.preset.id : nil }
@@ -135,12 +113,12 @@ final class CoolingCoordinator {
         return CoolingPreset.system.id
     }
 
-    var needsSetup: Bool { !updatingHelper && (!enabled || (unavailableFans.isEmpty && waitingFans.isEmpty && needsQualification)) }
-    var needsQualification: Bool {
+    public var needsSetup: Bool { !updatingHelper && (!enabled || (unavailableFans.isEmpty && waitingFans.isEmpty && needsQualification)) }
+    public var needsQualification: Bool {
         guard enabled, !updatingHelper, version(of: reply) == .current, let reply, reply.pairedControl == nil else { return false }
         return [0, 1].contains { !unavailableFans.contains($0) && !waitingFans.contains($0) && !reply.qualified.contains($0) }
     }
-    var setupTitle: String {
+    public var setupTitle: String {
         guard controlAvailable else { return L("Helper unavailable") }
         if enabled && version(of: reply) == .older { return L("Update helper") }
         switch serviceStatus() {
@@ -160,7 +138,7 @@ final class CoolingCoordinator {
         return preset.rules.indices.filter { preset.rules[$0] != .system }
     }
 
-    func action(for preset: CoolingPreset) -> CoolingAction {
+    public func action(for preset: CoolingPreset) -> CoolingAction {
         if updatingHelper { return .wait }
         guard enabled else { return .setup }
         switch version(of: reply) {
@@ -185,7 +163,7 @@ final class CoolingCoordinator {
         return .activate
     }
 
-    func actionTitle(for preset: CoolingPreset) -> String {
+    public func actionTitle(for preset: CoolingPreset) -> String {
         if updatingHelper { return L("Updating helper…") }
         if enabled && action(for: preset) == .wait && version(of: reply) != .current {
             return L("Waiting for helper…")
@@ -218,7 +196,7 @@ final class CoolingCoordinator {
             (result.state == "confirmed" && session != nil)
     }
 
-    func statusText(for preset: CoolingPreset) -> String {
+    public func statusText(for preset: CoolingPreset) -> String {
         let action = action(for: preset)
         if let state = reply?.state, ["conflict", "recovery"].contains(state) { return statusText }
         if reply?.pairedControl == false && action == .unavailable {
@@ -243,7 +221,7 @@ final class CoolingCoordinator {
         return text
     }
 
-    var statusText: String {
+    public var statusText: String {
         if !controlAvailable { return L("Fan control is available in the installed MacFanOverride app.") }
         if updatingHelper { return L("macOS is updating the MacFanOverride background service.") }
         if let updateError, serviceStatus() != .requiresApproval {
@@ -311,7 +289,7 @@ final class CoolingCoordinator {
         }
     }
 
-    func setup() { setup(askApproval: true) }
+    public func setup() { setup(askApproval: true) }
 
     private func setup(askApproval: Bool) {
         guard !updatingHelper else { return }
@@ -339,7 +317,7 @@ final class CoolingCoordinator {
     }
 
     @discardableResult
-    func activate(_ preset: CoolingPreset, targets: @escaping () -> [Int?]) -> Bool {
+    public func activate(_ preset: CoolingPreset, targets: @escaping () -> [Int?]) -> Bool {
         // Never retain a hardware command across approval or a qualification probe.
         pending = nil
         notice = nil
@@ -357,7 +335,7 @@ final class CoolingCoordinator {
         return accepted
     }
 
-    func qualifyNext(for preset: CoolingPreset? = nil) {
+    public func qualifyNext(for preset: CoolingPreset? = nil) {
         pending = nil
         notice = nil
         failure = nil
@@ -382,11 +360,11 @@ final class CoolingCoordinator {
     }
 
     /// Registers or refreshes the helper on launch; approval in System Settings stays the user's step.
-    func connectAtLaunch() {
+    public func connectAtLaunch() {
         if serviceStatus() != .requiresApproval { setup(askApproval: false) }
     }
 
-    func refreshStatus() {
+    public func refreshStatus() {
         guard !updatingHelper else { return }
         guard enabled else {
             discardDisabledSession()
@@ -457,7 +435,7 @@ final class CoolingCoordinator {
         return true
     }
 
-    func tick(presetTargets: (CoolingPreset) -> [Int?], visible: Bool) {
+    public func tick(presetTargets: (CoolingPreset) -> [Int?], visible: Bool) {
         guard !updatingHelper else { return }
         guard enabled else {
             discardDisabledSession()
@@ -483,7 +461,7 @@ final class CoolingCoordinator {
         }
     }
 
-    func retirePreset(_ id: String) {
+    public func retirePreset(_ id: String) {
         if case .activate(let preset, _) = pending, preset.id == id { pending = nil }
         if case .apply(let preset, _, _) = running, preset.id == id { disconnect(); return }
         if session?.preset.id == id { disconnect() }
@@ -712,7 +690,7 @@ final class CoolingCoordinator {
         }
     }
 
-    func stopForSleep() { disconnect() }
+    public func stopForSleep() { disconnect() }
     private func discardDisabledSession() {
         guard session != nil || running != nil || reply != nil else { return }
         let blocked = blockedPreset
@@ -721,7 +699,7 @@ final class CoolingCoordinator {
         onChange?()
     }
 
-    func disconnect() {
+    public func disconnect() {
         generation += 1
         channel.disconnect()
         session = nil

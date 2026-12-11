@@ -22,12 +22,6 @@ private final class CoolingReplyGate: Sendable {
     }
 }
 
-/// Helper messages and error descriptions are English keys of Localizable.xcstrings.
-/// A helper older than build 13 sends Russian text, which has no key and is shown as is.
-func coolingText(_ message: String) -> LocalizedStringResource {
-    LocalizedStringResource(String.LocalizationValue(message))
-}
-
 final class CoolingClient: Sendable {
     static var service: SMAppService { .daemon(plistName: coolingService + ".plist") }
     static var installedHelperBuild: String? {
