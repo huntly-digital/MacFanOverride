@@ -50,3 +50,10 @@ extension InternalDriveReading {
                                        celsius: temperature.isFinite ? temperature : nil))
     }
 }
+
+extension PowerReading {
+    static func readHardware() -> PowerReading {
+        let system = FMReadSystemWatts(), gpu = FMReadGPUWatts()
+        return PowerReading(system: system.isFinite ? system : nil, gpu: gpu.isFinite ? gpu : nil)
+    }
+}

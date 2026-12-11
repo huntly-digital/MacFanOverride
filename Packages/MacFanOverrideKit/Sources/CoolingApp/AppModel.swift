@@ -1,0 +1,149 @@
+import CoolingCore
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+public final class AppModel {
+    public enum Screen { case dashboard, scenarios, editor, settings }
+
+    public var screen = Screen.dashboard
+    public var customizing = false
+    /// Scenario open on the scenarios screen.
+    public var scenarioCard = "efficient"
+    /// Auto's current pick and why, refreshed every few seconds.
+    public var autoScenarioID = "efficient"
+    public var autoReason = ""
+    public var tune: TuneRun?
+    public var needsHelper = false
+    public var power = PowerReading.none
+    public var heat: [HeatSource] = []
+    public var fans: [FanSample] = []
+    public var sensors: [SensorReading] = []
+    public var presets: [CoolingPreset] = []
+    public var selectedID = CoolingPreset.system.id
+    public var activeID: String?
+    public var targets: [Int?] = []
+    public var history: [Double] = []
+    public var trend = 0.0
+    public var boost = false
+    /// When a running boost hands control back, and to which profile.
+    public var boostEnds: Date?
+    public var boostReturnName: String?
+    public var notice = ""
+    public var setupTitle: String?
+    public var menuPreview = ""
+    public var toast: String?
+    public var draft: EditorDraft?
+    public var editingID: String?
+    /// Bumped on every preference write; reading `prefs` subscribes a view to it.
+    public var revision = 0
+    public var launchAtLogin = false
+    public var notificationsBlocked = false
+
+    @ObservationIgnored private let store: AppPreferences
+    public var prefs: AppPreferences { _ = revision; return store }
+    @ObservationIgnored public var onSelect: (String) -> Void = { _ in }
+    @ObservationIgnored public var onBoost: () -> Void = {}
+    @ObservationIgnored public var onSetup: () -> Void = {}
+    @ObservationIgnored public var onSave: (CoolingPreset, String?) throws -> CoolingPreset = { preset, _ in preset }
+    @ObservationIgnored public var onDelete: (String) throws -> Void = { _ in }
+    @ObservationIgnored public var onAbout: () -> Void = {}
+    @ObservationIgnored public var onOpenWindow: () -> Void = {}
+    @ObservationIgnored public var onOpenSettings: () -> Void = {}
+    @ObservationIgnored public var onLaunchAtLogin: (Bool) -> Void = { _ in }
+    @ObservationIgnored public var onResetLearning: () -> Void = {}
+    @ObservationIgnored public var onScenario: (String) -> Void = { _ in }
+    @ObservationIgnored public var onRunTune: (String) -> Void = { _ in }
+    @ObservationIgnored public var onCancelTune: () -> Void = {}
+    @ObservationIgnored private var toastTask: Task<Void, Never>?
+
+    public init(prefs: AppPreferences) { store = prefs }
+
+    public var selected: CoolingPreset { presets.first { $0.id == selectedID } ?? .system }
+    public var cpu: Double? { sensors.first { $0.id == "cpu.average" }?.celsius ?? sensors.first { $0.celsius != nil }?.celsius }
+    public var limits: ClosedRange<Int> { fanLimits(fans) }
+    public var isAdaptive: Bool { selectedID == CoolingPreset.adaptiveID }
+
+    // MARK: Scenarios
+
+    public var scenarios: [Scenario] { prefs.scenarios }
+    /// The chosen scenario, or Auto's pick when Auto is chosen.
+    public var resolvedScenarioID: String { prefs.scenarioID == Scenario.autoID ? autoScenarioID : prefs.scenarioID }
+    public func scenario(_ id: String) -> Scenario? { scenarios.first { $0.id == id } }
+    public func scenarioName(_ id: String) -> String { scenario(id)?.displayName ?? Scenario.displayName(id) ?? id }
+    public var activeParams: ScenarioParams? { scenario(resolvedScenarioID)?.params(limits: limits) }
+    /// "Auto · Efficient" or "Gaming".
+    public var scenarioLabel: String {
+        let name = scenarioName(resolvedScenarioID)
+        return prefs.scenarioID == Scenario.autoID ? "Auto · " + name : name
+    }
+
+    public func updateScenario(_ id: String, _ change: (inout Scenario) -> Void) {
+        var list = scenarios
+        guard let index = list.firstIndex(where: { $0.id == id }) else { return }
+        change(&list[index])
+        setPref(\.scenarios, list)
+    }
+
+    public func addScenario() {
+        var list = scenarios
+        let number = (1...).first { n in !list.contains { $0.name == L("Custom \(n)") } } ?? 1
+        let d = Scenario.fromPriority(50, limits: limits)
+        let new = Scenario(id: "c" + UUID().uuidString.prefix(8), name: L("Custom \(number)"), priority: 50,
+                           target: d.target, ceiling: d.ceiling)
+        list.append(new)
+        setPref(\.scenarios, list)
+        scenarioCard = new.id
+    }
+
+    public func deleteScenario(_ id: String) {
+        guard scenario(id)?.isBuiltIn == false else { return }
+        setPref(\.scenarios, scenarios.filter { $0.id != id })
+        if prefs.scenarioID == id { onScenario(Scenario.autoID) }
+        scenarioCard = Scenario.autoID
+    }
+
+    // MARK: Dashboard board
+
+    public func setBoard(_ change: (inout [WidgetSlot]) -> Void) {
+        var board = prefs.dashboard
+        change(&board)
+        setPref(\.dashboard, board)
+    }
+
+    public func showToast(_ text: String) {
+        toastTask?.cancel()
+        toast = text
+        toastTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3.5))
+            guard !Task.isCancelled else { return }
+            self?.toast = nil
+        }
+    }
+
+    public func newPreset() {
+        draft = EditorDraft(preset: nil, fans: fans)
+        editingID = nil
+        screen = .editor
+    }
+
+    public func edit(_ id: String) {
+        guard let preset = presets.first(where: { $0.id == id }), !preset.isBuiltIn else { return }
+        draft = EditorDraft(preset: preset, fans: fans)
+        editingID = id
+        screen = .editor
+    }
+
+    public func closeEditor() {
+        draft = nil
+        editingID = nil
+        screen = .dashboard
+    }
+
+    /// Writes a preference and bumps `revision` so views reading `prefs` refresh.
+    public func setPref<T>(_ key: ReferenceWritableKeyPath<AppPreferences, T>, _ value: T) {
+        store[keyPath: key] = value
+        revision += 1
+    }
+}

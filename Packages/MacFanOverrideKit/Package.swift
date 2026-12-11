@@ -11,10 +11,13 @@ let package = Package(
     products: [
         .library(name: "CoolingCore", targets: ["CoolingCore"]),
         .library(name: "CoolingContract", targets: ["CoolingContract"]),
+        .library(name: "CoolingApp", targets: ["CoolingApp"]),
     ],
     targets: [
         .target(name: "CoolingContract"),
         .target(name: "CoolingCore", dependencies: ["CoolingContract"], resources: [.process("Resources")]),
+        .target(name: "CoolingApp", dependencies: ["CoolingCore"], resources: [.process("Resources")]),
+        .testTarget(name: "CoolingAppTests", dependencies: ["CoolingApp"]),
         .testTarget(name: "CoolingCoreTests", dependencies: ["CoolingCore"]),
         .testTarget(name: "CoolingContractTests", dependencies: ["CoolingContract"]),
     ]

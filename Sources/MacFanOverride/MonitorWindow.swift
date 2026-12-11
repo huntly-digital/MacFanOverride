@@ -1,3 +1,4 @@
+import CoolingApp
 import AppKit
 import SwiftUI
 import CoolingCore

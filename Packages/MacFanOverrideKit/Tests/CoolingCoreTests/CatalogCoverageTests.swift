@@ -7,16 +7,35 @@ struct CatalogCoverageTests {
     private static let repo = URL(filePath: #filePath).deletingLastPathComponent()
         .appending(path: "../../../..").standardizedFileURL
     private static let core = repo.appending(path: "Packages/MacFanOverrideKit/Sources/CoolingCore")
+    private static let app = repo.appending(path: "Packages/MacFanOverrideKit/Sources/CoolingApp")
 
-    @Test func coreCatalogCoversEveryLiteral() throws {
+    /// Catalog keys that have a non-empty Russian value.
+    private static func translatedKeys(in dir: URL) throws -> Set<String> {
         let catalog = try JSONSerialization.jsonObject(
-            with: Data(contentsOf: Self.core.appending(path: "Resources/Localizable.xcstrings"))) as? [String: Any]
+            with: Data(contentsOf: dir.appending(path: "Resources/Localizable.xcstrings"))) as? [String: Any]
         let strings = catalog?["strings"] as? [String: Any] ?? [:]
-        let translated = Set(strings.keys.filter { key in
+        return Set(strings.keys.filter { key in
             let entry = strings[key] as? [String: Any]
             let ru = (entry?["localizations"] as? [String: Any])?["ru"] as? [String: Any]
             return !(((ru?["stringUnit"] as? [String: Any])?["value"] as? String) ?? "").isEmpty
         })
+    }
+
+    @Test func appModelCatalogCoversEveryLiteral() throws {
+        let translated = try Self.translatedKeys(in: Self.app)
+        var literals = Set<String>()
+        for file in try Self.swiftFiles(in: Self.app) {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for prefix in ["L(\"", "showToast(\""] { literals.formUnion(Self.literals(after: prefix, in: text)) }
+        }
+        literals = literals.filter { $0.contains { $0.isLetter } && !Self.isIdentifier($0) }
+        #expect(!literals.isEmpty, "the scan found no strings")
+        let missing = literals.filter { literal in !translated.contains { Self.matches(literal, key: $0) } }.sorted()
+        #expect(missing.isEmpty, "No Russian in the CoolingApp catalog for: \(missing)")
+    }
+
+    @Test func coreCatalogCoversEveryLiteral() throws {
+        let translated = try Self.translatedKeys(in: Self.core)
         var literals = Set<String>()
         for file in try Self.swiftFiles(in: Self.core) {
             let text = try String(contentsOf: file, encoding: .utf8)

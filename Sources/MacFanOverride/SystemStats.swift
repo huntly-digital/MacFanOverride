@@ -41,24 +41,6 @@ struct MachineInfo: Equatable {
     }
 }
 
-struct PowerReading: Equatable, Sendable {
-    var system: Double?
-    var gpu: Double?
-
-    static let none = PowerReading()
-
-    static func readHardware() -> PowerReading {
-        let system = FMReadSystemWatts(), gpu = FMReadGPUWatts()
-        return PowerReading(system: system.isFinite ? system : nil, gpu: gpu.isFinite ? gpu : nil)
-    }
-}
-
-struct HeatSource: Equatable, Sendable {
-    let pid: pid_t
-    let name: String
-    let percent: Double
-}
-
 /// CPU share per process since the previous sample, from proc_pidinfo. Processes of
 /// other users (WindowServer, kernel_task) are not readable without root and are skipped.
 final class HeatSampler: @unchecked Sendable {
