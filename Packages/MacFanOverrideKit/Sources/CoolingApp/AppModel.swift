@@ -43,7 +43,8 @@ public final class AppModel {
 
     /// Last fan reading, as delivered; `fans` is what it shows.
     public internal(set) var fanReading: FanReadings?
-    public internal(set) var fanNote: String?
+    /// Recomputed on read so a language switch re-translates it.
+    public var fanNote: String? { (fanReading ?? .waiting).note }
     public internal(set) var thermalNote: String?
     public internal(set) var sampledAt: String?
     /// "↑" or "↓" after the menu-bar sensor moved 2° or more since the last sample.

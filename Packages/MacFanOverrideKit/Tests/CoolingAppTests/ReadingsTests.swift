@@ -40,16 +40,25 @@ struct ReadingsTests {
         #expect(model.fanNote == "Fan readings are stale · waiting for the controller")
     }
 
-    @Test func manualClockWakesSleepersAndThrowsOnCancel() async throws {
+    @MainActor @Test func manualClockWakesSleepersAndThrowsOnCancel() async throws {
         let clock = ManualClock()
         let slept = Task { try await clock.sleep(seconds: 5) }
-        await Task.yield()
+        await waitUntil { clock.pendingSleepers == 1 }
         await clock.advance(by: 4)
         let cancelled = Task { try await clock.sleep(seconds: 100) }
-        await Task.yield()
+        await waitUntil { clock.pendingSleepers == 2 }
         cancelled.cancel()
         await clock.advance(by: 1)
         try await slept.value
         await #expect(throws: CancellationError.self) { try await cancelled.value }
+    }
+
+    @MainActor @Test func scriptedChannelActivatesAProfile() async {
+        let (model, channel, _, _, _) = makeModel()
+        model.ingest(fans: twoFans)
+        _ = model.cooling.activate(CoolingPreset.turbo) { [5500, 5500] }
+        await waitUntil { model.cooling.activeProfileID == CoolingPreset.turbo.id }
+        #expect(model.cooling.activeProfileID == CoolingPreset.turbo.id)
+        #expect(await channel.applied.count >= 1)
     }
 }

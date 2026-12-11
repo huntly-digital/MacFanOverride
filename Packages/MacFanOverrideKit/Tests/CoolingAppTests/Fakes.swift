@@ -16,6 +16,8 @@ actor ScriptedChannel: CoolingChannel {
 
     func rejectApplies() { rejecting = true }
 
+    private var live: (targets: [Int?], lease: String)?
+
     private func reply(_ state: String, targets: [Int?]? = nil, lease: String? = nil, issue: CoolingIssue? = nil) -> CoolingReply {
         let wanted = targets ?? Array(repeating: nil, count: fanCount)
         let fans = wanted.enumerated().map { i, rpm in
@@ -25,15 +27,24 @@ actor ScriptedChannel: CoolingChannel {
                             verified: wanted.indices.filter { wanted[$0] != nil }, qualified: Array(0..<fanCount), issue: issue)
     }
 
-    func status() async throws -> CoolingReply { reply("automatic") }
+    /// Echoes the live session (as the helper does), or automatic when there is none.
+    private func current() -> CoolingReply {
+        guard let live else { return reply("automatic") }
+        return reply("confirmed", targets: live.targets, lease: live.lease)
+    }
+
+    func status() async throws -> CoolingReply { current() }
     func qualify(fan: Int) async throws -> CoolingReply { reply("automatic") }
     func apply(_ targets: [Int?], lease: String?) async throws -> CoolingReply {
         applied.append(targets)
-        return rejecting ? reply("rejected", issue: .targetRejected) : reply("manual", targets: targets, lease: "L")
+        if rejecting { return reply("rejected", issue: .targetRejected) }
+        live = (targets, "L")
+        return current()
     }
-    func heartbeat(lease: String) async throws -> CoolingReply { reply("manual", lease: lease) }
+    func heartbeat(lease: String) async throws -> CoolingReply { current() }
     func release(lease: String) async throws -> CoolingReply {
         releases += 1
+        live = nil
         return reply("automatic")
     }
     nonisolated func disconnect() { disconnectCount.withLock { $0 += 1 } }
@@ -62,16 +73,21 @@ final class ManualClock: AppClock, @unchecked Sendable {
     var uptime: Double { state.value.time }
     var now: Date { base.addingTimeInterval(uptime - 1000) }
 
+    var pendingSleepers: Int { state.value.sleepers.count }
+
     func sleep(seconds: Double) async throws {
-        let id = state.withLock { s -> Int in s.nextID += 1; return s.nextID }
+        // The deadline counts from the call, so an `advance` racing the registration cannot lose it.
+        let (id, deadline) = state.withLock { s -> (Int, Double) in s.nextID += 1; return (s.nextID, s.time + seconds) }
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                var due = false
                 let early = state.withLock { s -> Bool in
                     if s.cancelled.remove(id) != nil || Task.isCancelled { return true }
-                    s.sleepers[id] = Sleeper(deadline: s.time + seconds, continuation: continuation)
+                    if deadline <= s.time { due = true; return false }
+                    s.sleepers[id] = Sleeper(deadline: deadline, continuation: continuation)
                     return false
                 }
-                if early { continuation.resume(throwing: CancellationError()) }
+                if early { continuation.resume(throwing: CancellationError()) } else if due { continuation.resume() }
             }
         } onCancel: {
             let sleeper = state.withLock { s -> Sleeper? in
@@ -84,14 +100,14 @@ final class ManualClock: AppClock, @unchecked Sendable {
     }
 
     /// Moves time forward, wakes every sleeper whose deadline passed, then lets the woken tasks run.
-    func advance(by seconds: Double) async {
+    @MainActor func advance(by seconds: Double) async {
         let due = state.withLock { s -> [Sleeper] in
             s.time += seconds
             let ids = s.sleepers.filter { $0.value.deadline <= s.time }.map(\.key)
             return ids.compactMap { s.sleepers.removeValue(forKey: $0) }
         }
         due.forEach { $0.continuation.resume() }
-        for _ in 0..<5 { await Task.yield() }
+        for _ in 0..<10 { await Task.yield() }
     }
 }
 
@@ -150,3 +166,4 @@ func customPreset(triggers: [PresetTrigger] = []) -> CoolingPreset {
     options.triggers = triggers
     return CoolingPreset(name: "Custom", rules: [.fixed(rpm: 2900), .fixed(rpm: 2900)], options: options)
 }
+

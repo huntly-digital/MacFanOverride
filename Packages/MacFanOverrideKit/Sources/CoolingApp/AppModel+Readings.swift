@@ -7,7 +7,6 @@ extension AppModel {
     public func ingest(fans reading: FanReadings) -> Bool {
         guard fanReading != reading else { return false }
         fanReading = reading
-        fanNote = reading.note
         let shown = reading.valuesForDisplay(previousCount: fans.count)
         if fans != shown { fans = shown }
         return true
