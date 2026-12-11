@@ -14,9 +14,9 @@ struct PresetEditorView: View {
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 10) {
                     titleRow(draft)
-                    Segmented(options: [(EditorDraft.Mode.curve, L("Кривая по температуре", "Temperature curve")),
-                                        (.fixed, L("Фиксированная скорость", "Fixed speed")), (.ai, "Adaptive AI")],
-                              selection: draft.mode, stretch: true, fontSize: 12.5, label: L("Режим", "Mode"))
+                    Segmented(options: [(EditorDraft.Mode.curve, L("Temperature curve")),
+                                        (.fixed, L("Fixed speed")), (.ai, "Adaptive AI")],
+                              selection: draft.mode, stretch: true, fontSize: 12.5, label: L("Mode"))
                     HStack(spacing: 0) {
                         Group {
                             switch draft.wrappedValue.mode {
@@ -52,7 +52,7 @@ struct PresetEditorView: View {
                     .frame(width: 34, height: 34).background(model.accent, in: RoundedRectangle(cornerRadius: 8))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(L("Выбрать значок", "Choose icon"))
+            .accessibilityLabel(L("Choose icon"))
             .popover(isPresented: $iconsOpen, arrowEdge: .bottom) {
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(32), spacing: 4), count: 5), spacing: 4) {
                     ForEach(presetIconKeys, id: \.self) { key in
@@ -69,23 +69,23 @@ struct PresetEditorView: View {
                 }
                 .padding(6)
             }
-            TextField(L("Название пресета", "Name your preset"), text: draft.name)
+            TextField(L("Name your preset"), text: draft.name)
                 .textFieldStyle(.plain).font(.ui(15, .semibold))
                 .padding(.horizontal, 10).frame(height: 34)
                 .background(Tone.card, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(nameEmpty(draft.wrappedValue) ? Tone.off : .clear))
-                .accessibilityLabel(L("Название пресета", "Preset name"))
+                .accessibilityLabel(L("Preset name"))
             Button {
                 draft.wrappedValue.linked.toggle()
                 if draft.wrappedValue.linked { draft.wrappedValue.right = draft.wrappedValue.left }
                 side = 0
             } label: {
-                Label(draft.wrappedValue.linked ? L("Вентиляторы вместе", "Fans linked") : L("Вентиляторы раздельно", "Fans separate"),
+                Label(draft.wrappedValue.linked ? L("Fans linked") : L("Fans separate"),
                       systemImage: draft.wrappedValue.linked ? "link" : "arrow.triangle.branch")
                     .font(.ui(12.5))
             }
             .buttonStyle(FlatButtonStyle(fill: Tone.control, height: 34, padding: 12, radius: 8))
-            .help(L("Одна кривая для обоих вентиляторов", "Link both fans to one curve"))
+            .help(L("Link both fans to one curve"))
             .disabled(draft.wrappedValue.mode != .curve)
         }
     }
@@ -95,9 +95,9 @@ struct PresetEditorView: View {
     private func curvePane(_ draft: Binding<EditorDraft>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
-                Text(L("Начать с", "Start from")).font(.ui(11.5)).foregroundStyle(Tone.text3).padding(.trailing, 2)
-                ForEach([(EditorDraft.Shape.quiet, L("Тихо", "Quiet")), (.balanced, L("Баланс", "Balanced")),
-                         (.aggressive, L("Агрессивно", "Aggressive"))], id: \.1) { kind, title in
+                Text(L("Start from")).font(.ui(11.5)).foregroundStyle(Tone.text3).padding(.trailing, 2)
+                ForEach([(EditorDraft.Shape.quiet, L("Quiet")), (.balanced, L("Balanced")),
+                         (.aggressive, L("Aggressive"))], id: \.1) { kind, title in
                     Chip(title: title) {
                         let pts = EditorDraft.shape(kind, low: draft.wrappedValue.low, high: draft.wrappedValue.high)
                         if draft.wrappedValue.linked { draft.wrappedValue.left = pts; draft.wrappedValue.right = pts }
@@ -106,7 +106,7 @@ struct PresetEditorView: View {
                 }
                 Spacer()
                 if !draft.wrappedValue.linked {
-                    ForEach([(0, L("Левый", "Left"), model.accent), (1, L("Правый", "Right"), Tone.cyan)], id: \.0) { index, title, dot in
+                    ForEach([(0, L("Left"), model.accent), (1, L("Right"), Tone.cyan)], id: \.0) { index, title, dot in
                         Button { side = index } label: {
                             HStack(spacing: 5) { Circle().fill(dot).frame(width: 8, height: 8); Text(title) }
                                 .font(.ui(11.5)).padding(.horizontal, 8).frame(height: 22)
@@ -132,15 +132,15 @@ struct PresetEditorView: View {
             Spacer()
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(groupedRPM(d.fixed)).font(.system(size: 46, weight: .semibold)).tracking(-1.4).monospacedDigit()
-                Text(L("RPM, оба вентилятора", "RPM, both fans")).font(.ui(13)).foregroundStyle(Tone.text2)
+                Text(L("RPM, both fans")).font(.ui(13)).foregroundStyle(Tone.text2)
             }
             Slider(value: Binding(get: { Double(draft.wrappedValue.fixed) },
                                   set: { draft.wrappedValue.fixed = Int(($0 / 10).rounded()) * 10 }),
                    in: Double(d.low)...Double(d.high))
-                .accessibilityLabel(L("Фиксированная скорость", "Fixed speed"))
+                .accessibilityLabel(L("Fixed speed"))
             HStack(spacing: 6) {
-                ForEach([(L("Шёпот", "Whisper"), d.low + span * 9 / 100), (L("Средне", "Medium"), d.low + span * 40 / 100),
-                         (L("Максимум", "Max"), d.high)], id: \.0) { title, value in
+                ForEach([(L("Whisper"), d.low + span * 9 / 100), (L("Medium"), d.low + span * 40 / 100),
+                         (L("Max"), d.high)], id: \.0) { title, value in
                     Chip(title: title, height: 24) { draft.wrappedValue.fixed = value }
                 }
             }
@@ -173,24 +173,24 @@ struct PresetEditorView: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
             HStack(spacing: 10) {
-                Text(L("Предел шума", "Noise ceiling")).font(.ui(12)).foregroundStyle(Tone.soft)
+                Text(L("Noise ceiling")).font(.ui(12)).foregroundStyle(Tone.soft)
                 Slider(value: Binding(get: { Double(draft.wrappedValue.cap) },
                                       set: { draft.wrappedValue.cap = Int(($0 / 50).rounded()) * 50 }),
                        in: Double(min(d.high - 50, max(d.low + 50, 2000)))...Double(d.high))
-                    .accessibilityLabel(L("Предел шума", "Noise ceiling"))
+                    .accessibilityLabel(L("Noise ceiling"))
                 Text(groupedRPM(d.cap) + " rpm").font(.ui(12)).monospacedDigit().frame(width: 70, alignment: .trailing)
             }
             .padding(.top, 6)
-            Text(L("Выше 95° предел не действует — охлаждение на полной скорости.", "Above 95° it ignores the ceiling and cools at full speed."))
+            Text(L("Above 95° it ignores the ceiling and cools at full speed."))
                 .font(.ui(11)).foregroundStyle(Tone.text3)
         }
     }
 
     private func goalDescription(_ goal: AdaptiveGoal) -> String {
         switch goal {
-        case .quiet: return L("Теплее, держит 72°", "Runs warmer, holds 72°")
-        case .balanced: return L("Держит 65°, охлаждает до пиков", "Holds 65°, pre-cools before spikes")
-        case .cool: return L("Держит 56°, вентиляторы работают больше", "Holds 56°, fans work harder")
+        case .quiet: return L("Runs warmer, holds 72°")
+        case .balanced: return L("Holds 65°, pre-cools before spikes")
+        case .cool: return L("Holds 56°, fans work harder")
         }
     }
 
@@ -200,27 +200,27 @@ struct PresetEditorView: View {
         let left = d.mode == .ai ? previewAI(d) : d.rpm(side: 0, at: test)
         let right = d.mode == .ai ? left : d.rpm(side: 1, at: test)
         return VStack(spacing: 6) {
-            SectionLabel(text: L("Превью", "Preview")).frame(maxWidth: .infinity, alignment: .leading)
+            SectionLabel(text: L("Preview")).frame(maxWidth: .infinity, alignment: .leading)
             if d.linked || d.mode != .curve {
                 SpinningFan(rpm: Double(left), size: 76, hub: model.accent).padding(.top, 6)
                 Text(groupedRPM(left)).font(.ui(16, .semibold)).monospacedDigit()
-                Text(L("rpm, оба вентилятора", "rpm, both fans")).font(.ui(11)).foregroundStyle(Tone.text3)
+                Text(L("rpm, both fans")).font(.ui(11)).foregroundStyle(Tone.text3)
             } else {
                 HStack(spacing: 8) {
-                    previewFan(left, L("Левый", "Left"), model.accent)
-                    previewFan(right, L("Правый", "Right"), Tone.cyan)
+                    previewFan(left, L("Left"), model.accent)
+                    previewFan(right, L("Right"), Tone.cyan)
                 }
                 .padding(.top, 6)
             }
             Spacer()
             HStack(alignment: .firstTextBaseline) {
-                Text(L("Проверить при", "Test at")).font(.ui(11)).foregroundStyle(Tone.text2)
+                Text(L("Test at")).font(.ui(11)).foregroundStyle(Tone.text2)
                 Spacer()
                 Text("\(Int(test))°").font(.ui(13, .semibold)).monospacedDigit().foregroundStyle(Tone.yellow)
             }
             Slider(value: $test, in: 30...100, step: 1).tint(Tone.yellow)
-                .accessibilityLabel(L("Проверить при температуре", "Test temperature"))
-            Text(L("Применяется после сохранения", "Applies on save")).font(.ui(10.5)).foregroundStyle(Tone.text3)
+                .accessibilityLabel(L("Test temperature"))
+            Text(L("Applies on save")).font(.ui(10.5)).foregroundStyle(Tone.text3)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 12).padding(.vertical, 10)
@@ -246,26 +246,26 @@ struct PresetEditorView: View {
     private func behaviourRow(_ draft: Binding<EditorDraft>) -> some View {
         HStack(spacing: 18) {
             HStack {
-                Text(L("Разгон", "Ramp up")).font(.ui(12)).foregroundStyle(Tone.soft)
+                Text(L("Ramp up")).font(.ui(12)).foregroundStyle(Tone.soft)
                 Spacer()
-                Picker(L("Разгон", "Ramp up"), selection: draft.options.ramp) {
+                Picker(L("Ramp up"), selection: draft.options.ramp) {
                     ForEach(RampSpeed.allCases, id: \.self) { Text($0.displayName).tag($0) }
                 }
                 .labelsHidden().fixedSize()
             }
             .frame(maxWidth: .infinity)
             HStack(spacing: 4) {
-                Text(L("Гистерезис", "Hysteresis")).font(.ui(12)).foregroundStyle(Tone.soft)
+                Text(L("Hysteresis")).font(.ui(12)).foregroundStyle(Tone.soft)
                 Spacer()
-                stepButton("−", L("Меньше гистерезис", "Less hysteresis")) { draft.wrappedValue.options.hysteresis = max(0, draft.wrappedValue.options.hysteresis - 1) }
+                stepButton("−", L("Less hysteresis")) { draft.wrappedValue.options.hysteresis = max(0, draft.wrappedValue.options.hysteresis - 1) }
                 Text("±\(draft.wrappedValue.options.hysteresis)°").font(.ui(12.5)).monospacedDigit().frame(width: 32)
-                stepButton("+", L("Больше гистерезис", "More hysteresis")) { draft.wrappedValue.options.hysteresis = min(8, draft.wrappedValue.options.hysteresis + 1) }
+                stepButton("+", L("More hysteresis")) { draft.wrappedValue.options.hysteresis = min(8, draft.wrappedValue.options.hysteresis + 1) }
             }
             .frame(maxWidth: .infinity)
             HStack {
-                Text(L("Плавный спад", "Slow spin-down")).font(.ui(12)).foregroundStyle(Tone.soft)
+                Text(L("Slow spin-down")).font(.ui(12)).foregroundStyle(Tone.soft)
                 Spacer()
-                SwitchToggle(isOn: draft.options.slowSpinDown, label: L("Плавный спад", "Slow spin-down"))
+                SwitchToggle(isOn: draft.options.slowSpinDown, label: L("Slow spin-down"))
             }
             .frame(maxWidth: .infinity)
         }
@@ -281,7 +281,7 @@ struct PresetEditorView: View {
 
     private func triggerRow(_ draft: Binding<EditorDraft>) -> some View {
         HStack(spacing: 6) {
-            Text(L("Включать сам", "Auto-activate")).font(.ui(12)).foregroundStyle(Tone.text2).padding(.trailing, 4)
+            Text(L("Auto-activate")).font(.ui(12)).foregroundStyle(Tone.text2).padding(.trailing, 4)
             ForEach(PresetTrigger.allCases, id: \.self) { trigger in
                 let on = draft.wrappedValue.options.triggers.contains(trigger)
                 Chip(title: (on ? "✓ " : "+ ") + trigger.displayName, selected: on,
@@ -303,25 +303,25 @@ struct PresetEditorView: View {
         let editingName = model.presets.first { $0.id == model.editingID }?.name
         return HStack(spacing: 8) {
             if askDelete {
-                Text(L("Удалить «\(d.name)»?", "Delete “\(d.name)”?")).font(.ui(12.5))
-                Button(L("Оставить", "Keep")) { askDelete = false }
+                Text(L("Delete “\(d.name)”?")).font(.ui(12.5))
+                Button(L("Keep")) { askDelete = false }
                     .buttonStyle(FlatButtonStyle(fill: Tone.chip, padding: 10))
-                Button(L("Удалить", "Delete")) { delete() }
+                Button(L("Delete")) { delete() }
                     .buttonStyle(FlatButtonStyle(fill: Tone.danger, foreground: .white, padding: 10, font: .ui(12.5, .semibold)))
             } else {
                 if model.editingID != nil {
-                    Button(L("Удалить пресет", "Delete preset")) { askDelete = true }
+                    Button(L("Delete preset")) { askDelete = true }
                         .buttonStyle(FlatButtonStyle(fill: .clear, foreground: Tone.dangerText, padding: 10, font: .ui(12.5)))
                 }
-                Text(error ?? (nameEmpty(d) ? L("Введите название, чтобы сохранить", "Add a name to save") :
-                               editingName.map { L("Изменение «\($0)»", "Editing \($0)") } ?? L("Новый пресет", "New preset")))
+                Text(error ?? (nameEmpty(d) ? L("Add a name to save") :
+                               editingName.map { L("Editing \($0)") } ?? L("New preset")))
                     .font(.ui(11.5)).foregroundStyle(error == nil ? Tone.text3 : Tone.dangerText).lineLimit(2)
             }
             Spacer()
-            Button(L("Отмена", "Cancel")) { model.closeEditor() }
+            Button(L("Cancel")) { model.closeEditor() }
                 .buttonStyle(FlatButtonStyle())
                 .keyboardShortcut(.cancelAction)
-            Button(model.editingID == nil ? L("Сохранить и включить", "Save & activate") : L("Сохранить", "Save changes")) { save(d) }
+            Button(model.editingID == nil ? L("Save & activate") : L("Save changes")) { save(d) }
                 .buttonStyle(FlatButtonStyle(fill: nameEmpty(d) ? Tone.button : model.accent,
                                              foreground: nameEmpty(d) ? Color(hex: "#8E8E93") : .white, font: .ui(13, .semibold)))
                 .disabled(nameEmpty(d))
@@ -337,7 +337,7 @@ struct PresetEditorView: View {
         do {
             let saved = try model.onSave(preset, model.editingID)
             model.closeEditor()
-            model.showToast(L("«\(saved.name)» сохранён и включён", "“\(saved.name)” saved and active"))
+            model.showToast(L("“\(saved.name)” saved and active"))
         } catch {
             self.error = error.localizedDescription
         }
@@ -349,7 +349,7 @@ struct PresetEditorView: View {
             try model.onDelete(id)
             askDelete = false
             model.closeEditor()
-            model.showToast(L("Пресет удалён", "Preset deleted"))
+            model.showToast(L("Preset deleted"))
         } catch {
             self.error = error.localizedDescription
         }
@@ -442,7 +442,7 @@ private struct CurveChart: View {
                             }
                         }
                         .accessibilityElement()
-                        .accessibilityLabel(L("Точка ", "Point ") + "\(i + 1)")
+                        .accessibilityLabel(L("Point ") + "\(i + 1)")
                         .accessibilityValue("\(Int(p.celsius))°, \(p.rpm) RPM")
                         .accessibilityAdjustableAction { direction in
                             move(i, celsius: p.celsius, rpm: Double(p.rpm + (direction == .increment ? 50 : -50)))

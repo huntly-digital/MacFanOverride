@@ -1,0 +1,4874 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    " W": {
+      "shouldTranslate": false
+    },
+    " macOS controls cooling.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " Охлаждением управляет macOS."
+          }
+        }
+      }
+    },
+    " · Stop": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · Стоп"
+          }
+        }
+      }
+    },
+    " · ceiling ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · предел "
+          }
+        }
+      }
+    },
+    " · fans separate": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · вентиляторы раздельно"
+          }
+        }
+      }
+    },
+    "%@ RPM, %lld%%": {
+      "shouldTranslate": false
+    },
+    "%@ has one size": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У «%@» один размер"
+          }
+        }
+      }
+    },
+    "%@ is in control": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управляет «%@»"
+          }
+        }
+      }
+    },
+    "%@ is in front": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ на переднем плане"
+          }
+        }
+      }
+    },
+    "%@ is running": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запущен %@"
+          }
+        }
+      }
+    },
+    "%@ scenario": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сценарий «%@»"
+          }
+        }
+      }
+    },
+    "%@ starts once the helper is installed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» начнёт работу после установки помощника"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "shouldTranslate": false
+    },
+    "%@ · holds %lld° · up to %@ rpm": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · держит %lld° · до %@ rpm"
+          }
+        }
+      }
+    },
+    "%@: response and return to Auto confirmed.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: отклик и возврат в авто подтверждены."
+          }
+        }
+      }
+    },
+    "%@: the check did not confirm a response. Manual control is unavailable.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: проверка не подтвердила отклик. Ручной режим недоступен."
+          }
+        }
+      }
+    },
+    "%@: your choice": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: выбрано вами"
+          }
+        }
+      }
+    },
+    "%lld d %lld h": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld д %lld ч"
+          }
+        }
+      }
+    },
+    "%lld found": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "найдено %lld"
+          }
+        }
+      }
+    },
+    "%lld h %lld min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ч %lld мин"
+          }
+        }
+      }
+    },
+    "%lld%%": {
+      "shouldTranslate": false
+    },
+    "%lld°": {
+      "shouldTranslate": false
+    },
+    "%lld° · %@": {
+      "shouldTranslate": false
+    },
+    "%lld°, %lld RPM": {
+      "shouldTranslate": false
+    },
+    "1×": {
+      "shouldTranslate": false
+    },
+    "22:00–08:00, calls and recordings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "22:00–08:00, звонки и запись"
+          }
+        }
+      }
+    },
+    "2×": {
+      "shouldTranslate": false
+    },
+    "A dash indicates an unavailable reading": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочерк означает, что контроллер не вернул достоверное значение"
+          }
+        }
+      }
+    },
+    "A dash means the reading is unavailable": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочерк означает, что показание недоступно"
+          }
+        }
+      }
+    },
+    "A fan stopped responding": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентилятор не отвечает"
+          }
+        }
+      }
+    },
+    "A game": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Игра"
+          }
+        }
+      }
+    },
+    "A preset already has this name.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль с таким названием уже существует."
+          }
+        }
+      }
+    },
+    "A second reading did not confirm that macOS has control.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторное чтение не подтвердило возврат macOS."
+          }
+        }
+      }
+    },
+    "About MacFanOverride": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "О приложении MacFanOverride"
+          }
+        }
+      }
+    },
+    "About…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "О программе…"
+          }
+        }
+      }
+    },
+    "Above 95° it ignores the ceiling and cools at full speed.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выше 95° предел не действует — охлаждение на полной скорости."
+          }
+        }
+      }
+    },
+    "Accent color": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цвет акцента"
+          }
+        }
+      }
+    },
+    "Active profile": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активный профиль"
+          }
+        }
+      }
+    },
+    "Active profile · ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Действует профиль · "
+          }
+        }
+      }
+    },
+    "Adaptive AI scenarios": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сценарии Adaptive AI"
+          }
+        }
+      }
+    },
+    "Add a name to save": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите название, чтобы сохранить"
+          }
+        }
+      }
+    },
+    "Add widget": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить виджет"
+          }
+        }
+      }
+    },
+    "Advising only · %@ would hold %lld°": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только советует · %@ держал бы %lld°"
+          }
+        }
+      }
+    },
+    "Aggressive": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Агрессивно"
+          }
+        }
+      }
+    },
+    "Airport Proximity": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модуль Wi-Fi"
+          }
+        }
+      }
+    },
+    "Alerts": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оповещения"
+          }
+        }
+      }
+    },
+    "All fans at full speed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все вентиляторы на максимуме"
+          }
+        }
+      }
+    },
+    "All fans at full speed for 5 minutes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все вентиляторы на максимум на 5 минут"
+          }
+        }
+      }
+    },
+    "All widgets are on the board": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Все виджеты уже на доске"
+          }
+        }
+      }
+    },
+    "Allow MacFanOverride.app in Background App Activity in System Settings.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешите MacFanOverride.app в фоновой активности macOS."
+          }
+        }
+      }
+    },
+    "Allow in macOS…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить в macOS…"
+          }
+        }
+      }
+    },
+    "An Apple Development or Developer ID signature from the same team is required.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Требуется подпись Apple Development или Developer ID той же команды."
+          }
+        }
+      }
+    },
+    "An external shared controller mode was detected.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обнаружен внешний общий режим контроллера."
+          }
+        }
+      }
+    },
+    "An older helper is running. Update it to apply profiles.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запущена предыдущая версия помощника. Обновите его, чтобы применять профили."
+          }
+        }
+      }
+    },
+    "Another app is controlling the fans.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управление занято другой программой."
+          }
+        }
+      }
+    },
+    "Another application controls the fans.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентиляторами управляет другая программа."
+          }
+        }
+      }
+    },
+    "Another control session is active.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активен другой сеанс управления."
+          }
+        }
+      }
+    },
+    "Another process controls the fans.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентиляторами управляет другой процесс."
+          }
+        }
+      }
+    },
+    "Another session is active or recovery is in progress.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Активен другой сеанс или идёт восстановление."
+          }
+        }
+      }
+    },
+    "App language": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Язык приложения"
+          }
+        }
+      }
+    },
+    "Applied to %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применено к «%@»"
+          }
+        }
+      }
+    },
+    "Applies on save": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применяется после сохранения"
+          }
+        }
+      }
+    },
+    "Apply profile": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применить профиль"
+          }
+        }
+      }
+    },
+    "Apply to %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применить к «%@»"
+          }
+        }
+      }
+    },
+    "Applying profile · ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Применяем профиль · "
+          }
+        }
+      }
+    },
+    "Auto chose %@: %@. ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto выбрал «%@»: %@. "
+          }
+        }
+      }
+    },
+    "Auto will use %@ for %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto запомнит «%@» для %@"
+          }
+        }
+      }
+    },
+    "Auto-activate": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включать сам"
+          }
+        }
+      }
+    },
+    "Available fans": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Доступные вентиляторы"
+          }
+        }
+      }
+    },
+    "Back to dashboard": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Назад к дашборду"
+          }
+        }
+      }
+    },
+    "Balanced": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Баланс"
+          }
+        }
+      }
+    },
+    "Battery": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аккумулятор"
+          }
+        }
+      }
+    },
+    "Battery Gas Gauge": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер заряда"
+          }
+        }
+      }
+    },
+    "Battery Sensor 1": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Батарея · датчик 1"
+          }
+        }
+      }
+    },
+    "Battery Sensor 2": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Батарея · датчик 2"
+          }
+        }
+      }
+    },
+    "Boost 5 min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Буст на 5 мин"
+          }
+        }
+      }
+    },
+    "Boost for 5 min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Буст на 5 мин"
+          }
+        }
+      }
+    },
+    "Boost — full speed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Буст — полная скорость"
+          }
+        }
+      }
+    },
+    "Boosting ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Буст "
+          }
+        }
+      }
+    },
+    "Browsing, writing, light work": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Браузер, тексты, лёгкая работа"
+          }
+        }
+      }
+    },
+    "Build": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сборка"
+          }
+        }
+      }
+    },
+    "Builds and exports": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сборки и экспорт"
+          }
+        }
+      }
+    },
+    "Built-in": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встроенные"
+          }
+        }
+      }
+    },
+    "Built-in presets are read-only.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встроенный профиль доступен только для чтения."
+          }
+        }
+      }
+    },
+    "CPU": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Процессор"
+          }
+        }
+      }
+    },
+    "CPU Core Average": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Средняя по ядрам CPU"
+          }
+        }
+      }
+    },
+    "CPU E-cores": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU E-ядра"
+          }
+        }
+      }
+    },
+    "CPU Efficiency Core %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Энергоэффективное ядро %@"
+          }
+        }
+      }
+    },
+    "CPU P-cores": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU P-ядра"
+          }
+        }
+      }
+    },
+    "CPU Performance Core %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Производительное ядро %@"
+          }
+        }
+      }
+    },
+    "CPU Zone Tp0V": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зона CPU Tp0V"
+          }
+        }
+      }
+    },
+    "CPU at %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU %@"
+          }
+        }
+      }
+    },
+    "CPU temperature by fan speed; sweet spot at %@ rpm": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Температура CPU по оборотам; золотая середина на %@ rpm"
+          }
+        }
+      }
+    },
+    "CPU temperature, last few minutes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Температура CPU за последние минуты"
+          }
+        }
+      }
+    },
+    "Calm": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спокойно"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отмена"
+          }
+        }
+      }
+    },
+    "Check fan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить"
+          }
+        }
+      }
+    },
+    "Check fan response?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить вентилятор?"
+          }
+        }
+      }
+    },
+    "Check fans…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить вентиляторы…"
+          }
+        }
+      }
+    },
+    "Check fan…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить вентилятор…"
+          }
+        }
+      }
+    },
+    "Check the fan before applying a manual profile.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для ручного режима требуется проверка вентилятора."
+          }
+        }
+      }
+    },
+    "Check the fan, then select the profile again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте вентилятор, затем снова выберите профиль."
+          }
+        }
+      }
+    },
+    "Checking fan response and return to Auto…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяем отклик вентилятора и возврат в авто…"
+          }
+        }
+      }
+    },
+    "Checking fan…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверяем вентилятор…"
+          }
+        }
+      }
+    },
+    "Chip": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чип"
+          }
+        }
+      }
+    },
+    "Choose a mode for each detected fan.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для каждого обнаруженного вентилятора нужен режим."
+          }
+        }
+      }
+    },
+    "Choose a speed or curve for both fans on this model. Independent control while the other fan stays in Auto is unverified.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для этой модели выберите скорость или кривую для обоих вентиляторов. Управление одним при втором в авто пока не подтверждено."
+          }
+        }
+      }
+    },
+    "Choose an available temperature sensor.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выберите доступный датчик температуры."
+          }
+        }
+      }
+    },
+    "Choose icon": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать значок"
+          }
+        }
+      }
+    },
+    "Clear all learned patterns?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стереть все выученные шаблоны?"
+          }
+        }
+      }
+    },
+    "Close Window": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Закрыть окно"
+          }
+        }
+      }
+    },
+    "Color": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цветной"
+          }
+        }
+      }
+    },
+    "Compiles and exports: strong cooling, tolerable noise": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сборка и экспорт: сильное охлаждение, терпимый шум"
+          }
+        }
+      }
+    },
+    "Condition": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Условие"
+          }
+        }
+      }
+    },
+    "Connect helper…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключить помощник…"
+          }
+        }
+      }
+    },
+    "Connect the helper to apply profiles.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключите помощник, чтобы применять профили."
+          }
+        }
+      }
+    },
+    "Connecting to the helper…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Соединение с помощником…"
+          }
+        }
+      }
+    },
+    "Controlling": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управляет"
+          }
+        }
+      }
+    },
+    "Cool": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Холодно"
+          }
+        }
+      }
+    },
+    "Cooling": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охлаждение"
+          }
+        }
+      }
+    },
+    "Cooling first": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала охлаждение"
+          }
+        }
+      }
+    },
+    "Cools well without getting loud": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хорошо охлаждает и не шумит"
+          }
+        }
+      }
+    },
+    "Copy": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать"
+          }
+        }
+      }
+    },
+    "Could not check the code signing requirement.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось проверить требование подписи."
+          }
+        }
+      }
+    },
+    "Could not read the full AppleSMC profile.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось считать полный профиль AppleSMC."
+          }
+        }
+      }
+    },
+    "Could not read the request.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать запрос."
+          }
+        }
+      }
+    },
+    "Could not update the helper. ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось обновить помощника. "
+          }
+        }
+      }
+    },
+    "Current": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас"
+          }
+        }
+      }
+    },
+    "Custom %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свой %lld"
+          }
+        }
+      }
+    },
+    "Custom curve": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Своя кривая"
+          }
+        }
+      }
+    },
+    "Custom values": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свои значения"
+          }
+        }
+      }
+    },
+    "Customize": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настроить"
+          }
+        }
+      }
+    },
+    "Customize dashboard": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настроить дашборд"
+          }
+        }
+      }
+    },
+    "Cut": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вырезать"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить"
+          }
+        }
+      }
+    },
+    "Delete preset": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить пресет"
+          }
+        }
+      }
+    },
+    "Delete scenario": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить сценарий"
+          }
+        }
+      }
+    },
+    "Delete “%@”?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить «%@»?"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готово"
+          }
+        }
+      }
+    },
+    "Don’t show": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не показывать"
+          }
+        }
+      }
+    },
+    "Drives": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Накопители"
+          }
+        }
+      }
+    },
+    "Each scenario sets how much the AI trades noise for cooling.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сценарий задаёт, сколько шума AI готов отдать за охлаждение."
+          }
+        }
+      }
+    },
+    "Each widget is a separate module": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждый виджет — отдельный модуль"
+          }
+        }
+      }
+    },
+    "Easing to %@ rpm.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Снижаем до %@ rpm."
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правка"
+          }
+        }
+      }
+    },
+    "Edit ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить "
+          }
+        }
+      }
+    },
+    "Edit profile": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменить профиль"
+          }
+        }
+      }
+    },
+    "Editing %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменение «%@»"
+          }
+        }
+      }
+    },
+    "Efficient": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Экономно"
+          }
+        }
+      }
+    },
+    "English": {
+      "shouldTranslate": false
+    },
+    "Enter a name on one line.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Введите название в одну строку."
+          }
+        }
+      }
+    },
+    "Enter two temperatures from 0 to 125 °C. The upper value must exceed the lower one.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задайте две температуры от 0 до 125 °C. Верхняя должна быть выше нижней."
+          }
+        }
+      }
+    },
+    "Enter whole RPM within the fan limits. Curve minimum must be below maximum.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Укажите целые RPM в пределах вентилятора. Для кривой минимум должен быть меньше максимума."
+          }
+        }
+      }
+    },
+    "Everything else": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всё остальное"
+          }
+        }
+      }
+    },
+    "Falling": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Падает"
+          }
+        }
+      }
+    },
+    "Fan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентилятор"
+          }
+        }
+      }
+    },
+    "Fan ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентилятор "
+          }
+        }
+      }
+    },
+    "Fan %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентилятор %lld"
+          }
+        }
+      }
+    },
+    "Fan control is available in the installed MacFanOverride app.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управление вентиляторами доступно в установленном MacFanOverride."
+          }
+        }
+      }
+    },
+    "Fan control needs the helper": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для управления вентиляторами нужен помощник"
+          }
+        }
+      }
+    },
+    "Fan controller unavailable": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер вентиляторов недоступен"
+          }
+        }
+      }
+    },
+    "Fan ownership changed during control.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Владение вентиляторами изменилось во время управления."
+          }
+        }
+      }
+    },
+    "Fan readings are stale · waiting for the controller": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обороты устарели · ожидание контроллера"
+          }
+        }
+      }
+    },
+    "Fan speeds did not reach the targets within 30 seconds.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентиляторы не достигли цели за 30 секунд."
+          }
+        }
+      }
+    },
+    "Fans": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентиляторы"
+          }
+        }
+      }
+    },
+    "Fans follow the default Apple curve": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентиляторы идут по стандартной кривой Apple"
+          }
+        }
+      }
+    },
+    "Fans linked": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентиляторы вместе"
+          }
+        }
+      }
+    },
+    "Fans separate": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентиляторы раздельно"
+          }
+        }
+      }
+    },
+    "Fans stay under ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентиляторы не выше "
+          }
+        }
+      }
+    },
+    "Fast": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Быстро"
+          }
+        }
+      }
+    },
+    "Find the sweet spot": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Найти золотую середину"
+          }
+        }
+      }
+    },
+    "Finding where extra speed stops helping…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ищем, где обороты перестают помогать…"
+          }
+        }
+      }
+    },
+    "Fine-tune": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тонкая настройка"
+          }
+        }
+      }
+    },
+    "Fixed ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фиксированно "
+          }
+        }
+      }
+    },
+    "Fixed speed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фиксированная скорость"
+          }
+        }
+      }
+    },
+    "Forecast": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогноз"
+          }
+        }
+      }
+    },
+    "Forecast keeps running so you can compare": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогноз продолжает работать для сравнения"
+          }
+        }
+      }
+    },
+    "Fresh readings or valid fan limits are missing for this profile.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет свежих показаний или допустимых границ для профиля."
+          }
+        }
+      }
+    },
+    "Fresh temperatures within the allowed range are unavailable.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет свежих показаний в допустимом диапазоне температур."
+          }
+        }
+      }
+    },
+    "Full-screen app": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Полноэкранное приложение"
+          }
+        }
+      }
+    },
+    "GPU": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Графика"
+          }
+        }
+      }
+    },
+    "GPU Cluster %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кластер GPU %@"
+          }
+        }
+      }
+    },
+    "GPU Clusters Average": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Средняя по кластерам GPU"
+          }
+        }
+      }
+    },
+    "Games and full-screen apps": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Игры и полноэкранные приложения"
+          }
+        }
+      }
+    },
+    "Gaming": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Игры"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Основные"
+          }
+        }
+      }
+    },
+    "Gentle": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плавно"
+          }
+        }
+      }
+    },
+    "Hardware limits for this fan are unavailable.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер не сообщил допустимые обороты этого вентилятора."
+          }
+        }
+      }
+    },
+    "Heat sources": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Источники тепла"
+          }
+        }
+      }
+    },
+    "Helper": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помощник"
+          }
+        }
+      }
+    },
+    "Helper needed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужен помощник"
+          }
+        }
+      }
+    },
+    "Helper unavailable": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помощник недоступен"
+          }
+        }
+      }
+    },
+    "Hide MacFanOverride": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрыть MacFanOverride"
+          }
+        }
+      }
+    },
+    "High temperature": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Высокая температура"
+          }
+        }
+      }
+    },
+    "Hold temperature": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Держать температуру"
+          }
+        }
+      }
+    },
+    "Holding %lld°": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Держим %lld°"
+          }
+        }
+      }
+    },
+    "Holds": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Держит"
+          }
+        }
+      }
+    },
+    "Holds 56°, fans work harder": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Держит 56°, вентиляторы работают больше"
+          }
+        }
+      }
+    },
+    "Holds 65°, pre-cools before spikes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Держит 65°, охлаждает до пиков"
+          }
+        }
+      }
+    },
+    "Hysteresis": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гистерезис"
+          }
+        }
+      }
+    },
+    "IN USE": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "АКТИВЕН"
+          }
+        }
+      }
+    },
+    "Icon": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Значок"
+          }
+        }
+      }
+    },
+    "Icon style": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стиль значка"
+          }
+        }
+      }
+    },
+    "Idle": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стоит"
+          }
+        }
+      }
+    },
+    "If a fan stops responding": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если вентилятор не отвечает"
+          }
+        }
+      }
+    },
+    "In use": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Используется"
+          }
+        }
+      }
+    },
+    "Installed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Установлен"
+          }
+        }
+      }
+    },
+    "Invalid request.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Некорректный запрос."
+          }
+        }
+      }
+    },
+    "Keep": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Оставить"
+          }
+        }
+      }
+    },
+    "Keeps frame rates steady: cools hard and early": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ровная частота кадров: охлаждает сильно и заранее"
+          }
+        }
+      }
+    },
+    "Launch at login": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывать при входе"
+          }
+        }
+      }
+    },
+    "Leaning cool": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ближе к холоду"
+          }
+        }
+      }
+    },
+    "Leaning quiet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ближе к тишине"
+          }
+        }
+      }
+    },
+    "Learn from my overrides": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Учиться на моих переключениях"
+          }
+        }
+      }
+    },
+    "Left": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Левый"
+          }
+        }
+      }
+    },
+    "Left fan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Левый вентилятор"
+          }
+        }
+      }
+    },
+    "Less hysteresis": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Меньше гистерезис"
+          }
+        }
+      }
+    },
+    "Let Auto decide": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Решает Auto"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Светлая"
+          }
+        }
+      }
+    },
+    "Link both fans to one curve": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одна кривая для обоих вентиляторов"
+          }
+        }
+      }
+    },
+    "Look-ahead": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогноз вперёд"
+          }
+        }
+      }
+    },
+    "MacFanOverride": {
+      "shouldTranslate": false
+    },
+    "Make %@ narrow": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сузить «%@»"
+          }
+        }
+      }
+    },
+    "Make %@ wide": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расширить «%@»"
+          }
+        }
+      }
+    },
+    "Manual control belongs to another session.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ручной режим принадлежит другому сеансу."
+          }
+        }
+      }
+    },
+    "Manual control is unavailable for the current controller state.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ручное управление недоступно для текущего состояния контроллера."
+          }
+        }
+      }
+    },
+    "Manual control unavailable": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ручной режим недоступен"
+          }
+        }
+      }
+    },
+    "Manual mode on one fan alongside system mode on the other is not verified.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Совместимость ручного режима одного вентилятора с системным режимом второго не подтверждена."
+          }
+        }
+      }
+    },
+    "Max": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Максимум"
+          }
+        }
+      }
+    },
+    "Maximum": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Максимум"
+          }
+        }
+      }
+    },
+    "Measuring the idle baseline…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Меряем базовую температуру…"
+          }
+        }
+      }
+    },
+    "Medium": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Средне"
+          }
+        }
+      }
+    },
+    "Memory": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Память"
+          }
+        }
+      }
+    },
+    "Menu bar": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Строка меню"
+          }
+        }
+      }
+    },
+    "Menu bar preview": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предпросмотр строки меню"
+          }
+        }
+      }
+    },
+    "Microphone in use": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включён микрофон"
+          }
+        }
+      }
+    },
+    "Microphone is on": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включён микрофон"
+          }
+        }
+      }
+    },
+    "Mine": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мои"
+          }
+        }
+      }
+    },
+    "Minimum": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Минимум"
+          }
+        }
+      }
+    },
+    "Mixed mode unavailable": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Смешанный режим недоступен"
+          }
+        }
+      }
+    },
+    "Mode": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим"
+          }
+        }
+      }
+    },
+    "Model": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Модель"
+          }
+        }
+      }
+    },
+    "Mono": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Моно"
+          }
+        }
+      }
+    },
+    "More hysteresis": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Больше гистерезис"
+          }
+        }
+      }
+    },
+    "Move %@ earlier": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сдвинуть «%@» раньше"
+          }
+        }
+      }
+    },
+    "Move %@ later": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сдвинуть «%@» дальше"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Название"
+          }
+        }
+      }
+    },
+    "Name your preset": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Название пресета"
+          }
+        }
+      }
+    },
+    "Needs the helper": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужен помощник"
+          }
+        }
+      }
+    },
+    "New preset": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новый пресет"
+          }
+        }
+      }
+    },
+    "New scenario": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Новый сценарий"
+          }
+        }
+      }
+    },
+    "No fan readings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет данных о вентиляторах"
+          }
+        }
+      }
+    },
+    "No fans detected": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентиляторы не обнаружены"
+          }
+        }
+      }
+    },
+    "No heavy app": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет тяжёлых приложений"
+          }
+        }
+      }
+    },
+    "No ownership record for the channel.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет записи о владении каналом."
+          }
+        }
+      }
+    },
+    "No pattern yet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока без закономерности"
+          }
+        }
+      }
+    },
+    "No verified sensors for this model": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для этой модели пока нет проверенных датчиков"
+          }
+        }
+      }
+    },
+    "Noise": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шум"
+          }
+        }
+      }
+    },
+    "Noise ceiling": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предел шума"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обычно"
+          }
+        }
+      }
+    },
+    "Not installed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не установлен"
+          }
+        }
+      }
+    },
+    "Nothing learned yet. Peaks are recorded while an app is in front.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет данных. Пики запоминаются, пока приложение активно."
+          }
+        }
+      }
+    },
+    "Nothing leaves this Mac": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ничего не покидает этот Mac"
+          }
+        }
+      }
+    },
+    "Notifications are off for MacFanOverride in System Settings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомления MacFanOverride выключены в Системных настройках"
+          }
+        }
+      }
+    },
+    "Now ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас "
+          }
+        }
+      }
+    },
+    "Now: ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас: "
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выкл"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вкл"
+          }
+        }
+      }
+    },
+    "On battery": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "От батареи"
+          }
+        }
+      }
+    },
+    "On power adapter": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "От адаптера"
+          }
+        }
+      }
+    },
+    "On this version, apply a profile to both fans.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для этой версии примените профиль обоих вентиляторов."
+          }
+        }
+      }
+    },
+    "Open MacFanOverride": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть MacFanOverride"
+          }
+        }
+      }
+    },
+    "Open MacFanOverride. You can hand control back to macOS.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте MacFanOverride. Управление можно вернуть macOS."
+          }
+        }
+      }
+    },
+    "Other sensors": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Другие датчики"
+          }
+        }
+      }
+    },
+    "Ownership changed while handing control back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Владение изменилось при возврате управления."
+          }
+        }
+      }
+    },
+    "PROFILES": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПРОФИЛИ"
+          }
+        }
+      }
+    },
+    "Paste": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставить"
+          }
+        }
+      }
+    },
+    "Peaks around %lld° · %lld min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пик около %lld° · %lld мин"
+          }
+        }
+      }
+    },
+    "Picks a scenario from what you are doing": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбирает сценарий по тому, чем вы заняты"
+          }
+        }
+      }
+    },
+    "Point ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Точка "
+          }
+        }
+      }
+    },
+    "Power": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Питание"
+          }
+        }
+      }
+    },
+    "Power Manager Die Average": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Средняя по кристаллам питания"
+          }
+        }
+      }
+    },
+    "Power Supply Proximity": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зона питания"
+          }
+        }
+      }
+    },
+    "Pre-cool before spikes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охлаждать перед пиками"
+          }
+        }
+      }
+    },
+    "Predicted %lld° in ~%lld min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогноз %lld° через ~%lld мин"
+          }
+        }
+      }
+    },
+    "Predicted %lld° in ~%lld min. Install the helper to let it act.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогноз %lld° через ~%lld мин. Установите помощника, чтобы он действовал."
+          }
+        }
+      }
+    },
+    "Preset deleted": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пресет удалён"
+          }
+        }
+      }
+    },
+    "Preset name": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Название пресета"
+          }
+        }
+      }
+    },
+    "Preset switched on": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пресет включён автоматически"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Превью"
+          }
+        }
+      }
+    },
+    "Profile": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль"
+          }
+        }
+      }
+    },
+    "Profiles": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профили"
+          }
+        }
+      }
+    },
+    "Quick": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Быстро"
+          }
+        }
+      }
+    },
+    "Quick actions": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Быстрые действия"
+          }
+        }
+      }
+    },
+    "Quiet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тихо"
+          }
+        }
+      }
+    },
+    "Quiet first: lets the Mac run warmer": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала тишина: Mac может быть теплее"
+          }
+        }
+      }
+    },
+    "Quiet hours": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тихие часы"
+          }
+        }
+      }
+    },
+    "Quiet hours or microphone on": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тихие часы или микрофон"
+          }
+        }
+      }
+    },
+    "Quit": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выход"
+          }
+        }
+      }
+    },
+    "Quit MacFanOverride": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Завершить MacFanOverride"
+          }
+        }
+      }
+    },
+    "RPM, both fans": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RPM, оба вентилятора"
+          }
+        }
+      }
+    },
+    "Ramp up": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разгон"
+          }
+        }
+      }
+    },
+    "Ramping to %@ rpm early.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заранее поднимаем до %@ rpm."
+          }
+        }
+      }
+    },
+    "Ramps a little early when it predicts heat": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разгоняет чуть раньше, когда предсказывает нагрев"
+          }
+        }
+      }
+    },
+    "Reading fan speeds…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтение оборотов…"
+          }
+        }
+      }
+    },
+    "Reading sensors…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтение датчиков…"
+          }
+        }
+      }
+    },
+    "Readings are stale. Handoff to macOS was requested.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показания устарели. Запрошен возврат управления macOS."
+          }
+        }
+      }
+    },
+    "Recording how temperature responds…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Записываем, как отвечает температура…"
+          }
+        }
+      }
+    },
+    "Redo": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повторить"
+          }
+        }
+      }
+    },
+    "Remove ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать "
+          }
+        }
+      }
+    },
+    "Remove %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Убрать «%@»"
+          }
+        }
+      }
+    },
+    "Reset": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить"
+          }
+        }
+      }
+    },
+    "Reset learning…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сбросить обучение…"
+          }
+        }
+      }
+    },
+    "Reset to the slider": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вернуть к слайдеру"
+          }
+        }
+      }
+    },
+    "Reset — patterns rebuild as you work": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сброшено — шаблоны соберутся заново"
+          }
+        }
+      }
+    },
+    "Response": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Реакция"
+          }
+        }
+      }
+    },
+    "Rest": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прочее"
+          }
+        }
+      }
+    },
+    "Returning control to macOS…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возвращаем управление macOS…"
+          }
+        }
+      }
+    },
+    "Right": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правый"
+          }
+        }
+      }
+    },
+    "Right fan": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правый вентилятор"
+          }
+        }
+      }
+    },
+    "Right now: ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас: "
+          }
+        }
+      }
+    },
+    "Rising": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Растёт"
+          }
+        }
+      }
+    },
+    "Run again": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запустить снова"
+          }
+        }
+      }
+    },
+    "Run tune": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запустить"
+          }
+        }
+      }
+    },
+    "Running cool": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прохладно"
+          }
+        }
+      }
+    },
+    "Runs warmer, holds 72°": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Теплее, держит 72°"
+          }
+        }
+      }
+    },
+    "SCENARIO": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "СЦЕНАРИЙ"
+          }
+        }
+      }
+    },
+    "Sampling process load…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Собираем загрузку процессов…"
+          }
+        }
+      }
+    },
+    "Save & activate": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить и включить"
+          }
+        }
+      }
+    },
+    "Save changes": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранить"
+          }
+        }
+      }
+    },
+    "Scenario for %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сценарий для %@"
+          }
+        }
+      }
+    },
+    "Scenario: ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сценарий: "
+          }
+        }
+      }
+    },
+    "Scenarios": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сценарии"
+          }
+        }
+      }
+    },
+    "Select All": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбрать всё"
+          }
+        }
+      }
+    },
+    "Sensor": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Датчик"
+          }
+        }
+      }
+    },
+    "Sensors": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Датчики"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки"
+          }
+        }
+      }
+    },
+    "Settings save instantly": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки сохраняются сразу"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настройки…"
+          }
+        }
+      }
+    },
+    "Show": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать"
+          }
+        }
+      }
+    },
+    "Show MacFanOverride": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать MacFanOverride"
+          }
+        }
+      }
+    },
+    "Show app in Dock": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показывать в Dock"
+          }
+        }
+      }
+    },
+    "Show tenths in the sensor table": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Десятые в таблице датчиков"
+          }
+        }
+      }
+    },
+    "Show tenths of a degree": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Десятые доли градуса"
+          }
+        }
+      }
+    },
+    "Silence": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тишина"
+          }
+        }
+      }
+    },
+    "Silence first": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала тишина"
+          }
+        }
+      }
+    },
+    "Silence or cooling": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тишина или охлаждение"
+          }
+        }
+      }
+    },
+    "Silent": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тихий"
+          }
+        }
+      }
+    },
+    "Slow spin-down": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Плавный спад"
+          }
+        }
+      }
+    },
+    "Spinning": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вращается"
+          }
+        }
+      }
+    },
+    "Spinning up · ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разгон · "
+          }
+        }
+      }
+    },
+    "Spinning up · waiting for RPM readings.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разгон · ожидаем показания RPM."
+          }
+        }
+      }
+    },
+    "Spinning up…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разгон…"
+          }
+        }
+      }
+    },
+    "Start from": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начать с"
+          }
+        }
+      }
+    },
+    "Starting…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запуск…"
+          }
+        }
+      }
+    },
+    "Steady": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стабильно"
+          }
+        }
+      }
+    },
+    "Steady at %@ rpm.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ровно на %@ rpm."
+          }
+        }
+      }
+    },
+    "Steam, Apple Arcade, any full-screen game": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steam, Apple Arcade, игры на весь экран"
+          }
+        }
+      }
+    },
+    "Stepping the fans up…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поднимаем обороты ступенями…"
+          }
+        }
+      }
+    },
+    "Steps the fans from low to high while it measures temperature, then picks the quietest speed that still cools well for %@. Takes about 2 minutes; best run under your usual load.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поднимает обороты от минимума до максимума, меряя температуру, и выбирает самую тихую скорость, которая ещё хорошо охлаждает для «%@». Около 2 минут; лучше запускать под обычной нагрузкой."
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стоп"
+          }
+        }
+      }
+    },
+    "Stop boost": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Остановить буст"
+          }
+        }
+      }
+    },
+    "Sweet spot %@ rpm holds about %lld°. Full speed would be only %lld° cooler and much louder.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Золотая середина %@ rpm держит около %lld°. Полная скорость дала бы всего на %lld° меньше и гораздо громче."
+          }
+        }
+      }
+    },
+    "Switch to System Auto before checking a fan.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед проверкой вентилятора включите системный авто."
+          }
+        }
+      }
+    },
+    "Switches scenario by app, time and power source": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выбирает сценарий по приложению, времени и питанию"
+          }
+        }
+      }
+    },
+    "System": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как в системе"
+          }
+        }
+      }
+    },
+    "System Auto": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Системный авто"
+          }
+        }
+      }
+    },
+    "TUNED": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ПОДОБРАН"
+          }
+        }
+      }
+    },
+    "Target ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цель "
+          }
+        }
+      }
+    },
+    "Temp": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Темп."
+          }
+        }
+      }
+    },
+    "Temperature curve": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кривая по температуре"
+          }
+        }
+      }
+    },
+    "Temperature now ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сейчас "
+          }
+        }
+      }
+    },
+    "Temperature readings are stale · waiting for sensors": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Температуры устарели · ожидание датчиков"
+          }
+        }
+      }
+    },
+    "Temperature readings were unavailable": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать температуру"
+          }
+        }
+      }
+    },
+    "Temperature sensor": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Датчик температуры"
+          }
+        }
+      }
+    },
+    "Temperature trend arrow": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Стрелка тренда температуры"
+          }
+        }
+      }
+    },
+    "Temperature units": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Единицы температуры"
+          }
+        }
+      }
+    },
+    "Temperatures · ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Температуры · "
+          }
+        }
+      }
+    },
+    "Test at": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить при"
+          }
+        }
+      }
+    },
+    "Test temperature": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить при температуре"
+          }
+        }
+      }
+    },
+    "The CPU is above 85 °C: manual control may only speed the fans up, and above 100 °C only to maximum. macOS is back in control.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Процессор горячее 85 °C: вручную можно только ускорять вентиляторы, выше 100 °C — только максимум. Управление вернулось macOS."
+          }
+        }
+      }
+    },
+    "The Mac is going to sleep.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac засыпает."
+          }
+        }
+      }
+    },
+    "The active session user changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Изменился пользователь активного сеанса."
+          }
+        }
+      }
+    },
+    "The control session expired.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сеанс управления истёк."
+          }
+        }
+      }
+    },
+    "The controller did not confirm application of the profile.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер не подтвердил применение профиля."
+          }
+        }
+      }
+    },
+    "The controller did not confirm handoff to macOS.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер не подтвердил возврат управления macOS."
+          }
+        }
+      }
+    },
+    "The controller did not confirm the current cooling mode.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер не подтвердил текущий режим охлаждения."
+          }
+        }
+      }
+    },
+    "The controller did not confirm the fan mode.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер не подтвердил режим вентиляторов."
+          }
+        }
+      }
+    },
+    "The controller did not confirm the requested speeds. The session was closed.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер не подтвердил ожидаемые обороты. Сеанс завершён."
+          }
+        }
+      }
+    },
+    "The controller did not confirm the shared mode change.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер не подтвердил переключение общего режима."
+          }
+        }
+      }
+    },
+    "The controller is already busy.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер уже занят."
+          }
+        }
+      }
+    },
+    "The controller rejected the command. The profile was not applied.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер отклонил команду. Профиль не применён."
+          }
+        }
+      }
+    },
+    "The controller rejected the request for shared manual mode.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер отклонил включение общего ручного режима."
+          }
+        }
+      }
+    },
+    "The controller rejected the requested fan speed.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер отклонил заданные обороты."
+          }
+        }
+      }
+    },
+    "The controller reports an unknown fan state.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Контроллер сообщает неизвестное состояние вентиляторов."
+          }
+        }
+      }
+    },
+    "The fan check did not finish. Check the helper status.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка вентилятора не завершилась. Уточните состояние помощника."
+          }
+        }
+      }
+    },
+    "The handoff is waiting for the controller to be released.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возврат ожидает освобождения контроллера."
+          }
+        }
+      }
+    },
+    "The helper can update once macOS control of both fans is confirmed.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помощник обновится после подтверждения системного управления обоими вентиляторами."
+          }
+        }
+      }
+    },
+    "The helper did not confirm the controller state.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помощник не подтвердил состояние контроллера."
+          }
+        }
+      }
+    },
+    "The helper did not confirm the request. Check macOS approval and try again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помощник не подтвердил команду. Проверьте разрешение macOS и повторите запрос."
+          }
+        }
+      }
+    },
+    "The helper did not respond in time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хелпер не ответил вовремя."
+          }
+        }
+      }
+    },
+    "The helper is verifying handoff to macOS.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помощник проверяет возврат управления macOS."
+          }
+        }
+      }
+    },
+    "The helper lost contact with the app.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хелпер потерял связь с приложением."
+          }
+        }
+      }
+    },
+    "The helper version is incompatible. Open the latest MacFanOverride.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Версия помощника несовместима. Откройте последнюю версию MacFanOverride."
+          }
+        }
+      }
+    },
+    "The helper will briefly request a speed on one fan and verify return to its original mode. Each fan is checked separately.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помощник кратко запросит обороты одного вентилятора и проверит возврат в исходный режим. Проверка второго вентилятора выполняется отдельно."
+          }
+        }
+      }
+    },
+    "The manual control session ended.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сеанс ручного управления завершён."
+          }
+        }
+      }
+    },
+    "The manual target was changed externally.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ручная цель изменилась извне."
+          }
+        }
+      }
+    },
+    "The owner of an earlier transition is not confirmed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не подтверждён владелец ранее начатого перехода."
+          }
+        }
+      }
+    },
+    "The owner of the shared mode is not confirmed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не подтверждён владелец общего режима."
+          }
+        }
+      }
+    },
+    "The preset library has an unreadable format. Existing data was preserved.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сохранённые профили имеют неизвестный формат. Данные сохранены."
+          }
+        }
+      }
+    },
+    "The profile is not in effect yet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль пока не действует"
+          }
+        }
+      }
+    },
+    "The recovery journal is damaged.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Повреждён журнал восстановления."
+          }
+        }
+      }
+    },
+    "The service is unavailable.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Служба недоступна."
+          }
+        }
+      }
+    },
+    "The session expired.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сеанс истёк."
+          }
+        }
+      }
+    },
+    "The session expired. Select the profile again to apply it.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сеанс истёк. Чтобы применить профиль, выберите его снова."
+          }
+        }
+      }
+    },
+    "The target is outside the hardware limits.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цель выходит за аппаратные пределы."
+          }
+        }
+      }
+    },
+    "Theme": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тема"
+          }
+        }
+      }
+    },
+    "Then back to %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Затем вернётся «%@»"
+          }
+        }
+      }
+    },
+    "This Mac": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот Mac"
+          }
+        }
+      }
+    },
+    "This Mac does not report power": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот Mac не сообщает мощность"
+          }
+        }
+      }
+    },
+    "This Mac model is not verified.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта модель Mac не проверена."
+          }
+        }
+      }
+    },
+    "This control session belongs to someone else.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чужой сеанс управления."
+          }
+        }
+      }
+    },
+    "This macOS version is not verified.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Эта версия системы не проверена."
+          }
+        }
+      }
+    },
+    "This preset has already been deleted.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот профиль уже удалён."
+          }
+        }
+      }
+    },
+    "Trackpad": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Трекпад"
+          }
+        }
+      }
+    },
+    "Trackpad Actuator": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Привод трекпада"
+          }
+        }
+      }
+    },
+    "Tune scenarios…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Настроить сценарии…"
+          }
+        }
+      }
+    },
+    "Tune stopped: CPU at %lld°": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подбор остановлен: CPU %lld°"
+          }
+        }
+      }
+    },
+    "Tuning": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подбор"
+          }
+        }
+      }
+    },
+    "Turbo": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Турбо"
+          }
+        }
+      }
+    },
+    "Turn On": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить"
+          }
+        }
+      }
+    },
+    "Turns on when": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включается, когда"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отменить"
+          }
+        }
+      }
+    },
+    "Until it is installed, macOS drives the fans and Adaptive AI only advises.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока он не установлен, вентиляторами управляет macOS, а Adaptive AI только советует."
+          }
+        }
+      }
+    },
+    "Up to": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "До"
+          }
+        }
+      }
+    },
+    "Update helper": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновить помощника"
+          }
+        }
+      }
+    },
+    "Update the helper from the installed app.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновите помощник из установленного приложения."
+          }
+        }
+      }
+    },
+    "Updating helper…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обновляем помощника…"
+          }
+        }
+      }
+    },
+    "Uptime": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Аптайм"
+          }
+        }
+      }
+    },
+    "Use System Auto": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить авто"
+          }
+        }
+      }
+    },
+    "Use now": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Включить"
+          }
+        }
+      }
+    },
+    "VIA AUTO": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ЧЕРЕЗ AUTO"
+          }
+        }
+      }
+    },
+    "Waiting for Auto…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидаем авто…"
+          }
+        }
+      }
+    },
+    "Waiting for a stable confirmation that macOS has control.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидается устойчивое подтверждение возврата macOS."
+          }
+        }
+      }
+    },
+    "Waiting for confirmation of Auto.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидаем подтверждения авто."
+          }
+        }
+      }
+    },
+    "Waiting for confirmation of macOS control.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидается подтверждение режима macOS."
+          }
+        }
+      }
+    },
+    "Waiting for confirmation that macOS has control.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидается подтверждение возврата управления macOS."
+          }
+        }
+      }
+    },
+    "Waiting for fresh RPM readings.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидаем свежие RPM от контроллера."
+          }
+        }
+      }
+    },
+    "Waiting for fresh fan speeds.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидаем свежие обороты."
+          }
+        }
+      }
+    },
+    "Waiting for helper…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидаем ответа службы…"
+          }
+        }
+      }
+    },
+    "Waiting for spin-up": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидание запуска"
+          }
+        }
+      }
+    },
+    "Waiting for system control to be confirmed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидается подтверждение системного управления."
+          }
+        }
+      }
+    },
+    "Waiting for the helper…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидаем ответ помощника…"
+          }
+        }
+      }
+    },
+    "Waiting for the original controller mode.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ожидается исходный режим контроллера."
+          }
+        }
+      }
+    },
+    "Warn above": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Предупреждать выше"
+          }
+        }
+      }
+    },
+    "What matters more?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что важнее?"
+          }
+        }
+      }
+    },
+    "When Xcode is open": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда открыт Xcode"
+          }
+        }
+      }
+    },
+    "When a preset switches on automatically": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда пресет включился сам"
+          }
+        }
+      }
+    },
+    "When you switch scenario by hand, Auto remembers it for that app": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Если вы сменили сценарий вручную, Auto запомнит его для этого приложения"
+          }
+        }
+      }
+    },
+    "Whisper": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шёпот"
+          }
+        }
+      }
+    },
+    "Window": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Окно"
+          }
+        }
+      }
+    },
+    "Would ramp to %@ RPM now": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поднял бы до %@ RPM сейчас"
+          }
+        }
+      }
+    },
+    "Your own scenario": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваш сценарий"
+          }
+        }
+      }
+    },
+    "advice only": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "только совет"
+          }
+        }
+      }
+    },
+    "custom values": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "свои значения"
+          }
+        }
+      }
+    },
+    "done": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "готово"
+          }
+        }
+      }
+    },
+    "follows the slider": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "следует за слайдером"
+          }
+        }
+      }
+    },
+    "holds %lld° · ≤ %@ rpm": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "держит %lld° · ≤ %@ rpm"
+          }
+        }
+      }
+    },
+    "in Auto": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "в режиме Auto"
+          }
+        }
+      }
+    },
+    "loud": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "громко"
+          }
+        }
+      }
+    },
+    "macOS control is confirmed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управление macOS подтверждено."
+          }
+        }
+      }
+    },
+    "macOS controls cooling.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Охлаждением управляет macOS."
+          }
+        }
+      }
+    },
+    "macOS has stopped %@. Try again after the fans spin up.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS остановила %@. Попробуйте снова после запуска вентиляторов."
+          }
+        }
+      }
+    },
+    "macOS in control": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управляет macOS"
+          }
+        }
+      }
+    },
+    "macOS is in control.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управление у macOS."
+          }
+        }
+      }
+    },
+    "macOS is updating the MacFanOverride background service.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS обновляет фоновую службу MacFanOverride."
+          }
+        }
+      }
+    },
+    "min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "мин"
+          }
+        }
+      }
+    },
+    "noticeable": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "заметно"
+          }
+        }
+      }
+    },
+    "on-device": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "на устройстве"
+          }
+        }
+      }
+    },
+    "quiet": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "тихо"
+          }
+        }
+      }
+    },
+    "rpm": {
+      "shouldTranslate": false
+    },
+    "rpm, both fans": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "rpm, оба вентилятора"
+          }
+        }
+      }
+    },
+    "sweet spot": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "середина"
+          }
+        }
+      }
+    },
+    "system": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "система"
+          }
+        }
+      }
+    },
+    "whisper": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "шёпот"
+          }
+        }
+      }
+    },
+    "~2 min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~2 мин"
+          }
+        }
+      }
+    },
+    "°, forecast peak ": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "°, прогноз пика "
+          }
+        }
+      }
+    },
+    "±%lld°": {
+      "shouldTranslate": false
+    },
+    "Русский": {
+      "shouldTranslate": false
+    },
+    "“%@” is unavailable. The controller rejected manual control (%@).": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль «%@» недоступен. Контроллер отклонил ручной режим (%@)."
+          }
+        }
+      }
+    },
+    "“%@” saved and active": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» сохранён и включён"
+          }
+        }
+      }
+    },
+    "“%@” was not applied. Allow MacFanOverride.app in Background App Activity in System Settings.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Профиль «%@» не применён. Разрешите MacFanOverride.app в фоновой активности macOS."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

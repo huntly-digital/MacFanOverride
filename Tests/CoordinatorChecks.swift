@@ -383,7 +383,7 @@ private actor FakeChannel: CoolingChannel {
         try await wait { failures == 1 && coordinator.action(for: fixed) == .unavailable }
         precondition(coordinator.activeProfileID == nil)
         let reason = CoolingIssue.globalModeReadback.explanation
-        precondition(coordinator.statusText.contains(L(reason.ru, reason.en)))
+        precondition(coordinator.statusText.contains(L(reason)))
         time += 2
         coordinator.tick(presetTargets: { _ in goals }, visible: false)
         rejected.systemControlConfirmed = true
@@ -524,7 +524,7 @@ private actor FakeChannel: CoolingChannel {
     }
 
     @Test static func helperMessagesInEnglish() {
-        #expect(coolingText("Сеанс истёк.") == ("Сеанс истёк.", "The session expired."))
-        #expect(coolingText("Новое сообщение") == ("Новое сообщение", "Новое сообщение"))
+        #expect(coolingText("The session expired.").key == "The session expired.")
+        #expect(String(localized: coolingText("A message from an older helper")) == "A message from an older helper")
     }
 }

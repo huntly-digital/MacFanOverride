@@ -13,6 +13,7 @@
 		B10000000000000000000005 /* ReadFans.c in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* ReadFans.c */; };
 		B10000000000000000000006 /* RotorTemplate.png in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* RotorTemplate.png */; };
 		B10000000000000000000007 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000008 /* AppIcon.icns */; };
+		B100000000000000000000A1 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000A1 /* Localizable.xcstrings */; };
 		B10000000000000000000008 /* AppKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F10000000000000000000009 /* AppKit.framework */; };
 		B10000000000000000000009 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000A /* IOKit.framework */; };
 		B10000000000000000000010 /* HardwarePoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* HardwarePoller.swift */; };
@@ -77,6 +78,7 @@
 		F10000000000000000000005 /* ReadFans.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = ReadFans.c; sourceTree = "<group>"; };
 		F10000000000000000000006 /* ReadFans.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ReadFans.h; sourceTree = "<group>"; };
 		F10000000000000000000007 /* RotorTemplate.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = RotorTemplate.png; sourceTree = "<group>"; };
+		F100000000000000000000A1 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		F10000000000000000000008 /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		F10000000000000000000009 /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = System/Library/Frameworks/AppKit.framework; sourceTree = SDKROOT; };
 		F1000000000000000000000A /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
@@ -271,6 +273,7 @@
 			children = (
 				F10000000000000000000008 /* AppIcon.icns */,
 				F10000000000000000000007 /* RotorTemplate.png */,
+				F100000000000000000000A1 /* Localizable.xcstrings */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -333,7 +336,7 @@
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
-			knownRegions = ( en, Base, );
+			knownRegions = ( en, ru, Base, );
 			mainGroup = A10000000000000000000001;
 			productRefGroup = A10000000000000000000005 /* Products */;
 			projectDirPath = "";
@@ -349,6 +352,7 @@
 			files = (
 				B10000000000000000000006 /* RotorTemplate.png in Resources */,
 				B10000000000000000000007 /* AppIcon.icns in Resources */,
+				B100000000000000000000A1 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -455,7 +459,8 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -474,7 +479,8 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -491,7 +497,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources/SMCKit", );
@@ -506,7 +512,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources/SMCKit", );

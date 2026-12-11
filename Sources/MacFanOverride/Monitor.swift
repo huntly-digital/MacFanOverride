@@ -20,7 +20,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private let heatSampler = HeatSampler()
     private lazy var heatPoller = HardwarePoller("heat", interval: 4, maxAge: 10, stale: [HeatSource](),
                                                  read: { [heatSampler] in heatSampler.read() }) { [weak self] in self?.model.heat = $0 }
-    private var rpmHistory: [Double] = []
     /// The last app the user worked in other than this one, for Auto and learning.
     private var lastApp: NSRunningApplication?
     private var autoScenario = (id: "efficient", reason: "")
@@ -46,6 +45,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private var cpuSamples: [(time: Double, value: Double)] = []
     private var trendPerMinute = 0.0
     private var hotWarned = false
+    /// The threshold `hotWarned` refers to: a new one re-arms the alert.
+    private lazy var armedWarnAbove = prefs.warnAbove
     private var fanWatchdog = FanWatchdog()
 
     /// Built-ins first, matching the sidebar; adaptive and silent follow the detected fans.
@@ -61,6 +62,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private var timer: Timer?
     private var asleep = false
     private var wakeTask: Task<Void, Never>?
+    private var detailsRefreshQueued = false
     private var fanReading: FanReadings?
     private var fanSamples: [FanSample] = []
     private var boardSensors: [SensorReading] = []
@@ -87,6 +89,9 @@ final class Monitor: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Ask at launch, not at the first alert: that alert would only show the permission prompt.
+        UNUserNotificationCenter.current().delegate = self
+        refreshNotificationPermission(ask: true)
         status.install()
         status.makePopoverContent = { [unowned self] in
             let host = NSHostingController(rootView: StatusPopover().environment(self.model))
@@ -142,26 +147,26 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let main = NSMenu()
         let appMenu = NSMenu(title: "MacFanOverride")
         main.addItem(withTitle: appMenu.title, action: nil, keyEquivalent: "").submenu = appMenu
-        appMenu.addItem(withTitle: L("О приложении MacFanOverride", "About MacFanOverride"), action: #selector(showAbout), keyEquivalent: "").target = self
+        appMenu.addItem(withTitle: L("About MacFanOverride"), action: #selector(showAbout), keyEquivalent: "").target = self
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: L("Настройки…", "Settings…"), action: #selector(openSettings), keyEquivalent: ",").target = self
+        appMenu.addItem(withTitle: L("Settings…"), action: #selector(openSettings), keyEquivalent: ",").target = self
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: L("Скрыть MacFanOverride", "Hide MacFanOverride"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h").target = NSApp
-        appMenu.addItem(withTitle: L("Завершить MacFanOverride", "Quit MacFanOverride"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+        appMenu.addItem(withTitle: L("Hide MacFanOverride"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h").target = NSApp
+        appMenu.addItem(withTitle: L("Quit MacFanOverride"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
 
-        let edit = NSMenu(title: L("Правка", "Edit"))
+        let edit = NSMenu(title: L("Edit"))
         main.addItem(withTitle: edit.title, action: nil, keyEquivalent: "").submenu = edit
-        edit.addItem(withTitle: L("Отменить", "Undo"), action: Selector(("undo:")), keyEquivalent: "z")
-        edit.addItem(withTitle: L("Повторить", "Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(withTitle: L("Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: L("Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
         edit.addItem(.separator())
-        edit.addItem(withTitle: L("Вырезать", "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: L("Скопировать", "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: L("Вставить", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: L("Выбрать всё", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
-        let windows = NSMenu(title: L("Окно", "Window"))
+        edit.addItem(withTitle: L("Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: L("Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: L("Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: L("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let windows = NSMenu(title: L("Window"))
         main.addItem(withTitle: windows.title, action: nil, keyEquivalent: "").submenu = windows
-        windows.addItem(withTitle: L("Показать MacFanOverride", "Show MacFanOverride"), action: #selector(showDetails), keyEquivalent: "").target = self
-        windows.addItem(withTitle: L("Закрыть окно", "Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windows.addItem(withTitle: L("Show MacFanOverride"), action: #selector(showDetails), keyEquivalent: "").target = self
+        windows.addItem(withTitle: L("Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         NSApp.mainMenu = main
         NSApp.windowsMenu = windows
     }
@@ -256,6 +261,17 @@ final class Monitor: NSObject, NSApplicationDelegate {
         prefs.menuBarReading(fans: fanSamples, sensors: sensors, trend: trend, profile: selected.displayName)
     }
 
+    /// One poll delivers fans, sensors and triggers separately; render the window once for all of them.
+    private func refreshDetailsSoon() {
+        guard !detailsRefreshQueued, details != nil || status.isPopoverShown else { return }
+        detailsRefreshQueued = true
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            self?.detailsRefreshQueued = false
+            self?.refreshDetails()
+        }
+    }
+
     private func refreshDetails(force: Bool = false) {
         guard force || details != nil || status.isPopoverShown else { return }
         let presets = allPresets
@@ -278,7 +294,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         assign(\.boostReturnName, boostReturnID.flatMap { id in presets.first { $0.id == id }?.displayName })
         assign(\.menuPreview, menuBarReading.title)
         assign(\.needsHelper, cooling.needsSetup)
-        assign(\.rpmHistory, rpmHistory)
         assign(\.autoScenarioID, autoScenario.id)
         assign(\.autoReason, autoScenario.reason)
         // The design has no helper panel; surface the helper only while the chosen profile is not in effect.
@@ -300,6 +315,11 @@ final class Monitor: NSObject, NSApplicationDelegate {
             renderedLanguage = prefs.language
             configureStatusMenu()
             configureApplicationMenu()
+        }
+        if armedWarnAbove != prefs.warnAbove {
+            armedWarnAbove = prefs.warnAbove
+            hotWarned = false
+            refreshNotificationPermission(ask: true)
         }
         showThermals(lastThermalReading, isSample: false)
         details?.applyTheme()
@@ -425,7 +445,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             learned[app] = id
             prefs.appScenarios = learned
             if let name = lastApp?.localizedName {
-                model.showToast(L("Auto запомнит «\(model.scenarioName(id))» для \(name)", "Auto will use \(model.scenarioName(id)) for \(name)"))
+                model.showToast(L("Auto will use \(model.scenarioName(id)) for \(name)"))
             }
         }
         prefs.scenarioID = id
@@ -455,12 +475,12 @@ final class Monitor: NSObject, NSApplicationDelegate {
         case .activate(let id):
             chooseProfile(id, fromMenu: false, automatic: true)
             if prefs.alertAutoSwitch, let match {
-                notify(L("Пресет включён автоматически", "Preset switched on"), match.displayName)
+                notify(L("Preset switched on"), match.displayName)
             }
         case .restore(let id):
             chooseProfile(id, fromMenu: false, automatic: true)
         }
-        refreshDetails()
+        refreshDetailsSoon()
     }
 
     // MARK: Sweet spot
@@ -484,7 +504,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
                     guard !Task.isCancelled else { return }
                     let cpu = self.sensors.first { $0.id == "cpu.average" }?.celsius
                     if let cpu, cpu >= TuneRun.abortCelsius {
-                        self.model.showToast(L("Подбор остановлен: CPU \(Int(cpu))°", "Tune stopped: CPU at \(Int(cpu))°"))
+                        self.model.showToast(L("Tune stopped: CPU at \(Int(cpu))°"))
                         self.stopTune()
                         return
                     }
@@ -498,7 +518,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             }
             guard let self else { return }
             self.model.updateScenario(id) { $0.tune = points }
-            if points.count < 2 { self.model.showToast(L("Не удалось прочитать температуру", "Temperature readings were unavailable")) }
+            if points.count < 2 { self.model.showToast(L("Temperature readings were unavailable")) }
             self.stopTune()
         }
     }
@@ -509,6 +529,25 @@ final class Monitor: NSObject, NSApplicationDelegate {
         tuneRPM = nil
         shaped = nil
         model.tune = nil
+    }
+
+    /// Picks up a permission changed in System Settings when the user comes back.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        refreshNotificationPermission(ask: false)
+    }
+
+    /// Keeps `model.notificationsBlocked` current so Settings can say why no alert arrives.
+    private func refreshNotificationPermission(ask: Bool) {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            let status = settings.authorizationStatus
+            if ask, status == .notDetermined {
+                UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                    Task { @MainActor in self.model.notificationsBlocked = !granted }
+                }
+            } else {
+                Task { @MainActor in self.model.notificationsBlocked = status == .denied }
+            }
+        }
     }
 
     private func notify(_ title: String, _ body: String) {
@@ -540,8 +579,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         }
         if value >= Double(prefs.warnAbove), !hotWarned {
             hotWarned = true
-            notify(L("Высокая температура", "High temperature"),
-                   L("CPU ", "CPU at ") + prefs.temperature(value))
+            notify(L("High temperature"),
+                   L("CPU at \(prefs.temperature(value))"))
         } else if value < Double(prefs.warnAbove) - 5 {
             hotWarned = false
         }
@@ -555,8 +594,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
             (wanted.indices.contains(i) ? wanted[i] : nil) != nil && (fanSamples[i].actual ?? 0) == 0
         }
         if fanWatchdog.observe(silent: silent, watching: watching) {
-            notify(L("Вентилятор не отвечает", "A fan stopped responding"),
-                   L("Проверьте MacFanOverride. Управление можно вернуть macOS.", "Open MacFanOverride. You can hand control back to macOS."))
+            notify(L("A fan stopped responding"),
+                   L("Open MacFanOverride. You can hand control back to macOS."))
         }
     }
 
@@ -573,12 +612,10 @@ final class Monitor: NSObject, NSApplicationDelegate {
         guard cooling.needsQualification else { cooling.setup(); return }
         let requested = selected
         let prompt = NSAlert()
-        prompt.messageText = L("Проверить вентилятор?", "Check fan response?")
-        prompt.informativeText = L(
-            "Помощник кратко запросит обороты одного вентилятора и проверит возврат в исходный режим. Проверка второго вентилятора выполняется отдельно.",
-            "The helper will briefly request a speed on one fan and verify return to its original mode. Each fan is checked separately.")
-        prompt.addButton(withTitle: L("Проверить", "Check fan"))
-        prompt.addButton(withTitle: L("Отмена", "Cancel"))
+        prompt.messageText = L("Check fan response?")
+        prompt.informativeText = L("The helper will briefly request a speed on one fan and verify return to its original mode. Each fan is checked separately.")
+        prompt.addButton(withTitle: L("Check fan"))
+        prompt.addButton(withTitle: L("Cancel"))
         if let w = details?.window ?? NSApp.keyWindow {
             prompt.beginSheetModal(for: w) { [weak self] response in
                 if response == .alertFirstButtonReturn { self?.cooling.qualifyNext(for: requested) }
@@ -606,14 +643,10 @@ final class Monitor: NSObject, NSApplicationDelegate {
         guard fanReading != reading else { return }
         fanReading = reading
         fanSamples = reading.valuesForDisplay(previousCount: fanSamples.count)
-        if let rpm = fanSamples.first?.actual {
-            rpmHistory.append(Double(rpm))
-            if rpmHistory.count > 150 { rpmHistory.removeFirst(rpmHistory.count - 150) } // 5 minutes at 2 s
-        }
         checkFans()
         refreshFanMenu()
         updateIndicator()
-        refreshDetails()
+        refreshDetailsSoon()
     }
 
     private func showDrive(_ reading: InternalDriveReading) {
@@ -633,15 +666,15 @@ final class Monitor: NSObject, NSApplicationDelegate {
         case let .values(samples, time):
             boardSensors = samples
             if samples.contains(where: { $0.celsius != nil }) { sampledAt = clock.string(from: time) }
-            thermalNote = samples.contains(where: { $0.celsius == nil }) || (driveSensor != nil && driveSensor?.celsius == nil) ? L("Прочерк означает, что показание недоступно", "A dash means the reading is unavailable") : nil
+            thermalNote = samples.contains(where: { $0.celsius == nil }) || (driveSensor != nil && driveSensor?.celsius == nil) ? L("A dash means the reading is unavailable") : nil
         case .waiting:
-            thermalNote = L("Чтение датчиков…", "Reading sensors…")
+            thermalNote = L("Reading sensors…")
         case .unsupported:
             boardSensors = []
-            thermalNote = driveSensor == nil ? L("Для этой модели пока нет проверенных датчиков", "No verified sensors for this model") : nil
+            thermalNote = driveSensor == nil ? L("No verified sensors for this model") : nil
         case .stale:
             boardSensors = boardSensors.map(\.missing)
-            thermalNote = L("Температуры устарели · ожидание датчиков", "Temperature readings are stale · waiting for sensors")
+            thermalNote = L("Temperature readings are stale · waiting for sensors")
         }
         sensors = boardSensors
         if let driveSensor { sensors.append(driveSensor) }
@@ -650,7 +683,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             recordTemperature(boardSensors.first { $0.id == id }?.celsius, sensorID: id)
         }
         updateIndicator()
-        refreshDetails()
+        refreshDetailsSoon()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -706,6 +739,13 @@ final class Monitor: NSObject, NSApplicationDelegate {
         checkTriggers()
         cooling.tick(presetTargets: { [unowned self] in self.liveTargets(for: $0, commit: true) },
                      visible: details != nil || status.isPopoverShown)
+    }
+}
+
+extension Monitor: UNUserNotificationCenterDelegate {
+    /// Without this macOS drops alerts while one of our windows is in front, e.g. Settings right after moving the slider.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
     }
 }
 

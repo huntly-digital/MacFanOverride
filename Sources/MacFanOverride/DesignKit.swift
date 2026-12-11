@@ -224,7 +224,7 @@ struct SwitchToggle: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
-        .accessibilityValue(isOn ? L("Вкл", "On") : L("Выкл", "Off"))
+        .accessibilityValue(isOn ? L("On") : L("Off"))
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -358,7 +358,6 @@ final class AppModel {
     var autoReason = ""
     var tune: TuneRun?
     var needsHelper = false
-    var rpmHistory: [Double] = []
     var power = PowerReading.none
     var heat: [HeatSource] = []
     var fans: [FanSample] = []
@@ -382,6 +381,7 @@ final class AppModel {
     /// Bumped on every preference write; reading `prefs` subscribes a view to it.
     var revision = 0
     var launchAtLogin = false
+    var notificationsBlocked = false
 
     @ObservationIgnored private let store: AppPreferences
     var prefs: AppPreferences { _ = revision; return store }
@@ -431,9 +431,9 @@ final class AppModel {
 
     func addScenario() {
         var list = scenarios
-        let number = (1...).first { n in !list.contains { $0.name == L("Свой \(n)", "Custom \(n)") } } ?? 1
+        let number = (1...).first { n in !list.contains { $0.name == L("Custom \(n)") } } ?? 1
         let d = Scenario.fromPriority(50, limits: limits)
-        let new = Scenario(id: "c" + UUID().uuidString.prefix(8), name: L("Свой \(number)", "Custom \(number)"), priority: 50,
+        let new = Scenario(id: "c" + UUID().uuidString.prefix(8), name: L("Custom \(number)"), priority: 50,
                            target: d.target, ceiling: d.ceiling)
         list.append(new)
         pref(\.scenarios).wrappedValue = list

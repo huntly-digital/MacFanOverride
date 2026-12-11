@@ -89,7 +89,7 @@ private struct Sidebar: View {
             .padding(.horizontal, 6).padding(.bottom, 12)
 
             HStack {
-                SectionLabel(text: L("Профили", "Profiles"))
+                SectionLabel(text: L("Profiles"))
                 Spacer()
                 Button(action: model.newPreset) {
                     Image(systemName: "plus").font(.ui(11, .bold))
@@ -99,8 +99,8 @@ private struct Sidebar: View {
                         .foregroundStyle(model.screen == .editor && model.editingID == nil ? Color.white : Tone.text)
                 }
                 .buttonStyle(.plain)
-                .help(L("Новый пресет", "New preset"))
-                .accessibilityLabel(L("Новый пресет", "New preset"))
+                .help(L("New preset"))
+                .accessibilityLabel(L("New preset"))
             }
             .padding(.leading, 8).padding(.trailing, 4).padding(.top, 4).padding(.bottom, 2)
 
@@ -108,10 +108,10 @@ private struct Sidebar: View {
                 VStack(alignment: .leading, spacing: 1) {
                     header("Smart")
                     rows([CoolingPreset.adaptiveID])
-                    header(L("Встроенные", "Built-in"))
+                    header(L("Built-in"))
                     rows([CoolingPreset.system.id, CoolingPreset.silentID, CoolingPreset.turbo.id])
                     if !custom.isEmpty {
-                        header(L("Мои", "Mine"))
+                        header(L("Mine"))
                         rows(custom.map(\.id))
                     }
                 }
@@ -119,7 +119,7 @@ private struct Sidebar: View {
             .scrollIndicators(.never)
 
             HStack(spacing: 8) {
-                Text(L("Тема", "Theme")).font(.ui(11.5)).foregroundStyle(Tone.text3)
+                Text(L("Theme")).font(.ui(11.5)).foregroundStyle(Tone.text3)
                 Spacer()
                 ForEach(AppTheme.allCases, id: \.self) { theme in
                     let on = model.prefs.theme == theme
@@ -137,13 +137,13 @@ private struct Sidebar: View {
             }
             .padding(.horizontal, 8).padding(.vertical, 6)
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(L("Тема", "Theme"))
+            .accessibilityLabel(L("Theme"))
 
             Rectangle().fill(Tone.separator).frame(height: 1).padding(.horizontal, 4).padding(.top, 4).padding(.bottom, 6)
             Button { model.screen = .settings; model.draft = nil; model.editingID = nil } label: {
                 HStack(spacing: 8) {
                     Image(systemName: "gearshape").frame(width: 16)
-                    Text(L("Настройки", "Settings"))
+                    Text(L("Settings"))
                     Spacer()
                 }
                 .foregroundStyle(model.screen == .settings ? Color.white : Tone.text)
@@ -201,7 +201,7 @@ private struct ProfileRow: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(selected ? .isSelected : [])
-            .accessibilityHint(model.activeID == preset.id ? L("Активный профиль", "Active profile") : "")
+            .accessibilityHint(model.activeID == preset.id ? L("Active profile") : "")
             if preset.id == CoolingPreset.adaptiveID {
                 Button { model.onSelect(preset.id); model.screen = .scenarios; model.scenarioCard = model.resolvedScenarioID } label: {
                     Image(systemName: "slider.horizontal.3").font(.ui(11, .semibold))
@@ -211,8 +211,8 @@ private struct ProfileRow: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).padding(.trailing, 3)
-                .help(L("Сценарии", "Scenarios"))
-                .accessibilityLabel(L("Сценарии Adaptive AI", "Adaptive AI scenarios"))
+                .help(L("Scenarios"))
+                .accessibilityLabel(L("Adaptive AI scenarios"))
             } else if !preset.isBuiltIn {
                 Button { model.edit(preset.id) } label: {
                     Image(systemName: "pencil").font(.ui(11.5, .semibold))
@@ -220,8 +220,8 @@ private struct ProfileRow: View {
                         .frame(width: 24, height: 24).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).padding(.trailing, 3)
-                .help(L("Изменить", "Edit"))
-                .accessibilityLabel(L("Изменить ", "Edit ") + preset.displayName)
+                .help(L("Edit profile"))
+                .accessibilityLabel(L("Edit ") + preset.displayName)
             }
         }
         .background(strong ? model.accent : (selected || editing) ? Tone.segment : .clear, in: RoundedRectangle(cornerRadius: 7))

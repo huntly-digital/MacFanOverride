@@ -129,7 +129,7 @@ private final class CoolingSession: NSObject, CoolingXPC, @unchecked Sendable {
             if activeConsoleUser(self.uid) { result = action(engine) }
             else {
                 engine.disconnected(self.id)
-                result = CoolingReply(state: "conflict", message: "Изменился пользователь активного сеанса.")
+                result = CoolingReply(state: "conflict", message: "The active session user changed.")
             }
             result.helperBuild = runningHelperBuild
             reply((try? JSONEncoder().encode(result)) ?? Data())
@@ -142,7 +142,7 @@ private final class CoolingSession: NSObject, CoolingXPC, @unchecked Sendable {
     func apply(request: Data, withReply reply: @escaping @Sendable (Data) -> Void) {
         run(reply) { engine in
             guard request.count <= 1024, let command = try? JSONDecoder().decode(CoolingRequest.self, from: request) else {
-                return CoolingReply(state: "invalid", message: "Не удалось прочитать запрос.")
+                return CoolingReply(state: "invalid", message: "Could not read the request.")
             }
             return engine.apply(command, sender: self.id)
         }

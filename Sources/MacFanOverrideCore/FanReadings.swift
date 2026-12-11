@@ -22,8 +22,8 @@ struct FanSample: Sendable, Equatable {
     private static let positions = FMIsMac15_7() ? ["Левый", "Правый"] : []
 
     static func displayName(index: Int) -> String {
-        guard positions.indices.contains(index) else { return L("Вентилятор ", "Fan ") + String(index + 1) }
-        return index == 0 ? L("Левый вентилятор", "Left fan") : L("Правый вентилятор", "Right fan")
+        guard positions.indices.contains(index) else { return L("Fan ") + String(index + 1) }
+        return index == 0 ? L("Left fan") : L("Right fan")
     }
 
     func menuTitle(index: Int) -> String {
@@ -64,13 +64,13 @@ enum FanReadings: Equatable, Sendable {
 
     var note: String? {
         switch self {
-        case .waiting: return L("Чтение оборотов…", "Reading fan speeds…")
-        case .stale: return L("Обороты устарели · ожидание контроллера", "Fan readings are stale · waiting for the controller")
-        case .unavailable: return L("Контроллер вентиляторов недоступен", "Fan controller unavailable")
+        case .waiting: return L("Reading fan speeds…")
+        case .stale: return L("Fan readings are stale · waiting for the controller")
+        case .unavailable: return L("Fan controller unavailable")
         case .values(let values):
-            if values.isEmpty { return L("Вентиляторы не обнаружены", "No fans detected") }
+            if values.isEmpty { return L("No fans detected") }
             if values.contains(where: { $0.actual == nil || $0.minimum == nil || $0.maximum == nil }) {
-                return L("Прочерк означает, что контроллер не вернул достоверное значение", "A dash indicates an unavailable reading")
+                return L("A dash indicates an unavailable reading")
             }
             return nil
         }

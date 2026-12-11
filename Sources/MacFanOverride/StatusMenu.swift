@@ -73,21 +73,21 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
         menu.removeAllItems()
         fanItems.removeAll()
         menu.autoenablesItems = false
-        menu.addItem(withTitle: L("Показать MacFanOverride", "Show MacFanOverride"), action: #selector(Monitor.showDetails), keyEquivalent: "").target = target
+        menu.addItem(withTitle: L("Show MacFanOverride"), action: #selector(Monitor.showDetails), keyEquivalent: "").target = target
         menu.addItem(.separator())
-        menu.addItem(.sectionHeader(title: L("Доступные вентиляторы", "Available fans")))
+        menu.addItem(.sectionHeader(title: L("Available fans")))
         fanPlaceholder.isEnabled = false
         menu.addItem(fanPlaceholder)
         menu.addItem(.separator())
-        menu.addItem(.sectionHeader(title: L("Профили", "Profiles")))
+        menu.addItem(.sectionHeader(title: L("Profiles")))
         for preset in presets {
             let row = menu.addItem(withTitle: preset.displayName, action: #selector(Monitor.profileFromMenu(_:)), keyEquivalent: "")
             row.target = target
             row.representedObject = preset.id
         }
         menu.addItem(.separator())
-        menu.addItem(withTitle: L("Настройки…", "Settings…"), action: #selector(Monitor.openSettings), keyEquivalent: ",").target = target
-        menu.addItem(withTitle: L("Выход", "Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+        menu.addItem(withTitle: L("Settings…"), action: #selector(Monitor.openSettings), keyEquivalent: ",").target = target
+        menu.addItem(withTitle: L("Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
     }
 
     func showFans(_ samples: [FanSample], note: String?) {
@@ -111,8 +111,8 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
             let title = "\(name) — \(fan.actual.map(String.init) ?? "—") RPM"
             if row.title != title { row.title = title }
             row.toolTip = note
-            let values = [(L("Сейчас", "Current"), fan.actual), (L("Минимум", "Minimum"), fan.minimum),
-                          (L("Максимум", "Maximum"), fan.maximum)]
+            let values = [(L("Current"), fan.actual), (L("Minimum"), fan.minimum),
+                          (L("Maximum"), fan.maximum)]
             for (detail, value) in zip(row.submenu?.items ?? [], values) {
                 let text = "\(value.0)    \(value.1.map(String.init) ?? "—") RPM"
                 if detail.title != text { detail.title = text }
@@ -198,7 +198,7 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
             spinner.mask?.contentsScale = spinner.contentsScale
         }
         CATransaction.commit()
-        let target = Float(max(0, leftRPM() ?? 0)) / 2000
+        let target = spinRate(rpm: Double(leftRPM() ?? 0))
         guard let spinner, abs(target - spinSpeed) > 0.02 || (target == 0) != (spinSpeed == 0) else { return }
         let now = CACurrentMediaTime()
         let local = spinner.convertTime(now, from: nil)

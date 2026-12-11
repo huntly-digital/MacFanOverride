@@ -46,17 +46,16 @@ enum CoolingIssue: String, Codable {
     case rampTimeout, globalModeDenied, globalModeReadback, changedOwnership
     case invalidTemperature, targetRejected, leaseExpired, thermalLimit
 
-    var explanation: (ru: String, en: String) {
+    var explanation: LocalizedStringResource {
         switch self {
-        case .rampTimeout: return ("Вентиляторы не достигли цели за 30 секунд.", "Fan speeds did not reach the targets within 30 seconds.")
-        case .globalModeDenied: return ("Контроллер отклонил включение общего ручного режима.", "The controller rejected the request for shared manual mode.")
-        case .globalModeReadback: return ("Контроллер не подтвердил переключение общего режима.", "The controller did not confirm the shared mode change.")
-        case .changedOwnership: return ("Владение вентиляторами изменилось во время управления.", "Fan ownership changed during control.")
-        case .invalidTemperature: return ("Нет свежих показаний в допустимом диапазоне температур.", "Fresh temperatures within the allowed range are unavailable.")
-        case .targetRejected: return ("Контроллер отклонил заданные обороты.", "The controller rejected the requested fan speed.")
-        case .leaseExpired: return ("Хелпер потерял связь с приложением.", "The helper lost contact with the app.")
-        case .thermalLimit: return ("Процессор горячее 85 °C: вручную можно только ускорять вентиляторы, выше 100 °C — только максимум. Управление вернулось macOS.",
-                                    "The CPU is above 85 °C: manual control may only speed the fans up, and above 100 °C only to maximum. macOS is back in control.")
+        case .rampTimeout: return "Fan speeds did not reach the targets within 30 seconds."
+        case .globalModeDenied: return "The controller rejected the request for shared manual mode."
+        case .globalModeReadback: return "The controller did not confirm the shared mode change."
+        case .changedOwnership: return "Fan ownership changed during control."
+        case .invalidTemperature: return "Fresh temperatures within the allowed range are unavailable."
+        case .targetRejected: return "The controller rejected the requested fan speed."
+        case .leaseExpired: return "The helper lost contact with the app."
+        case .thermalLimit: return "The CPU is above 85 °C: manual control may only speed the fans up, and above 100 °C only to maximum. macOS is back in control."
         }
     }
 }
@@ -68,7 +67,7 @@ enum CoolingFailure: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .reason(let text): return text
-        case .control(let issue): return issue.explanation.ru // the app shows CoolingReply.issue, not this text
+        case .control(let issue): return String(localized: issue.explanation) // the app shows CoolingReply.issue, not this text
         }
     }
 }
@@ -85,7 +84,7 @@ func coolingPeerRequirement(identifier: String) throws -> String {
           let dictionary = information as? [String: Any],
           let team = dictionary[kSecCodeInfoTeamIdentifier as String] as? String,
           team.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil
-    else { throw CoolingFailure.reason("Требуется подпись Apple Development или Developer ID той же команды.") }
+    else { throw CoolingFailure.reason("An Apple Development or Developer ID signature from the same team is required.") }
     let forbidden = [
         "com.apple.security.get-task-allow",
         "com.apple.security.cs.disable-library-validation",
@@ -99,7 +98,7 @@ func coolingPeerRequirement(identifier: String) throws -> String {
     let requirement = "anchor apple generic and identifier \"\(identifier)\" and certificate leaf[subject.OU] = \"\(team)\" and \(constraints)\(protocolMark)"
     var compiled: SecRequirement?
     guard SecRequirementCreateWithString(requirement as CFString, [], &compiled) == errSecSuccess else {
-        throw CoolingFailure.reason("Не удалось проверить требование подписи.")
+        throw CoolingFailure.reason("Could not check the code signing requirement.")
     }
     return requirement
 }

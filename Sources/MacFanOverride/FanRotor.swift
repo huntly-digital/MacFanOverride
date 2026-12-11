@@ -3,6 +3,13 @@ import SwiftUI
 
 /// Seven-blade rotor drawn once as vector layers. Core Animation turns it in the
 /// render server, so the app does no work per frame; only a speed change wakes it.
+/// Turns per second for a drawn fan. A linear rpm/1000 hit 5–6 turns/s in Turbo: with 7 blades that is
+/// ~40 blade passes/s against a 60–120 Hz display, so the rotor strobed and seemed to run backwards.
+/// The square root keeps faster still looking faster while topping out near 2.2 turns/s at 6000 rpm.
+func spinRate(rpm: Double) -> Float {
+    Float(0.9 * (max(0, rpm) / 1000).squareRoot())
+}
+
 final class RotorLayer: CALayer {
     private let disc = CAShapeLayer()
     private let blades = CAShapeLayer()
@@ -61,7 +68,7 @@ final class RotorLayer: CALayer {
 
     /// Keeps the blade angle continuous when the speed changes.
     func setSpeed(rpm: Double, reduceMotion: Bool) {
-        let target = reduceMotion ? 0 : Float(max(0, rpm) / 1000)
+        let target = reduceMotion ? 0 : spinRate(rpm: rpm)
         guard abs(target - revolutionsPerSecond) > 0.02 || (target == 0) != (revolutionsPerSecond == 0) else { return }
         let now = CACurrentMediaTime()
         let local = blades.convertTime(now, from: nil)
@@ -122,5 +129,63 @@ struct SpinningFan: NSViewRepresentable {
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: NSView, context: Context) -> CGSize? {
         CGSize(width: size, height: size)
+    }
+}
+
+/// A 270° gauge arc whose fill eases to the new reading in the render server, like the rotor:
+/// a SwiftUI trim animation re-evaluated the view graph every frame on every 2 s poll.
+struct GaugeArc: NSViewRepresentable {
+    let fraction: Double
+    let color: Color
+    let lineWidth: CGFloat
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    final class ArcView: NSView {
+        let arc = CAShapeLayer()
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            wantsLayer = true
+            arc.fillColor = nil
+            arc.lineCap = .round
+            arc.strokeEnd = 0
+            layer?.addSublayer(arc)
+        }
+        required init?(coder: NSCoder) { nil }
+        override func layout() {
+            super.layout()
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            arc.frame = bounds
+            arc.contentsScale = window?.backingScaleFactor ?? 2
+            // Layer y points up: clockwise from 7:30 (225°) to 4:30 (-45°), as the SwiftUI track.
+            let path = CGMutablePath()
+            path.addArc(center: CGPoint(x: bounds.midX, y: bounds.midY), radius: min(bounds.width, bounds.height) / 2,
+                        startAngle: .pi * 1.25, endAngle: -.pi * 0.25, clockwise: true)
+            arc.path = path
+            CATransaction.commit()
+        }
+    }
+
+    func makeNSView(context: Context) -> ArcView {
+        let view = ArcView()
+        view.setAccessibilityElement(false)
+        return view
+    }
+
+    func updateNSView(_ view: ArcView, context: Context) {
+        let target = CGFloat(min(1, max(0, fraction)))
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        view.arc.lineWidth = lineWidth
+        view.arc.strokeColor = NSColor(color).cgColor
+        CATransaction.commit()
+        guard view.arc.strokeEnd != target else { return }
+        CATransaction.begin()
+        let first = view.window == nil
+        CATransaction.setDisableActions(first || reduceMotion)
+        CATransaction.setAnimationDuration(0.6)
+        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
+        view.arc.strokeEnd = target
+        CATransaction.commit()
     }
 }

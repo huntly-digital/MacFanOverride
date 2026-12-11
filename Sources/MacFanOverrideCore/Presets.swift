@@ -19,9 +19,9 @@ enum AdaptiveGoal: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .quiet: return L("Тихо", "Quiet")
-        case .balanced: return L("Баланс", "Balanced")
-        case .cool: return L("Холодно", "Cool")
+        case .quiet: return L("Quiet")
+        case .balanced: return L("Balanced")
+        case .cool: return L("Cool")
         }
     }
 }
@@ -130,9 +130,9 @@ enum RampSpeed: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .gentle: return L("Плавно", "Gentle")
-        case .normal: return L("Обычно", "Normal")
-        case .quick: return L("Быстро", "Quick")
+        case .gentle: return L("Gentle")
+        case .normal: return L("Normal")
+        case .quick: return L("Quick")
         }
     }
 }
@@ -142,9 +142,9 @@ enum PresetTrigger: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .xcode: return L("Когда открыт Xcode", "When Xcode is open")
+        case .xcode: return L("When Xcode is open")
         case .night: return "22:00–08:00"
-        case .battery: return L("От батареи", "On battery")
+        case .battery: return L("On battery")
         }
     }
 }
@@ -237,10 +237,10 @@ struct CoolingPreset: Codable, Equatable, Sendable {
 
     var displayName: String {
         switch id {
-        case Self.system.id: return L("Системный авто", "System Auto")
-        case Self.turbo.id: return L("Турбо", "Turbo")
+        case Self.system.id: return L("System Auto")
+        case Self.turbo.id: return L("Turbo")
         case Self.adaptiveID: return "Adaptive AI"
-        case Self.silentID: return L("Тихий", "Silent")
+        case Self.silentID: return L("Silent")
         default: return name
         }
     }
@@ -283,16 +283,16 @@ enum PresetError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .name: return L("Введите название в одну строку.", "Enter a name on one line.")
-        case .duplicate: return L("Профиль с таким названием уже существует.", "A preset already has this name.")
-        case .missingLimits: return L("Контроллер не сообщил допустимые обороты этого вентилятора.", "Hardware limits for this fan are unavailable.")
-        case .rpm: return L("Укажите целые RPM в пределах вентилятора. Для кривой минимум должен быть меньше максимума.", "Enter whole RPM within the fan limits. Curve minimum must be below maximum.")
-        case .sensor: return L("Выберите доступный датчик температуры.", "Choose an available temperature sensor.")
-        case .temperature: return L("Задайте две температуры от 0 до 125 °C. Верхняя должна быть выше нижней.", "Enter two temperatures from 0 to 125 °C. The upper value must exceed the lower one.")
-        case .fans: return L("Для каждого обнаруженного вентилятора нужен режим.", "Choose a mode for each detected fan.")
-        case .readOnly: return L("Встроенный профиль доступен только для чтения.", "Built-in presets are read-only.")
-        case .archive: return L("Сохранённые профили имеют неизвестный формат. Данные сохранены.", "The preset library has an unreadable format. Existing data was preserved.")
-        case .deleted: return L("Этот профиль уже удалён.", "This preset has already been deleted.")
+        case .name: return L("Enter a name on one line.")
+        case .duplicate: return L("A preset already has this name.")
+        case .missingLimits: return L("Hardware limits for this fan are unavailable.")
+        case .rpm: return L("Enter whole RPM within the fan limits. Curve minimum must be below maximum.")
+        case .sensor: return L("Choose an available temperature sensor.")
+        case .temperature: return L("Enter two temperatures from 0 to 125 °C. The upper value must exceed the lower one.")
+        case .fans: return L("Choose a mode for each detected fan.")
+        case .readOnly: return L("Built-in presets are read-only.")
+        case .archive: return L("The preset library has an unreadable format. Existing data was preserved.")
+        case .deleted: return L("This preset has already been deleted.")
         }
     }
 }

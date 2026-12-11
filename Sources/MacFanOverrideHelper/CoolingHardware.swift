@@ -15,10 +15,10 @@ struct MacCoolingIO: CoolingIO {
 
     func snapshot() throws -> CoolingSnapshot {
         guard Self.supportedModel else {
-            throw CoolingFailure.reason("Эта модель Mac не проверена.")
+            throw CoolingFailure.reason("This Mac model is not verified.")
         }
         var raw = [MFControlFan](repeating: MFControlFan(), count: 2), diagnostic: Int32 = -1
-        guard MFControlRead(&raw, &diagnostic) else { throw CoolingFailure.reason("Не удалось считать полный профиль AppleSMC.") }
+        guard MFControlRead(&raw, &diagnostic) else { throw CoolingFailure.reason("Could not read the full AppleSMC profile.") }
         return CoolingSnapshot(fans: raw.enumerated().map { i, f in
             CoolingFan(index: i, mode: Int(f.mode), target: Int(f.target), actual: Int(f.actual),
                        minimum: Int(f.minimum), maximum: Int(f.maximum))

@@ -5,14 +5,14 @@ enum SensorGroup: CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .cpu: return L("Процессор", "CPU")
-        case .gpu: return L("Графика", "GPU")
-        case .battery: return L("Аккумулятор", "Battery")
-        case .power: return L("Питание", "Power")
+        case .cpu: return L("CPU")
+        case .gpu: return L("GPU")
+        case .battery: return L("Battery")
+        case .power: return L("Power")
         case .wireless: return "Wi-Fi"
-        case .trackpad: return L("Трекпад", "Trackpad")
-        case .drive: return L("Накопители", "Drives")
-        case .other: return L("Другие датчики", "Other sensors")
+        case .trackpad: return L("Trackpad")
+        case .drive: return L("Drives")
+        case .other: return L("Other sensors")
         }
     }
 
@@ -53,23 +53,24 @@ struct SensorReading: Equatable, Sendable {
 
     var displayName: String {
         switch id {
-        case "cpu.average": return L("Средняя по ядрам CPU", "CPU Core Average")
-        case "gpu.average": return L("Средняя по кластерам GPU", "GPU Clusters Average")
-        case "Tp0V": return L("Зона CPU Tp0V", "CPU Zone Tp0V")
-        case "TB0T": return L("Аккумулятор", "Battery")
-        case "TB1T": return L("Батарея · датчик 1", "Battery Sensor 1")
-        case "TB2T": return L("Батарея · датчик 2", "Battery Sensor 2")
-        case "battery.gas-gauge": return L("Контроллер заряда", "Battery Gas Gauge")
-        case "pmu.average": return L("Средняя по кристаллам питания", "Power Manager Die Average")
-        case "TPMP": return L("Зона питания", "Power Supply Proximity")
-        case "TW0P": return L("Модуль Wi-Fi", "Airport Proximity")
-        case "Ts0P": return L("Трекпад", "Trackpad")
-        case "Ts1P": return L("Привод трекпада", "Trackpad Actuator")
+        case "cpu.average": return L("CPU Core Average")
+        case "gpu.average": return L("GPU Clusters Average")
+        case "Tp0V": return L("CPU Zone Tp0V")
+        case "TB0T": return L("Battery")
+        case "TB1T": return L("Battery Sensor 1")
+        case "TB2T": return L("Battery Sensor 2")
+        case "battery.gas-gauge": return L("Battery Gas Gauge")
+        case "pmu.average": return L("Power Manager Die Average")
+        case "TPMP": return L("Power Supply Proximity")
+        case "TW0P": return L("Airport Proximity")
+        case "Ts0P": return L("Trackpad")
+        case "Ts1P": return L("Trackpad Actuator")
         default:
             if let number = label.split(separator: " ").last, Int(number) != nil {
-                if label.hasPrefix("CPU Efficiency Core ") { return L("Энергоэффективное ядро " + number, label) }
-                if label.hasPrefix("CPU Performance Core ") { return L("Производительное ядро " + number, label) }
-                if label.hasPrefix("GPU Cluster ") { return L("Кластер GPU " + number, label) }
+                let number = String(number)
+                if label.hasPrefix("CPU Efficiency Core ") { return L("CPU Efficiency Core \(number)") }
+                if label.hasPrefix("CPU Performance Core ") { return L("CPU Performance Core \(number)") }
+                if label.hasPrefix("GPU Cluster ") { return L("GPU Cluster \(number)") }
             }
             return label
         }

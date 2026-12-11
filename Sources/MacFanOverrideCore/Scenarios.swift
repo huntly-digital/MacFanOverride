@@ -9,7 +9,7 @@ enum AppTheme: String, CaseIterable, Codable {
         switch self {
         case .graphite: return "Graphite"
         case .midnight: return "Midnight"
-        case .light: return L("Светлая", "Light")
+        case .light: return L("Light")
         }
     }
 
@@ -32,9 +32,9 @@ enum ScenarioResponse: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .calm: return L("Спокойно", "Calm")
-        case .normal: return L("Обычно", "Normal")
-        case .fast: return L("Быстро", "Fast")
+        case .calm: return L("Calm")
+        case .normal: return L("Normal")
+        case .fast: return L("Fast")
         }
     }
 }
@@ -44,10 +44,10 @@ enum ScenarioTrigger: String, Codable, CaseIterable, Sendable {
 
     var displayName: String {
         switch self {
-        case .adapter: return L("От адаптера", "On power adapter")
-        case .battery: return L("От батареи", "On battery")
-        case .fullScreen: return L("Полноэкранное приложение", "Full-screen app")
-        case .microphone: return L("Включён микрофон", "Microphone in use")
+        case .adapter: return L("On power adapter")
+        case .battery: return L("On battery")
+        case .fullScreen: return L("Full-screen app")
+        case .microphone: return L("Microphone in use")
         case .steam: return "Steam"
         case .xcode: return "Xcode"
         case .docker: return "Docker"
@@ -65,19 +65,19 @@ enum AutoCategory: String, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .games: return L("Игры и полноэкранные приложения", "Games and full-screen apps")
-        case .dev: return L("Сборки и экспорт", "Builds and exports")
-        case .quiet: return L("Тихие часы или микрофон", "Quiet hours or microphone on")
-        case .other: return L("Всё остальное", "Everything else")
+        case .games: return L("Games and full-screen apps")
+        case .dev: return L("Builds and exports")
+        case .quiet: return L("Quiet hours or microphone on")
+        case .other: return L("Everything else")
         }
     }
 
     var hint: String {
         switch self {
-        case .games: return L("Steam, Apple Arcade, игры на весь экран", "Steam, Apple Arcade, any full-screen game")
+        case .games: return L("Steam, Apple Arcade, any full-screen game")
         case .dev: return "Xcode, Docker, Final Cut Pro, Blender"
-        case .quiet: return L("22:00–08:00, звонки и запись", "22:00–08:00, calls and recordings")
-        case .other: return L("Браузер, тексты, лёгкая работа", "Browsing, writing, light work")
+        case .quiet: return L("22:00–08:00, calls and recordings")
+        case .other: return L("Browsing, writing, light work")
         }
     }
 }
@@ -127,10 +127,10 @@ struct Scenario: Codable, Equatable, Identifiable, Sendable {
     static func displayName(_ id: String) -> String? {
         switch id {
         case autoID: return "Auto"
-        case "gaming": return L("Игры", "Gaming")
-        case "build": return L("Сборка", "Build")
-        case "efficient": return L("Экономно", "Efficient")
-        case "silent": return L("Тихо", "Silent")
+        case "gaming": return L("Gaming")
+        case "build": return L("Build")
+        case "efficient": return L("Efficient")
+        case "silent": return L("Quiet")
         default: return nil
         }
     }
@@ -148,12 +148,12 @@ struct Scenario: Codable, Equatable, Identifiable, Sendable {
 
     static func description(_ id: String) -> String {
         switch id {
-        case autoID: return L("Выбирает сценарий по приложению, времени и питанию", "Switches scenario by app, time and power source")
-        case "gaming": return L("Ровная частота кадров: охлаждает сильно и заранее", "Keeps frame rates steady: cools hard and early")
-        case "build": return L("Сборка и экспорт: сильное охлаждение, терпимый шум", "Compiles and exports: strong cooling, tolerable noise")
-        case "efficient": return L("Хорошо охлаждает и не шумит", "Cools well without getting loud")
-        case "silent": return L("Сначала тишина: Mac может быть теплее", "Quiet first: lets the Mac run warmer")
-        default: return L("Ваш сценарий", "Your own scenario")
+        case autoID: return L("Switches scenario by app, time and power source")
+        case "gaming": return L("Keeps frame rates steady: cools hard and early")
+        case "build": return L("Compiles and exports: strong cooling, tolerable noise")
+        case "efficient": return L("Cools well without getting loud")
+        case "silent": return L("Quiet first: lets the Mac run warmer")
+        default: return L("Your own scenario")
         }
     }
 
@@ -185,13 +185,13 @@ struct Scenario: Codable, Equatable, Identifiable, Sendable {
     }
 
     static func priorityLabel(_ p: Int) -> String {
-        p < 20 ? L("Сначала тишина", "Silence first") : p < 40 ? L("Ближе к тишине", "Leaning quiet")
-            : p < 60 ? L("Баланс", "Balanced") : p < 80 ? L("Ближе к холоду", "Leaning cool") : L("Сначала охлаждение", "Cooling first")
+        p < 20 ? L("Silence first") : p < 40 ? L("Leaning quiet")
+            : p < 60 ? L("Balanced") : p < 80 ? L("Leaning cool") : L("Cooling first")
     }
 
     static func noise(ceiling: Int, limits: ClosedRange<Int>) -> String {
         let f = Double(ceiling - limits.lowerBound) / Double(max(1, limits.upperBound - limits.lowerBound))
-        return f < 0.24 ? L("шёпот", "whisper") : f < 0.5 ? L("тихо", "quiet") : f < 0.76 ? L("заметно", "noticeable") : L("громко", "loud")
+        return f < 0.24 ? L("whisper") : f < 0.5 ? L("quiet") : f < 0.76 ? L("noticeable") : L("loud")
     }
 
     /// The quietest measured speed whose temperature is within a tolerance of the coolest one.
@@ -245,20 +245,20 @@ struct Activity: Equatable, Sendable {
 
     /// First matching activity in the order the design lists them, with a reason for the UI.
     var category: (AutoCategory, String) {
-        if gameInFront || appID == Self.steam { return (.games, L("\(appName ?? "Игра") на переднем плане", "\(appName ?? "A game") is in front")) }
+        if gameInFront || appID == Self.steam { return (.games, L("\(appName ?? L("A game")) is in front")) }
         if let dev = Self.devApps.first(where: { running.contains($0.key) }) {
-            return (.dev, L("Запущен \(dev.value)", "\(dev.value) is running"))
+            return (.dev, L("\(dev.value) is running"))
         }
-        if microphone { return (.quiet, L("Включён микрофон", "Microphone is on")) }
-        if night { return (.quiet, L("Тихие часы", "Quiet hours")) }
-        return (.other, L("Нет тяжёлых приложений", "No heavy app"))
+        if microphone { return (.quiet, L("Microphone is on")) }
+        if night { return (.quiet, L("Quiet hours")) }
+        return (.other, L("No heavy app"))
     }
 
     /// Auto's pick: a learned app wins, then the first scenario whose trigger matches, then the activity rules.
     func resolve(scenarios: [Scenario], autoMap: [String: String], learned: [String: String]?) -> (id: String, reason: String) {
         let ids = Set(scenarios.map(\.id))
         if let appID, let id = learned?[appID], ids.contains(id) {
-            return (id, L("\(appName ?? appID): выбрано вами", "\(appName ?? appID): your choice"))
+            return (id, L("\(appName ?? appID): your choice"))
         }
         for scenario in scenarios {
             if let trigger = scenario.triggers.first(where: matches) { return (scenario.id, trigger.displayName) }
@@ -332,10 +332,10 @@ struct TuneRun: Equatable {
 
     var stepText: String {
         switch min(3, Int(progress * 4)) {
-        case 0: return L("Меряем базовую температуру…", "Measuring the idle baseline…")
-        case 1: return L("Поднимаем обороты ступенями…", "Stepping the fans up…")
-        case 2: return L("Записываем, как отвечает температура…", "Recording how temperature responds…")
-        default: return L("Ищем, где обороты перестают помогать…", "Finding where extra speed stops helping…")
+        case 0: return L("Measuring the idle baseline…")
+        case 1: return L("Stepping the fans up…")
+        case 2: return L("Recording how temperature responds…")
+        default: return L("Finding where extra speed stops helping…")
         }
     }
 }
@@ -343,17 +343,16 @@ struct TuneRun: Equatable {
 // MARK: - Dashboard widgets
 
 enum WidgetKind: String, Codable, CaseIterable, Sendable {
-    case forecast, sensors, system, history, power, quick, heat
+    case forecast, sensors, system, power, quick, heat
 
     var title: String {
         switch self {
-        case .forecast: return L("Прогноз", "Forecast")
-        case .sensors: return L("Датчики", "Sensors")
-        case .system: return L("Этот Mac", "This Mac")
-        case .history: return L("Обороты", "Fan speed")
-        case .power: return L("Питание", "Power")
-        case .quick: return L("Быстрые действия", "Quick actions")
-        case .heat: return L("Источники тепла", "Heat sources")
+        case .forecast: return L("Forecast")
+        case .sensors: return L("Sensors")
+        case .system: return L("This Mac")
+        case .power: return L("Power")
+        case .quick: return L("Quick actions")
+        case .heat: return L("Heat sources")
         }
     }
 
@@ -362,7 +361,6 @@ enum WidgetKind: String, Codable, CaseIterable, Sendable {
         case .forecast: return "sparkles"
         case .sensors: return "thermometer.medium"
         case .system: return "cpu"
-        case .history: return "waveform.path.ecg"
         case .power: return "powerplug"
         case .quick: return "bolt"
         case .heat: return "flame"
@@ -383,6 +381,6 @@ struct WidgetSlot: Codable, Equatable, Sendable {
     var span: Int
 
     static let defaultBoard = [WidgetSlot(kind: .forecast, span: 2), WidgetSlot(kind: .sensors, span: 1),
-                               WidgetSlot(kind: .system, span: 1), WidgetSlot(kind: .history, span: 1),
+                               WidgetSlot(kind: .system, span: 1), WidgetSlot(kind: .power, span: 1),
                                WidgetSlot(kind: .quick, span: 1)]
 }

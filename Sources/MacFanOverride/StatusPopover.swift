@@ -11,14 +11,14 @@ struct StatusPopover: View {
             status
             Sparkline(values: model.history + (model.cpu.map { [$0] } ?? []), color: model.cpu.map(Tone.temperature) ?? Tone.text3)
                 .frame(height: 30)
-                .accessibilityLabel(L("Температура CPU за последние минуты", "CPU temperature, last few minutes"))
+                .accessibilityLabel(L("CPU temperature, last few minutes"))
             profiles
             boost
             Rectangle().fill(Tone.separator).frame(height: 1).padding(.horizontal, 4).padding(.top, 2)
             VStack(spacing: 0) {
-                command(L("Открыть MacFanOverride", "Open MacFanOverride"), "⌘O", key: "o", action: model.onOpenWindow)
-                command(L("Настройки…", "Settings…"), "⌘,", key: ",", action: model.onOpenSettings)
-                command(L("Выход", "Quit"), "⌘Q", key: "q") { NSApp.terminate(nil) }
+                command(L("Open MacFanOverride"), "⌘O", key: "o", action: model.onOpenWindow)
+                command(L("Settings…"), "⌘,", key: ",", action: model.onOpenSettings)
+                command(L("Quit"), "⌘Q", key: "q") { NSApp.terminate(nil) }
             }
         }
         .padding(.top, 12).padding(.horizontal, 10).padding(.bottom, 8)
@@ -35,14 +35,14 @@ struct StatusPopover: View {
         let perMinute = model.trend
         return HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(L("Средняя по ядрам CPU", "CPU Core Average")).font(.ui(11)).foregroundStyle(Tone.text2)
+                Text(L("CPU Core Average")).font(.ui(11)).foregroundStyle(Tone.text2)
                 HStack(spacing: 5) {
                     Text(temp.map { displayDegrees($0, digits: 0) + "°" } ?? "—")
                         .font(.system(size: 34, weight: .semibold)).tracking(-1).monospacedDigit()
                         .foregroundStyle(temp.map(Tone.temperature) ?? Tone.text3)
                     Image(systemName: "arrow.right").font(.ui(11, .bold)).foregroundStyle(Tone.text2)
                         .rotationEffect(.degrees(perMinute > 0.3 ? -40 : perMinute < -0.3 ? 40 : 0))
-                        .accessibilityLabel(perMinute > 0.3 ? L("Растёт", "Rising") : perMinute < -0.3 ? L("Падает", "Falling") : L("Стабильно", "Steady"))
+                        .accessibilityLabel(perMinute > 0.3 ? L("Rising") : perMinute < -0.3 ? L("Falling") : L("Steady"))
                 }
             }
             Spacer(minLength: 0)
@@ -78,7 +78,7 @@ struct StatusPopover: View {
 
     private var profiles: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(L("ПРОФИЛИ", "PROFILES")).font(.ui(10.5, .semibold)).tracking(0.6).foregroundStyle(Tone.text3)
+            Text(L("PROFILES")).font(.ui(10.5, .semibold)).tracking(0.6).foregroundStyle(Tone.text3)
                 .padding(.leading, 8).padding(.bottom, 3)
                 .accessibilityAddTraits(.isHeader)
             ForEach(model.presets, id: \.id) { preset in
@@ -118,10 +118,10 @@ struct StatusPopover: View {
                 if on, let ends = model.boostEnds {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         let left = max(0, Int(ends.timeIntervalSince(context.date).rounded(.up)))
-                        Text(L("Буст ", "Boosting ") + String(format: "%d:%02d", left / 60, left % 60) + L(" · Стоп", " · Stop"))
+                        Text(L("Boosting ") + String(format: "%d:%02d", left / 60, left % 60) + L(" · Stop"))
                     }
                 } else {
-                    Text(on ? L("Остановить буст", "Stop boost") : L("Буст на 5 мин", "Boost for 5 min"))
+                    Text(on ? L("Stop boost") : L("Boost for 5 min"))
                 }
             }
             .font(.ui(12.5, .semibold)).monospacedDigit()

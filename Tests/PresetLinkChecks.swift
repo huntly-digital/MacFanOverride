@@ -63,3 +63,17 @@ enum PresetLinkChecks {
         precondition(decoded.options == PresetOptions())
     }
 }
+
+enum DashboardBoardChecks {
+    @Test("A saved board keeps its widgets when one kind no longer exists")
+    static func removedWidgetIsDropped() {
+        let domain = "com.huntlydigital.mac-fan-override.BoardTests." + UUID().uuidString
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let saved = #"[{"kind":"sensors","span":2},{"kind":"history","span":1},{"kind":"power","span":1}]"#
+        defaults.set(Data(saved.utf8), forKey: "dashboard")
+        #expect(AppPreferences(defaults: defaults).dashboard == [WidgetSlot(kind: .sensors, span: 2), WidgetSlot(kind: .power, span: 1)])
+        defaults.removeObject(forKey: "dashboard")
+        #expect(AppPreferences(defaults: defaults).dashboard == WidgetSlot.defaultBoard)
+    }
+}

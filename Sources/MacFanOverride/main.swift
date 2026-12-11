@@ -43,13 +43,13 @@ if arguments.elementsEqual(["--telemetry"]) {
     }
     if let note = fans.note { print(note) }
     if case let .values(samples, time) = temperatures {
-        print(L("Температуры · ", "Temperatures · ") + ISO8601DateFormatter().string(from: time))
+        print(L("Temperatures · ") + ISO8601DateFormatter().string(from: time))
         for sensor in samples { print(sensor.menuTitle) }
         if case .measured(let disk) = drive { print(disk.menuTitle) }
         if fans.note == nil, samples.contains(where: { $0.celsius != nil }) { exit(0) }
     } else {
         if case .measured(let disk) = drive { print(disk.menuTitle) }
-        else { print(L("Для этой модели пока нет проверенных датчиков", "No verified sensors for this model")) }
+        else { print(L("No verified sensors for this model")) }
     }
     exit(1)
 }

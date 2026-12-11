@@ -190,7 +190,13 @@ final class AppPreferences {
         set { setJSON(newValue, Key.appScenarios, current: appScenarios) }
     }
     var dashboard: [WidgetSlot] {
-        get { json(Key.dashboard, WidgetSlot.defaultBoard) }
+        get {
+            // Kinds are decoded by name so a board saved with a since-removed widget (fan speed) keeps the rest.
+            struct Stored: Decodable { let kind: String; let span: Int }
+            guard let data = defaults.data(forKey: Key.dashboard),
+                  let stored = try? JSONDecoder().decode([Stored].self, from: data) else { return WidgetSlot.defaultBoard }
+            return stored.compactMap { slot in WidgetKind(rawValue: slot.kind).map { WidgetSlot(kind: $0, span: slot.span) } }
+        }
         set { setJSON(newValue, Key.dashboard, current: dashboard) }
     }
     var lookAheadMinutes: Int {
@@ -279,7 +285,7 @@ final class AppPreferences {
                 value += " " + trend
             }
             fields.append(value)
-            let sensorName = sensor?.displayName ?? text("Датчик", "Sensor") + " " + sensorID
+            let sensorName = sensor?.displayName ?? L("Sensor") + " " + sensorID
             details.append(sensorName + " · " + value)
         }
         if layout.fan != .none {
@@ -305,7 +311,7 @@ final class AppPreferences {
         }
         if menuBarProfile, let profile {
             fields.append(profile)
-            details.append(text("Профиль", "Profile") + " · " + profile)
+            details.append(L("Profile") + " · " + profile)
         }
         return MenuBarReading(title: fields.joined(separator: " · "),
                               help: details.joined(separator: "\n"), icon: layout.icon)
@@ -324,7 +330,9 @@ final class AppPreferences {
         }
     }
 
-    func text(_ ru: String, _ en: String) -> String { usesRussian ? ru : en }
+    var stringsURL: URL? { usesRussian ? Self.russianStrings : Self.englishStrings }
+    private static let russianStrings = Bundle.main.url(forResource: "ru", withExtension: "lproj")
+    private static let englishStrings = Bundle.main.url(forResource: "en", withExtension: "lproj")
 
     func temperature(_ celsius: Double?) -> String {
         formattedTemperature(celsius, tenths: preciseTemperatures, space: " ")
@@ -345,4 +353,9 @@ struct AppStat: Codable, Equatable, Sendable {
     var seconds: Double
 }
 
-func L(_ ru: String, _ en: String) -> String { AppPreferences.shared.text(ru, en) }
+/// Looks `text` up in Localizable.xcstrings in the language chosen in Settings, which may differ from the system one.
+/// Reads from that language's .lproj: overriding `locale` instead makes Foundation reparse the table on every call (~40x slower).
+func L(_ text: LocalizedStringResource) -> String {
+    guard let strings = AppPreferences.shared.stringsURL else { return String(localized: text) }
+    return String(localized: LocalizedStringResource(text.defaultValue, table: text.table, bundle: .atURL(strings)))
+}

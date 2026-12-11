@@ -66,23 +66,23 @@ private struct DashboardHeader: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(L("Сценарий: ", "Scenario: ") + model.scenarioLabel)
+                .accessibilityLabel(L("Scenario: ") + model.scenarioLabel)
                 .popover(isPresented: $menuOpen, arrowEdge: .bottom) { ScenarioMenu(open: $menuOpen) }
             }
             Button(action: model.onBoost) {
-                Label(model.boost ? L("Стоп", "Stop") : "Boost", systemImage: "bolt.fill")
+                Label(model.boost ? L("Stop") : "Boost", systemImage: "bolt.fill")
             }
             .buttonStyle(FlatButtonStyle(fill: model.boost ? Color(hex: "#FF9F0A") : Tone.card2,
                                          foreground: model.boost ? Color(hex: "#1B1B1E") : Tone.text,
                                          height: 30, padding: 11, radius: 8, font: .ui(12.5, .semibold)))
-            .help(L("Все вентиляторы на максимум на 5 минут", "All fans at full speed for 5 minutes"))
+            .help(L("All fans at full speed for 5 minutes"))
             Button { model.customizing.toggle() } label: {
-                Label(model.customizing ? L("Готово", "Done") : L("Настроить", "Customize"), systemImage: "square.grid.2x2")
+                Label(model.customizing ? L("Done") : L("Customize"), systemImage: "square.grid.2x2")
             }
             .buttonStyle(FlatButtonStyle(fill: model.customizing ? model.accent : Tone.card2,
                                          foreground: model.customizing ? .white : Tone.text,
                                          height: 30, padding: 11, radius: 8, font: .ui(12.5, .semibold)))
-            .help(L("Настроить дашборд", "Customize dashboard"))
+            .help(L("Customize dashboard"))
             .accessibilityAddTraits(model.customizing ? .isSelected : [])
         }
         .frame(minHeight: 40)
@@ -95,7 +95,7 @@ private struct ScenarioMenu: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(L("СЦЕНАРИЙ", "SCENARIO")).font(.ui(10.5, .semibold)).tracking(0.6).foregroundStyle(Tone.text3)
+            Text(L("SCENARIO")).font(.ui(10.5, .semibold)).tracking(0.6).foregroundStyle(Tone.text3)
                 .padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 4)
             ForEach([Scenario.autoID] + model.scenarios.map(\.id), id: \.self) { id in
                 let on = model.prefs.scenarioID == id
@@ -122,7 +122,7 @@ private struct ScenarioMenu: View {
                 model.scenarioCard = model.prefs.scenarioID
                 model.screen = .scenarios
             } label: {
-                Label(L("Настроить сценарии…", "Tune scenarios…"), systemImage: "slider.horizontal.3")
+                Label(L("Tune scenarios…"), systemImage: "slider.horizontal.3")
                     .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                     .contentShape(Rectangle())
             }
@@ -143,12 +143,11 @@ private struct HelperBanner: View {
         HStack(spacing: 10) {
             Image(systemName: "exclamationmark.triangle").font(.ui(14, .semibold)).foregroundStyle(Tone.warn)
             VStack(alignment: .leading, spacing: 1) {
-                Text(model.needsHelper ? L("Для управления вентиляторами нужен помощник", "Fan control needs the helper")
-                                       : L("Профиль пока не действует", "The profile is not in effect yet"))
+                Text(model.needsHelper ? L("Fan control needs the helper")
+                                       : L("The profile is not in effect yet"))
                     .font(.ui(12.5, .semibold))
                 Text(model.needsHelper && model.isAdaptive
-                     ? L("Пока он не установлен, вентиляторами управляет macOS, а Adaptive AI только советует.",
-                         "Until it is installed, macOS drives the fans and Adaptive AI only advises.")
+                     ? L("Until it is installed, macOS drives the fans and Adaptive AI only advises.")
                      : model.notice)
                     .font(.ui(11.5)).foregroundStyle(Tone.text2).lineLimit(2)
             }
@@ -181,7 +180,7 @@ private struct FansCard: View {
                 }
                 Spacer(minLength: 0)
                 if model.fans.isEmpty {
-                    Text(L("Нет данных о вентиляторах", "No fan readings")).foregroundStyle(Tone.text3)
+                    Text(L("No fan readings")).foregroundStyle(Tone.text3)
                     Spacer(minLength: 0)
                 }
             }
@@ -214,21 +213,16 @@ private struct FanGauge: View {
                 Circle().trim(from: 0, to: 0.75)
                     .stroke(Tone.track, style: StrokeStyle(lineWidth: line, lineCap: .round))
                     .rotationEffect(.degrees(135))
-                Circle().trim(from: 0, to: 0.75 * fraction)
-                    .stroke(arc, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                    .rotationEffect(.degrees(135))
-                    .animation(.easeOut(duration: 0.6), value: fraction)
+                GaugeArc(fraction: fraction, color: arc, lineWidth: line)
                 SpinningFan(rpm: rpm, size: (size * 0.74).rounded(), hub: arc)
             }
             .padding(line / 2)
             .frame(width: size, height: size)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text(fan.actual.map(groupedRPM) ?? "—").font(.ui(15, .semibold)).monospacedDigit()
-                    .contentTransition(.numericText(value: rpm))
-                    .animation(.default, value: fan.actual)
                 Text("rpm").font(.ui(11)).foregroundStyle(Tone.text2)
             }
-            Text("\(name) · \(idle ? L("Стоит", "Idle") : "\(percent)%")")
+            Text("\(name) · \(idle ? L("Idle") : "\(percent)%")")
                 .font(.ui(11)).monospacedDigit().foregroundStyle(idle ? Tone.text2 : Tone.text3)
                 .padding(.horizontal, 7).frame(height: 18)
                 .background(idle ? Tone.card2 : .clear, in: Capsule())
@@ -240,9 +234,9 @@ private struct FanGauge: View {
 
     private var name: String {
         switch model.fans.count {
-        case 1: return L("Вентилятор", "Fan")
-        case 2: return index == 0 ? L("Левый", "Left") : L("Правый", "Right")
-        default: return L("Вентилятор \(index + 1)", "Fan \(index + 1)")
+        case 1: return L("Fan")
+        case 2: return index == 0 ? L("Left") : L("Right")
+        default: return L("Fan \(index + 1)")
         }
     }
 }
@@ -254,22 +248,21 @@ private struct TemperatureColumn: View {
         let temp = model.cpu
         let perMinute = model.trend
         VStack(alignment: .leading, spacing: 6) {
-            Text(L("Средняя по ядрам CPU", "CPU Core Average")).font(.ui(11)).foregroundStyle(Tone.text2)
+            Text(L("CPU Core Average")).font(.ui(11)).foregroundStyle(Tone.text2)
+            // No numericText transition: its blur is drawn on the CPU at full frame rate on every 2 s reading.
             Text(temp.map { displayDegrees($0, digits: 1) + "°" } ?? "—")
                 .font(.system(size: 42, weight: .semibold)).tracking(-1.26).monospacedDigit()
                 .foregroundStyle(temp.map(Tone.temperature) ?? Tone.text3)
-                .contentTransition(.numericText(value: temp ?? 0))
-                .animation(.default, value: temp)
             HStack(spacing: 5) {
                 Image(systemName: "arrow.right").font(.ui(11, .bold))
                     .rotationEffect(.degrees(perMinute > 0.3 ? -40 : perMinute < -0.3 ? 40 : 0))
-                Text(String(format: "%+.1f°/%@", (perMinute * 10).rounded() / 10 + 0, L("мин", "min")))
+                Text(String(format: "%+.1f°/%@", (perMinute * 10).rounded() / 10 + 0, L("min")))
             }
             .font(.ui(11.5)).monospacedDigit().foregroundStyle(Tone.text2)
             if model.isAdaptive, !model.needsHelper, !model.boost, let target = model.activeParams?.target {
                 HStack(spacing: 5) {
                     Line().stroke(Tone.yellow, style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])).frame(width: 10, height: 1)
-                    Text(L("Цель ", "Target ") + displayDegrees(Double(target), digits: 0) + "°")
+                    Text(L("Target ") + displayDegrees(Double(target), digits: 0) + "°")
                 }
                 .font(.ui(11)).foregroundStyle(Tone.text2)
                 .padding(.horizontal, 8).frame(height: 20)
@@ -334,12 +327,12 @@ private struct WidgetBoard: View {
             }
             if model.customizing {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label(L("Добавить виджет", "Add widget"), systemImage: "plus")
+                    Label(L("Add widget"), systemImage: "plus")
                         .font(.ui(12, .semibold)).foregroundStyle(Tone.text2)
                     FlowChips(kinds: missing)
                     Spacer(minLength: 0)
-                    Text(missing.isEmpty ? L("Все виджеты уже на доске", "All widgets are on the board")
-                                         : L("Каждый виджет — отдельный модуль", "Each widget is a separate module"))
+                    Text(missing.isEmpty ? L("All widgets are on the board")
+                                         : L("Each widget is a separate module"))
                         .font(.ui(11)).foregroundStyle(Tone.text3)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 12)
@@ -413,10 +406,9 @@ private struct WidgetCard: View {
 
     private var meta: String {
         switch slot.kind {
-        case .forecast: return model.needsHelper ? L("только совет", "advice only") : "+\(model.prefs.lookAheadMinutes) " + L("мин", "min")
+        case .forecast: return model.needsHelper ? L("advice only") : "+\(model.prefs.lookAheadMinutes) " + L("min")
         case .sensors: return model.prefs.unit.symbol
-        case .history: return L("5 мин", "5 min")
-        case .power: return L("система", "system")
+        case .power: return L("system")
         case .heat: return "CPU %"
         case .system, .quick: return ""
         }
@@ -427,7 +419,6 @@ private struct WidgetCard: View {
         case .forecast: ForecastWidget()
         case .sensors: SensorsWidget(columns: slot.span)
         case .system: SystemWidget(columns: slot.span)
-        case .history: HistoryWidget()
         case .power: PowerWidget()
         case .quick: QuickWidget()
         case .heat: HeatWidget()
@@ -438,15 +429,15 @@ private struct WidgetCard: View {
         let title = slot.kind.title
         let resizable = slot.kind.spans.count > 1
         return HStack(spacing: 3) {
-            iconButton("chevron.left", L("Сдвинуть «\(title)» раньше", "Move \(title) earlier"), enabled: index > 0) { move(-1) }
-            iconButton("chevron.right", L("Сдвинуть «\(title)» дальше", "Move \(title) later"), enabled: index < count - 1) { move(1) }
+            iconButton("chevron.left", L("Move \(title) earlier"), enabled: index > 0) { move(-1) }
+            iconButton("chevron.right", L("Move \(title) later"), enabled: index < count - 1) { move(1) }
             Button { model.setBoard { $0[index].span = slot.span == 2 ? 1 : 2 } } label: {
                 Text(slot.span == 2 ? "2×" : "1×").font(.ui(11, .semibold)).padding(.horizontal, 6).frame(height: 24).contentShape(Rectangle())
             }
             .buttonStyle(.plain).disabled(!resizable).opacity(resizable ? 1 : 0.3)
-            .accessibilityLabel(resizable ? (slot.span == 2 ? L("Сузить «\(title)»", "Make \(title) narrow") : L("Расширить «\(title)»", "Make \(title) wide"))
-                                          : L("У «\(title)» один размер", "\(title) has one size"))
-            iconButton("xmark", L("Убрать «\(title)»", "Remove \(title)"), enabled: true, tint: Tone.dangerText) {
+            .accessibilityLabel(resizable ? (slot.span == 2 ? L("Make \(title) narrow") : L("Make \(title) wide"))
+                                          : L("\(title) has one size"))
+            iconButton("xmark", L("Remove \(title)"), enabled: true, tint: Tone.dangerText) {
                 model.setBoard { $0.remove(at: index) }
             }
         }
@@ -490,8 +481,8 @@ private struct ForecastWidget: View {
             ForecastChart(forecast: model.forecast, setpoint: setpoint)
                 .frame(width: 200, height: 72)
                 .accessibilityElement()
-                .accessibilityLabel(L("Сейчас ", "Temperature now ") + (model.cpu.map { displayDegrees($0, digits: 1) } ?? "—") +
-                                    L("°, прогноз пика ", "°, forecast peak ") + "\(Int(model.forecast.peak.rounded()))°")
+                .accessibilityLabel(L("Temperature now ") + (model.cpu.map { displayDegrees($0, digits: 1) } ?? "—") +
+                                    L("°, forecast peak ") + "\(Int(model.forecast.peak.rounded()))°")
         }
     }
 }
@@ -583,7 +574,7 @@ private struct SensorsWidget: View {
     var body: some View {
         let tiles = Array(model.sensorSummary.prefix(columns == 2 ? 6 : 3))
         if tiles.isEmpty {
-            Text(L("Чтение датчиков…", "Reading sensors…")).font(.ui(11.5)).foregroundStyle(Tone.text3)
+            Text(L("Reading sensors…")).font(.ui(11.5)).foregroundStyle(Tone.text3)
         }
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: columns), alignment: .leading, spacing: 7) {
             ForEach(tiles.indices, id: \.self) { i in
@@ -613,14 +604,14 @@ private struct SystemWidget: View {
         let info = MachineInfo.current
         let limits = model.limits
         let rows: [(String, String, Bool)] = [
-            (L("Модель", "Model"), info.model, false),
-            (L("Чип", "Chip"), info.chip, false),
+            (L("Model"), info.model, false),
+            (L("Chip"), info.chip, false),
             ("macOS", info.macOS, false),
-            (L("Помощник", "Helper"), model.needsHelper ? L("Не установлен", "Not installed") : L("Установлен", "Installed"), model.needsHelper),
-            (L("Память", "Memory"), info.memory, false),
-            (L("Вентиляторы", "Fans"), "\(model.fans.count) · " + groupedRPM(limits.lowerBound) + "–" + groupedRPM(limits.upperBound) + " rpm", false),
-            (L("Датчики", "Sensors"), L("найдено \(model.sensors.count)", "\(model.sensors.count) found"), false),
-            (L("Аптайм", "Uptime"), uptime, false)
+            (L("Helper"), model.needsHelper ? L("Not installed") : L("Installed"), model.needsHelper),
+            (L("Memory"), info.memory, false),
+            (L("Fans"), "\(model.fans.count) · " + groupedRPM(limits.lowerBound) + "–" + groupedRPM(limits.upperBound) + " rpm", false),
+            (L("Sensors"), L("\(model.sensors.count) found"), false),
+            (L("Uptime"), uptime, false)
         ]
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 18), count: columns), alignment: .leading, spacing: 5) {
             ForEach(Array(rows.prefix(columns == 2 ? 8 : 4).enumerated()), id: \.offset) { _, row in
@@ -637,45 +628,7 @@ private struct SystemWidget: View {
     private var uptime: String {
         let minutes = Int(ProcessInfo.processInfo.systemUptime / 60)
         let d = minutes / 1440, h = minutes / 60 % 24, m = minutes % 60
-        return d > 0 ? L("\(d) д \(h) ч", "\(d) d \(h) h") : L("\(h) ч \(m) мин", "\(h) h \(m) min")
-    }
-}
-
-private struct HistoryWidget: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let values = model.rpmHistory
-        let average = values.isEmpty ? 0 : values.reduce(0, +) / Double(values.count)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
-                HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    Text(values.isEmpty ? "—" : groupedRPM(Int(average))).font(.ui(20, .semibold))
-                    Text(L(" сред.", " avg")).font(.ui(11)).foregroundStyle(Tone.text2)
-                }
-                Text(L("пик ", "peak ") + (values.max().map { groupedRPM(Int($0)) } ?? "—")).font(.ui(12)).foregroundStyle(Tone.text2)
-            }
-            .monospacedDigit()
-            let accent = model.accent
-            let top = Double(model.limits.upperBound), floor = Double(max(0, model.limits.lowerBound - 300))
-            Canvas { context, size in
-                guard values.count > 1 else { return }
-                var line = Path()
-                for (i, r) in values.enumerated() {
-                    let p = CGPoint(x: CGFloat(i) / CGFloat(values.count - 1) * size.width,
-                                    y: size.height - 2 - CGFloat((min(top, max(floor, r)) - floor) / (top - floor)) * (size.height - 4))
-                    i == 0 ? line.move(to: p) : line.addLine(to: p)
-                }
-                var area = line
-                area.addLine(to: CGPoint(x: size.width, y: size.height))
-                area.addLine(to: CGPoint(x: 0, y: size.height))
-                area.closeSubpath()
-                context.fill(area, with: .color(accent.opacity(0.16)))
-                context.stroke(line, with: .color(accent), style: StrokeStyle(lineWidth: 1.8, lineJoin: .round))
-            }
-            .frame(height: 44)
-            .accessibilityLabel(L("Обороты за 5 минут", "Fan speed, last 5 minutes"))
-        }
+        return d > 0 ? L("\(d) d \(h) h") : L("\(h) h \(m) min")
     }
 }
 
@@ -693,16 +646,16 @@ private struct PowerWidget: View {
                 }
                 .monospacedDigit()
                 part("GPU", gpu, total, Tone.cyan, available: power.gpu != nil)
-                part(L("Прочее", "Rest"), total - gpu, total, model.accent, available: true)
+                part(L("Rest"), total - gpu, total, model.accent, available: true)
             }
         } else {
-            Text(L("Этот Mac не сообщает мощность", "This Mac does not report power")).font(.ui(11.5)).foregroundStyle(Tone.text3)
+            Text(L("This Mac does not report power")).font(.ui(11.5)).foregroundStyle(Tone.text3)
         }
     }
 
     private func part(_ name: String, _ watts: Double, _ total: Double, _ color: Color, available: Bool) -> some View {
         HStack(spacing: 8) {
-            Text(name).foregroundStyle(Tone.text2).frame(width: 42, alignment: .leading)
+            Text(name).foregroundStyle(Tone.text2).lineLimit(1).fixedSize().frame(minWidth: 52, alignment: .leading)
             Bar(fraction: available ? watts / max(1, total) : 0, color: color, height: 5)
             Text(available ? String(format: "%.1f W", watts) : "—").frame(width: 46, alignment: .trailing)
         }
@@ -715,9 +668,9 @@ private struct QuickWidget: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            action(model.boost ? L("Остановить буст", "Stop boost") : L("Буст на 5 мин", "Boost 5 min"), "bolt.fill", on: model.boost, action: model.onBoost)
+            action(model.boost ? L("Stop boost") : L("Boost 5 min"), "bolt.fill", on: model.boost, action: model.onBoost)
             ForEach(["gaming", "silent"], id: \.self) { id in
-                action(L("Сценарий «\(model.scenarioName(id))»", "\(model.scenarioName(id)) scenario"), Scenario.symbol(id),
+                action(L("\(model.scenarioName(id)) scenario"), Scenario.symbol(id),
                        on: model.isAdaptive && model.prefs.scenarioID == id && !model.boost) {
                     model.onSelect(CoolingPreset.adaptiveID)
                     model.onScenario(id)
@@ -743,7 +696,7 @@ private struct HeatWidget: View {
     var body: some View {
         let palette = ["#147EFB", "#1F9BD8", "#8E8E93", "#BF5AF2", "#E87D0D"]
         if model.heat.isEmpty {
-            Text(L("Собираем загрузку процессов…", "Sampling process load…")).font(.ui(11.5)).foregroundStyle(Tone.text3)
+            Text(L("Sampling process load…")).font(.ui(11.5)).foregroundStyle(Tone.text3)
         }
         VStack(spacing: 7) {
             ForEach(model.heat, id: \.pid) { source in
@@ -770,11 +723,11 @@ private struct HeatWidget: View {
 
 extension AppModel {
     var statusPill: (text: String, color: Color) {
-        if needsHelper { return (L("Нужен помощник", "Helper needed"), Tone.warn) }
+        if needsHelper { return (L("Helper needed"), Tone.warn) }
         if boost { return ("Boost", Color(hex: "#FF9F0A")) }
-        if selectedID == CoolingPreset.system.id { return (L("Управляет macOS", "macOS in control"), Tone.text3) }
-        if activeID == selectedID { return (L("Управляет", "Controlling"), Tone.green) }
-        return (L("Запуск…", "Starting…"), Tone.text3)
+        if selectedID == CoolingPreset.system.id { return (L("macOS in control"), Tone.text3) }
+        if activeID == selectedID { return (L("Controlling"), Tone.green) }
+        return (L("Starting…"), Tone.text3)
     }
 
     var profileSubtitle: String {
@@ -782,33 +735,32 @@ extension AppModel {
         let params = activeParams
         if needsHelper {
             return isAdaptive && params != nil
-                ? L("Только советует · \(scenarioLabel) держал бы \(params!.target)°", "Advising only · \(scenarioLabel) would hold \(params!.target)°")
-                : L("«\(preset.displayName)» начнёт работу после установки помощника", "\(preset.displayName) starts once the helper is installed")
+                ? L("Advising only · \(scenarioLabel) would hold \(params!.target)°")
+                : L("\(preset.displayName) starts once the helper is installed")
         }
-        if boost { return L("Все вентиляторы на максимуме", "All fans at full speed") }
+        if boost { return L("All fans at full speed") }
         switch preset.id {
         case CoolingPreset.adaptiveID:
             guard let params else { return scenarioLabel }
-            return L("\(scenarioLabel) · держит \(params.target)° · до \(groupedRPM(params.ceiling)) rpm",
-                     "\(scenarioLabel) · holds \(params.target)° · up to \(groupedRPM(params.ceiling)) rpm")
-        case CoolingPreset.system.id: return L("Вентиляторы идут по стандартной кривой Apple", "Fans follow the default Apple curve")
+            return L("\(scenarioLabel) · holds \(params.target)° · up to \(groupedRPM(params.ceiling)) rpm")
+        case CoolingPreset.system.id: return L("Fans follow the default Apple curve")
         case CoolingPreset.silentID:
             let cap = preset.rules.first.flatMap { rule -> Int? in if case let .points(_, pts) = rule { return pts.last?.rpm }; return nil }
-            return L("Вентиляторы не выше ", "Fans stay under ") + groupedRPM(cap ?? 2200) + " RPM"
-        case CoolingPreset.turbo.id: return L("Все вентиляторы на максимуме", "All fans at full speed")
+            return L("Fans stay under ") + groupedRPM(cap ?? 2200) + " RPM"
+        case CoolingPreset.turbo.id: return L("All fans at full speed")
         default:
             switch preset.rules.first {
-            case let .fixed(rpm)?: return L("Фиксированно ", "Fixed ") + groupedRPM(rpm) + " RPM"
-            case let .adaptive(_, goal, cap)?: return "Adaptive · " + goal.displayName + L(" · предел ", " · ceiling ") + groupedRPM(cap)
-            default: return L("Своя кривая", "Custom curve") + (preset.linkedFans ? "" : L(" · вентиляторы раздельно", " · fans separate"))
+            case let .fixed(rpm)?: return L("Fixed ") + groupedRPM(rpm) + " RPM"
+            case let .adaptive(_, goal, cap)?: return "Adaptive · " + goal.displayName + L(" · ceiling ") + groupedRPM(cap)
+            default: return L("Custom curve") + (preset.linkedFans ? "" : L(" · fans separate"))
             }
         }
     }
 
     func scenarioSummary(_ id: String) -> String {
-        if id == Scenario.autoID { return L("Сейчас ", "Now ") + scenarioName(autoScenarioID) }
+        if id == Scenario.autoID { return L("Now ") + scenarioName(autoScenarioID) }
         guard let p = scenario(id)?.params(limits: limits) else { return "" }
-        return L("держит \(p.target)° · ≤ \(groupedRPM(p.ceiling)) rpm", "holds \(p.target)° · ≤ \(groupedRPM(p.ceiling)) rpm")
+        return L("holds \(p.target)° · ≤ \(groupedRPM(p.ceiling)) rpm")
     }
 
     var forecast: Forecast {
@@ -823,28 +775,27 @@ extension AppModel {
         let rpm = groupedRPM(target)
         let minutes = prefs.lookAheadMinutes
         if needsHelper {
-            return (L("Поднял бы до \(rpm) RPM сейчас", "Would ramp to \(rpm) RPM now"),
-                    L("Прогноз \(peak)° через ~\(minutes) мин. Установите помощника, чтобы он действовал.",
-                      "Predicted \(peak)° in ~\(minutes) min. Install the helper to let it act."))
+            return (L("Would ramp to \(rpm) RPM now"),
+                    L("Predicted \(peak)° in ~\(minutes) min. Install the helper to let it act."))
         }
         if boost {
             let back = boostReturnName ?? CoolingPreset.system.displayName
-            return (L("Буст — полная скорость", "Boost — full speed"), L("Затем вернётся «\(back)»", "Then back to \(back)"))
+            return (L("Boost — full speed"), L("Then back to \(back)"))
         }
         guard isAdaptive, let setpoint = activeParams?.target else {
-            return (L("Управляет «\(selected.displayName)»", "\(selected.displayName) is in control"),
-                    L("Прогноз продолжает работать для сравнения", "Forecast keeps running so you can compare"))
+            return (L("\(selected.displayName) is in control"),
+                    L("Forecast keeps running so you can compare"))
         }
         let why = prefs.scenarioID == Scenario.autoID && !autoReason.isEmpty
-            ? L("Auto выбрал «\(scenarioName(autoScenarioID))»: \(autoReason). ", "Auto chose \(scenarioName(autoScenarioID)): \(autoReason). ") : ""
+            ? L("Auto chose \(scenarioName(autoScenarioID)): \(autoReason). ") : ""
         if Double(peak) > Double(setpoint) + 1.5 {
-            return (L("Прогноз \(peak)° через ~\(minutes) мин", "Predicted \(peak)° in ~\(minutes) min"),
-                    why + L("Заранее поднимаем до \(rpm) rpm.", "Ramping to \(rpm) rpm early."))
+            return (L("Predicted \(peak)° in ~\(minutes) min"),
+                    why + L("Ramping to \(rpm) rpm early."))
         }
         if let now = cpu, now < Double(setpoint) - 6 {
-            return (L("Прохладно", "Running cool"), why + L("Снижаем до \(rpm) rpm.", "Easing to \(rpm) rpm."))
+            return (L("Running cool"), why + L("Easing to \(rpm) rpm."))
         }
-        return (L("Держим \(setpoint)°", "Holding \(setpoint)°"), why + L("Ровно на \(rpm) rpm.", "Steady at \(rpm) rpm."))
+        return (L("Holding \(setpoint)°"), why + L("Steady at \(rpm) rpm."))
     }
 
     /// Six headline sensors: P- and E-core averages, GPU, SSD, battery, then whatever else is read.
@@ -856,12 +807,12 @@ extension AppModel {
         }
         func value(_ id: String) -> Double? { s.first { $0.id == id }?.celsius }
         var out: [(String, Double?)] = [
-            (L("CPU P-ядра", "CPU P-cores"), average("CPU Performance Core")),
-            (L("CPU E-ядра", "CPU E-cores"), average("CPU Efficiency Core")),
+            (L("CPU P-cores"), average("CPU Performance Core")),
+            (L("CPU E-cores"), average("CPU Efficiency Core")),
             ("GPU", value("gpu.average")),
             ("SSD", value("ssd.internal")),
-            (L("Аккумулятор", "Battery"), value("TB0T")),
-            (L("Питание", "Power"), value("pmu.average"))
+            (L("Battery"), value("TB0T")),
+            (L("Power"), value("pmu.average"))
         ].filter { $0.1 != nil }
         for sensor in s where out.count < 6 && sensor.celsius != nil && !out.contains(where: { $0.0 == sensor.displayName }) {
             out.append((sensor.displayName, sensor.celsius))

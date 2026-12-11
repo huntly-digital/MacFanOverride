@@ -55,7 +55,7 @@ swiftlint --fix && swiftlint lint --strict
 - Swift 6 with strict concurrency; the build must have no warnings.
 - No third-party dependencies, analytics or network access. The app is meant to stay small and auditable.
 - Anything that touches the helper, XPC protocol or SMC writes needs a note on how it was tested on real hardware, and the safety rules must hold: the helper returns fans to macOS on lease expiry, sleep, thermal limit and any write failure.
-- User-facing strings need both English and Russian.
+- User-facing strings are English in code, wrapped in `L("…")`, and translated in `Sources/MacFanOverride/Resources/Localizable.xcstrings`. Xcode adds new strings to the catalog when you build; add the Russian translation there. Helper messages are English keys of the same catalog.
 - Add a line to [CHANGELOG.md](CHANGELOG.md) under **Unreleased**.
 
 ## Security issues

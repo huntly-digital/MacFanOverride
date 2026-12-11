@@ -53,22 +53,33 @@ final class CoolingCoordinator {
     private var generation = 0
     private var lastPoll = -Double.infinity
     private var lastReadback = -Double.infinity
-    private var notice: (String, String)?
-    private var failure: (ru: String, en: String, readings: String)?
+    private var notice: LocalizedStringResource?
+    private var failure: (text: LocalizedStringResource, readings: String)?
     private var blockedPreset: CoolingPreset?
     private var unavailableFans = Set<Int>()
     private var updatingHelper = false
     private var attemptedUpdate = false
-    private var updateError: (ru: String, en: String)?
+    private var updateError: LocalizedStringResource?
     var onChange: (() -> Void)?
     var onActivationFailure: (() -> Void)?
 
     convenience init() {
         let service = CoolingClient.service
         let installedBuild = CoolingClient.installedHelperBuild
+        // SMAppService.status is a synchronous call into backgroundtaskmanagementd, and the UI reads it
+        // dozens of times per poll. One answer per second is enough; (re)registering drops the cached one.
+        var cached: (status: SMAppService.Status, at: TimeInterval)?
+        let status = {
+            let now = ProcessInfo.processInfo.systemUptime
+            if let cached, now - cached.at < 1 { return cached.status }
+            let fresh = service.status
+            cached = (fresh, now)
+            return fresh
+        }
         self.init(channel: CoolingClient(), controlAvailable: installedBuild != nil,
-                  serviceStatus: { service.status }, register: { try service.register() },
-                  expectedHelperBuild: installedBuild)
+                  serviceStatus: status, register: { cached = nil; try service.register() },
+                  expectedHelperBuild: installedBuild,
+                  refreshRegistration: { cached = nil; try await CoolingClient.refreshRegistration(); cached = nil })
     }
 
     init(channel: CoolingChannel, controlAvailable: Bool, serviceStatus: @escaping () -> SMAppService.Status,
@@ -128,12 +139,12 @@ final class CoolingCoordinator {
         return [0, 1].contains { !unavailableFans.contains($0) && !waitingFans.contains($0) && !reply.qualified.contains($0) }
     }
     var setupTitle: String {
-        guard controlAvailable else { return L("Помощник недоступен", "Helper unavailable") }
-        if enabled && version(of: reply) == .older { return L("Обновить помощника", "Update helper") }
+        guard controlAvailable else { return L("Helper unavailable") }
+        if enabled && version(of: reply) == .older { return L("Update helper") }
         switch serviceStatus() {
-        case .enabled: return L("Проверить вентиляторы…", "Check fans…")
-        case .requiresApproval: return L("Разрешить в macOS…", "Allow in macOS…")
-        default: return L("Подключить помощник…", "Connect helper…")
+        case .enabled: return L("Check fans…")
+        case .requiresApproval: return L("Allow in macOS…")
+        default: return L("Connect helper…")
         }
     }
     private var qualifying: Bool {
@@ -173,27 +184,27 @@ final class CoolingCoordinator {
     }
 
     func actionTitle(for preset: CoolingPreset) -> String {
-        if updatingHelper { return L("Обновляем помощника…", "Updating helper…") }
+        if updatingHelper { return L("Updating helper…") }
         if enabled && action(for: preset) == .wait && version(of: reply) != .current {
-            return L("Ожидаем ответа службы…", "Waiting for helper…")
+            return L("Waiting for helper…")
         }
         switch action(for: preset) {
         case .unavailable:
-            if pairedControl && manualFans(preset).count == 1 { return L("Смешанный режим недоступен", "Mixed mode unavailable") }
-            return L("Ручной режим недоступен", "Manual control unavailable")
+            if pairedControl && manualFans(preset).count == 1 { return L("Mixed mode unavailable") }
+            return L("Manual control unavailable")
         case .setup: return setupTitle
-        case .qualify: return L("Проверить вентилятор…", "Check fan…")
+        case .qualify: return L("Check fan…")
         case .wait:
             if pairedControl, session == nil, reply?.systemControlConfirmed == false {
-                return L("Ожидаем авто…", "Waiting for Auto…")
+                return L("Waiting for Auto…")
             }
-            if reply?.state == "starting" { return L("Разгон…", "Spinning up…") }
+            if reply?.state == "starting" { return L("Spinning up…") }
             if !qualifying && manualFans(preset).contains(where: waitingFans.contains) {
-                return L("Ожидание запуска", "Waiting for spin-up")
+                return L("Waiting for spin-up")
             }
-            return L("Проверяем вентилятор…", "Checking fan…")
+            return L("Checking fan…")
         case .activate:
-            return preset.id == CoolingPreset.system.id ? L("Включить авто", "Use System Auto") : L("Применить профиль", "Apply profile")
+            return preset.id == CoolingPreset.system.id ? L("Use System Auto") : L("Apply profile")
         }
     }
 
@@ -209,96 +220,92 @@ final class CoolingCoordinator {
         let action = action(for: preset)
         if let state = reply?.state, ["conflict", "recovery"].contains(state) { return statusText }
         if reply?.pairedControl == false && action == .unavailable {
-            return L("Ручное управление недоступно для текущего состояния контроллера.", "Manual control is unavailable for the current controller state.")
+            return L("Manual control is unavailable for the current controller state.")
         }
         if pairedControl && action == .unavailable && manualFans(preset).count == 1 {
-            return L("Для этой модели выберите скорость или кривую для обоих вентиляторов. Управление одним при втором в авто пока не подтверждено.",
-                     "Choose a speed or curve for both fans on this model. Independent control while the other fan stays in Auto is unverified.")
+            return L("Choose a speed or curve for both fans on this model. Independent control while the other fan stays in Auto is unverified.")
         }
         if action == .wait && !updatingHelper && !qualifying && version(of: reply) == .current {
             let stopped = manualFans(preset).filter(waitingFans.contains)
             if !stopped.isEmpty {
                 let fans = stopped.map { "F" + String($0) }.joined(separator: ", ")
-                return L("macOS остановила \(fans). Попробуйте снова после запуска вентиляторов.",
-                         "macOS has stopped \(fans). Try again after the fans spin up.")
+                return L("macOS has stopped \(fans). Try again after the fans spin up.")
             }
         }
         guard action == .unavailable, !pairedControl else { return statusText }
         let rejected = manualFans(preset).filter { unavailableFans.contains($0) && !waitingFans.contains($0) }
             .map { "F" + String($0) }.joined(separator: ", ")
         let name = preset.displayName
-        var text = L("Профиль «\(name)» недоступен. Контроллер отклонил ручной режим (\(rejected)).",
-                     "“\(name)” is unavailable. The controller rejected manual control (\(rejected)).")
-        if activeProfileID == CoolingPreset.system.id { text += L(" Охлаждением управляет macOS.", " macOS controls cooling.") }
+        var text = L("“\(name)” is unavailable. The controller rejected manual control (\(rejected)).")
+        if activeProfileID == CoolingPreset.system.id { text += L(" macOS controls cooling.") }
         return text
     }
 
     var statusText: String {
-        if !controlAvailable { return L("Управление вентиляторами доступно в установленном MacFanOverride.", "Fan control is available in the installed MacFanOverride app.") }
-        if updatingHelper { return L("macOS обновляет фоновую службу MacFanOverride.", "macOS is updating the MacFanOverride background service.") }
+        if !controlAvailable { return L("Fan control is available in the installed MacFanOverride app.") }
+        if updatingHelper { return L("macOS is updating the MacFanOverride background service.") }
         if let updateError, serviceStatus() != .requiresApproval {
-            return L("Не удалось обновить помощника. ", "Could not update the helper. ") + L(updateError.ru, updateError.en)
+            return L("Could not update the helper. ") + L(updateError)
         }
-        if let notice { return L(notice.0, notice.1) }
+        if let notice { return L(notice) }
         if let failure {
-            let handoff = activeProfileID == CoolingPreset.system.id ? L("Управление у macOS.", "macOS is in control.") :
-                L("Ожидаем подтверждения авто.", "Waiting for confirmation of Auto.")
-            return [L(failure.ru, failure.en), failure.readings, handoff].filter { !$0.isEmpty }.joined(separator: " ")
+            let handoff = activeProfileID == CoolingPreset.system.id ? L("macOS is in control.") :
+                L("Waiting for confirmation of Auto.")
+            return [L(failure.text), failure.readings, handoff].filter { !$0.isEmpty }.joined(separator: " ")
         }
         switch serviceStatus() {
         case .requiresApproval:
             if let blockedPreset {
                 let name = blockedPreset.displayName
-                return L("Профиль «\(name)» не применён. Разрешите MacFanOverride.app в фоновой активности macOS.",
-                         "“\(name)” was not applied. Allow MacFanOverride.app in Background App Activity in System Settings.")
+                return L("“\(name)” was not applied. Allow MacFanOverride.app in Background App Activity in System Settings.")
             }
-            return L("Разрешите MacFanOverride.app в фоновой активности macOS.", "Allow MacFanOverride.app in Background App Activity in System Settings.")
+            return L("Allow MacFanOverride.app in Background App Activity in System Settings.")
         case .notRegistered, .notFound:
-            return L("Подключите помощник, чтобы применять профили.", "Connect the helper to apply profiles.")
+            return L("Connect the helper to apply profiles.")
         default: break
         }
         switch version(of: reply) {
-        case .incompatible: return L("Версия помощника несовместима. Откройте последнюю версию MacFanOverride.", "The helper version is incompatible. Open the latest MacFanOverride.")
+        case .incompatible: return L("The helper version is incompatible. Open the latest MacFanOverride.")
         case .older:
-            if reply.map(canReplace) == true { return L("Запущена предыдущая версия помощника. Обновите его, чтобы применять профили.", "An older helper is running. Update it to apply profiles.") }
-            return L("Помощник обновится после подтверждения системного управления обоими вентиляторами.", "The helper can update once macOS control of both fans is confirmed.")
+            if reply.map(canReplace) == true { return L("An older helper is running. Update it to apply profiles.") }
+            return L("The helper can update once macOS control of both fans is confirmed.")
         default: break
         }
-        if pending != nil { return L("Ожидаем ответ помощника…", "Waiting for the helper…") }
+        if pending != nil { return L("Waiting for the helper…") }
         switch running {
-        case .apply(let preset, _, _): return L("Применяем профиль · ", "Applying profile · ") + preset.displayName
-        case .release: return L("Возвращаем управление macOS…", "Returning control to macOS…")
+        case .apply(let preset, _, _): return L("Applying profile · ") + preset.displayName
+        case .release: return L("Returning control to macOS…")
         default: break
         }
-        if qualifying { return L("Проверяем отклик вентилятора и возврат в авто…", "Checking fan response and return to Auto…") }
-        guard let reply else { return L("Соединение с помощником…", "Connecting to the helper…") }
+        if qualifying { return L("Checking fan response and return to Auto…") }
+        guard let reply else { return L("Connecting to the helper…") }
         switch reply.state {
         case "starting":
-            guard let session, startingProfileID != nil else { return L("Ожидаем свежие обороты.", "Waiting for fresh fan speeds.") }
+            guard let session, startingProfileID != nil else { return L("Waiting for fresh fan speeds.") }
             let readings = reply.fans.sorted { $0.index < $1.index }.compactMap { fan -> String? in
                 guard session.targets.indices.contains(fan.index), let target = session.targets[fan.index] else { return nil }
                 return "F\(fan.index) \(fan.actual) → \(target)"
             }
-            guard !readings.isEmpty else { return L("Разгон · ожидаем показания RPM.", "Spinning up · waiting for RPM readings.") }
-            return L("Разгон · ", "Spinning up · ") + readings.joined(separator: " · ") + " RPM"
+            guard !readings.isEmpty else { return L("Spinning up · waiting for RPM readings.") }
+            return L("Spinning up · ") + readings.joined(separator: " · ") + " RPM"
         case "confirmed":
             if let session {
-                guard activeProfileID != nil else { return L("Ожидаем свежие RPM от контроллера.", "Waiting for fresh RPM readings.") }
-                return L("Действует профиль · ", "Active profile · ") + session.preset.displayName
+                guard activeProfileID != nil else { return L("Waiting for fresh RPM readings.") }
+                return L("Active profile · ") + session.preset.displayName
             }
-            return L("Ручной режим принадлежит другому сеансу.", "Manual control belongs to another session.")
+            return L("Manual control belongs to another session.")
         case "automatic", "qualified":
-            return activeProfileID == CoolingPreset.system.id ? L("Охлаждением управляет macOS.", "macOS controls cooling.") :
-                L("Ожидается подтверждение режима macOS.", "Waiting for confirmation of macOS control.")
+            return activeProfileID == CoolingPreset.system.id ? L("macOS controls cooling.") :
+                L("Waiting for confirmation of macOS control.")
         case "unverifiedHardware":
             if !unavailableFans.isEmpty || !waitingFans.isEmpty {
-                return activeProfileID == CoolingPreset.system.id ? L("Охлаждением управляет macOS.", "macOS controls cooling.") :
-                    L("Контроллер не подтвердил текущий режим охлаждения.", "The controller did not confirm the current cooling mode.")
+                return activeProfileID == CoolingPreset.system.id ? L("macOS controls cooling.") :
+                    L("The controller did not confirm the current cooling mode.")
             }
-            return L("Для ручного режима требуется проверка вентилятора.", "Check the fan before applying a manual profile.")
-        case "conflict": return L("Вентиляторами управляет другая программа.", "Another application controls the fans.")
-        case "recovery": return L("Помощник проверяет возврат управления macOS.", "The helper is verifying handoff to macOS.")
-        default: return L("Контроллер не подтвердил режим вентиляторов.", "The controller did not confirm the fan mode.")
+            return L("Check the fan before applying a manual profile.")
+        case "conflict": return L("Another application controls the fans.")
+        case "recovery": return L("The helper is verifying handoff to macOS.")
+        default: return L("The controller did not confirm the fan mode.")
         }
     }
 
@@ -366,9 +373,9 @@ final class CoolingCoordinator {
 
     private func qualificationNotice() {
         if session != nil {
-            notice = ("Перед проверкой вентилятора включите системный авто.", "Switch to System Auto before checking a fan.")
+            notice = "Switch to System Auto before checking a fan."
         } else {
-            notice = ("Проверьте вентилятор, затем снова выберите профиль.", "Check the fan, then select the profile again.")
+            notice = "Check the fan, then select the profile again."
         }
     }
 
@@ -433,7 +440,7 @@ final class CoolingCoordinator {
             let targets = readTargets()
             guard permitted(preset, targets) else {
                 if let session { start(.release(session.lease)) }
-                notice = ("Нет свежих показаний или допустимых границ для профиля.", "Fresh readings or valid fan limits are missing for this profile.")
+                notice = "Fresh readings or valid fan limits are missing for this profile."
                 return false
             }
             if targets.allSatisfy({ $0 == nil }) {
@@ -457,13 +464,13 @@ final class CoolingCoordinator {
         guard running == nil else { return }
         if let probe, now() - probe.started > 16 {
             disconnect()
-            notice = ("Проверка вентилятора не завершилась. Уточните состояние помощника.", "The fan check did not finish. Check the helper status.")
+            notice = "The fan check did not finish. Check the helper status."
             onChange?()
         } else if let session {
             let targets = presetTargets(session.preset)
             if !permitted(session.preset, targets) {
                 start(.release(session.lease))
-                notice = ("Показания устарели. Запрошен возврат управления macOS.", "Readings are stale. Handoff to macOS was requested.")
+                notice = "Readings are stale. Handoff to macOS was requested."
             } else if targets != session.targets && reply?.state != "starting" {
                 start(.apply(session.preset, targets, session.lease))
             } else {
@@ -532,7 +539,7 @@ final class CoolingCoordinator {
                 guard ticket == generation else { return }
                 let alert = forUser || pendingActivation
                 disconnect()
-                notice = ("Помощник не подтвердил команду. Проверьте разрешение macOS и повторите запрос.", "The helper did not confirm the request. Check macOS approval and try again.")
+                notice = "The helper did not confirm the request. Check macOS approval and try again."
                 if alert { onActivationFailure?() }
             }
             onChange?()
@@ -622,7 +629,7 @@ final class CoolingCoordinator {
             if case .release = operation {
                 session = nil
                 channel.disconnect()
-                notice = ("Контроллер не подтвердил возврат управления macOS.", "The controller did not confirm handoff to macOS.")
+                notice = "The controller did not confirm handoff to macOS."
                 return
             }
             if let candidate {
@@ -643,7 +650,7 @@ final class CoolingCoordinator {
             session = nil
             if previous != nil || result.lease != nil {
                 channel.disconnect()
-                notice = ("Контроллер не подтвердил ожидаемые обороты. Сеанс завершён.", "The controller did not confirm the requested speeds. The session was closed.")
+                notice = "The controller did not confirm the requested speeds. The session was closed."
             }
             return
         }
@@ -658,16 +665,16 @@ final class CoolingCoordinator {
             if let endedProbe {
                 let fan = "F\(endedProbe.fan)"
                 if result.qualified.contains(endedProbe.fan) {
-                    notice = ("\(fan): отклик и возврат в авто подтверждены.", "\(fan): response and return to Auto confirmed.")
+                    notice = "\(fan): response and return to Auto confirmed."
                 } else if waitingFans.contains(endedProbe.fan) {
                     notice = nil
                 } else {
-                    notice = ("\(fan): проверка не подтвердила отклик. Ручной режим недоступен.", "\(fan): the check did not confirm a response. Manual control is unavailable.")
+                    notice = "\(fan): the check did not confirm a response. Manual control is unavailable."
                 }
             } else if case .apply = operation {
-                notice = ("Контроллер не подтвердил применение профиля.", "The controller did not confirm application of the profile.")
+                notice = "The controller did not confirm application of the profile."
             } else if case .heartbeat = operation {
-                notice = ("Сеанс ручного управления завершён.", "The manual control session ended.")
+                notice = "The manual control session ended."
             }
             return
         }
@@ -680,7 +687,7 @@ final class CoolingCoordinator {
                 return "F\(index) \(actual.map(String.init) ?? "—") → \(target)"
             }.joined(separator: " · ")
             let detail = result.issue?.explanation ?? coolingText(result.message)
-            failure = (detail.0, detail.1, readings.isEmpty ? "" : readings + " RPM.")
+            failure = (detail, readings.isEmpty ? "" : readings + " RPM.")
             notice = nil
             return
         }
@@ -693,13 +700,13 @@ final class CoolingCoordinator {
         if case .status = operation, previous == nil, endedProbe == nil { return }
         switch result.state {
         case "rejected", "invalid":
-            notice = ("Контроллер отклонил команду. Профиль не применён.", "The controller rejected the command. The profile was not applied.")
+            notice = "The controller rejected the command. The profile was not applied."
         case "conflict":
-            notice = ("Вентиляторами управляет другой процесс.", "Another process controls the fans.")
+            notice = "Another process controls the fans."
         case "expired":
-            notice = ("Сеанс истёк. Чтобы применить профиль, выберите его снова.", "The session expired. Select the profile again to apply it.")
+            notice = "The session expired. Select the profile again to apply it."
         default:
-            notice = ("Помощник не подтвердил состояние контроллера.", "The helper did not confirm the controller state.")
+            notice = "The helper did not confirm the controller state."
         }
     }
 
