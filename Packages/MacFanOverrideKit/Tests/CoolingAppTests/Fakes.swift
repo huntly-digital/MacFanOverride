@@ -166,4 +166,3 @@ func customPreset(triggers: [PresetTrigger] = []) -> CoolingPreset {
     options.triggers = triggers
     return CoolingPreset(name: "Custom", rules: [.fixed(rpm: 2900), .fixed(rpm: 2900)], options: options)
 }
-
