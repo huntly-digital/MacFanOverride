@@ -1,6 +1,10 @@
 included:
   - Sources
   - Tests
+  - Packages
+
+excluded:
+  - Packages/MacFanOverrideKit/.build
 
 disabled_rules:
   # House style: dense one-liners, `}\nelse {` after a one-line if, short math/sensor names, trailing commas.
@@ -33,3 +37,10 @@ cyclomatic_complexity:
 function_parameter_count:
   warning: 7
   error: 9
+
+custom_rules:
+  core_platform_import:
+    included: "Packages/MacFanOverrideKit/Sources/.*\\.swift"
+    regex: "^import (AppKit|SwiftUI|IOKit|CoreAudio|ServiceManagement)"
+    message: "Core stays Foundation-only: put platform code in an app adapter."
+    severity: error

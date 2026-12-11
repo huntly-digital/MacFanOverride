@@ -26,6 +26,14 @@ See [Build from source](README.md#build-from-source). In short: Xcode 16+, macOS
 
 ## Running the tests
 
+The core (models, decisions, the XPC contract) is a Swift package and tests without the app:
+
+```bash
+swift test --package-path Packages/MacFanOverrideKit
+```
+
+The app, helper engine and project wiring:
+
 ```bash
 xcodebuild test -project MacFanOverride.xcodeproj -scheme MacFanOverride -destination 'platform=macOS,arch=arm64'
 ```

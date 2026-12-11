@@ -1,0 +1,16 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Fan %lld" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Вентилятор %lld" } }
+      }
+    },
+    "Quiet" : {
+      "localizations" : {
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Тихо" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}
