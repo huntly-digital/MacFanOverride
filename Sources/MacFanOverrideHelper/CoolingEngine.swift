@@ -1,4 +1,5 @@
 import Foundation
+import CoolingContract
 
 struct CoolingSnapshot {
     let fans: [CoolingFan]

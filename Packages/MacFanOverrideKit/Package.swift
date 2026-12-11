@@ -16,5 +16,6 @@ let package = Package(
         .target(name: "CoolingContract"),
         .target(name: "CoolingCore", dependencies: ["CoolingContract"], resources: [.process("Resources")]),
         .testTarget(name: "CoolingCoreTests", dependencies: ["CoolingCore"]),
+        .testTarget(name: "CoolingContractTests", dependencies: ["CoolingContract"]),
     ]
 )

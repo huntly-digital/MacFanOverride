@@ -1,6 +1,7 @@
 import Foundation
 import ServiceManagement
 import Testing
+import CoolingContract
 
 private actor FakeChannel: CoolingChannel {
     enum Call: Equatable {

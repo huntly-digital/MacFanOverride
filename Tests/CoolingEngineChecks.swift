@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import CoolingContract
 
 private final class Fake: CoolingIO, CoolingJournal {
     var supportsPairedControl = true

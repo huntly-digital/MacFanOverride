@@ -33,13 +33,11 @@
 		D03000000000000000000502 /* Presets.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000102 /* Presets.swift */;  };
 		D03000000000000000000503 /* PresetEditor.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000103 /* PresetEditor.swift */;  };
 		D03000000000000000000504 /* CoolingCoordinator.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000104 /* CoolingCoordinator.swift */;  };
-		D03000000000000000000505 /* CoolingXPC.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000105 /* CoolingXPC.swift */;  };
 		D03000000000000000000506 /* CoolingClient.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000106 /* CoolingClient.swift */;  };
 		D03000000000000000000600 /* CoolingEngine.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000200 /* CoolingEngine.swift */;  };
 		D03000000000000000000601 /* CoolingHardware.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000201 /* CoolingHardware.swift */;  };
 		D03000000000000000000602 /* CoolingDaemon.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000202 /* CoolingDaemon.swift */;  };
 		D03000000000000000000603 /* FanActuator.c in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000203 /* FanActuator.c */;  };
-		D03000000000000000000604 /* CoolingXPC.swift in Sources */ = { isa = PBXBuildFile; fileRef = D03000000000000000000105 /* CoolingXPC.swift */;  };
 		D03000000000000000000605 /* ReadFans.c in Sources */ = { isa = PBXBuildFile; fileRef = F10000000000000000000005 /* ReadFans.c */;  };
 		D03000000000000000000710 /* Security.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = D03000000000000000000300 /* Security.framework */;  };
 		D03000000000000000000711 /* ServiceManagement.framework in Frameworks */ = { isa = PBXBuildFile; fileRef = D03000000000000000000301 /* ServiceManagement.framework */;  };
@@ -51,7 +49,6 @@
 		E03000000000000000000102 /* CoordinatorChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000002 /* CoordinatorChecks.swift */; };
 		E03000000000000000000103 /* PresetLinkChecks.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000003 /* PresetLinkChecks.swift */; };
 		E03000000000000000000200 /* CoolingCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03000000000000000000104 /* CoolingCoordinator.swift */; };
-		E03000000000000000000201 /* CoolingXPC.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03000000000000000000105 /* CoolingXPC.swift */; };
 		E03000000000000000000202 /* CoolingClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03000000000000000000106 /* CoolingClient.swift */; };
 		E03000000000000000000203 /* Presets.swift in Sources */ = {isa = PBXBuildFile; fileRef = D03000000000000000000102 /* Presets.swift */; };
 		E03000000000000000000204 /* FanReadings.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000003 /* FanReadings.swift */; };
@@ -68,6 +65,12 @@
 		E03000000000000000000803 /* ProfileAutomationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000004 /* ProfileAutomationTests.swift */; };
 		E03000000000000000000804 /* FanRotor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000022 /* FanRotor.swift */; };
 		E03000000000000000000805 /* StatusPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000023 /* StatusPopover.swift */; };
+		C20000000000000000000021 /* CoolingCore in Frameworks */ = {isa = PBXBuildFile; productRef = C20000000000000000000011 /* CoolingCore */; };
+		C20000000000000000000022 /* CoolingContract in Frameworks */ = {isa = PBXBuildFile; productRef = C20000000000000000000012 /* CoolingContract */; };
+		C20000000000000000000023 /* CoolingContract in Frameworks */ = {isa = PBXBuildFile; productRef = C20000000000000000000013 /* CoolingContract */; };
+		C20000000000000000000024 /* CoolingContract in Frameworks */ = {isa = PBXBuildFile; productRef = C20000000000000000000014 /* CoolingContract */; };
+		C20000000000000000000032 /* CoolingIssue+Text.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000031 /* CoolingIssue+Text.swift */; };
+		C20000000000000000000033 /* CoolingIssue+Text.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000031 /* CoolingIssue+Text.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -104,7 +107,6 @@
 		D03000000000000000000102 /* Presets.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Presets.swift; sourceTree = "<group>"; };
 		D03000000000000000000103 /* PresetEditor.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresetEditor.swift; sourceTree = "<group>"; };
 		D03000000000000000000104 /* CoolingCoordinator.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingCoordinator.swift; sourceTree = "<group>"; };
-		D03000000000000000000105 /* CoolingXPC.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingXPC.swift; sourceTree = "<group>"; };
 		D03000000000000000000106 /* CoolingClient.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingClient.swift; sourceTree = "<group>"; };
 		D03000000000000000000200 /* CoolingEngine.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingEngine.swift; sourceTree = "<group>"; };
 		D03000000000000000000201 /* CoolingHardware.swift */ = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingHardware.swift; sourceTree = "<group>"; };
@@ -124,6 +126,7 @@
 		E03000000000000000000004 /* ProfileAutomationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAutomationTests.swift; sourceTree = "<group>"; };
 		E03000000000000000000022 /* FanRotor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanRotor.swift; sourceTree = "<group>"; };
 		E03000000000000000000023 /* StatusPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusPopover.swift; sourceTree = "<group>"; };
+		C20000000000000000000031 /* CoolingIssue+Text.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CoolingIssue+Text.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -135,15 +138,19 @@
 				B10000000000000000000009 /* IOKit.framework in Frameworks */,
 				D03000000000000000000710 /* Security.framework in Frameworks */,
 				D03000000000000000000711 /* ServiceManagement.framework in Frameworks */,
+				C20000000000000000000021 /* CoolingCore in Frameworks */,
+				C20000000000000000000022 /* CoolingContract in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		D03000000000000000000811 /* Frameworks */ = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (
 				D03000000000000000000720 /* IOKit.framework in Frameworks */,
 				D03000000000000000000721 /* Security.framework in Frameworks */,
+				C20000000000000000000023 /* CoolingContract in Frameworks */,
 			); runOnlyForDeploymentPostprocessing = 0; };
 		E03000000000000000000400 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (
 				E03000000000000000000300 /* IOKit.framework in Frameworks */,
+				C20000000000000000000024 /* CoolingContract in Frameworks */,
 			); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
@@ -186,7 +193,6 @@
 			children = (
 				A10000000000000000000020 /* MacFanOverride */,
 				A10000000000000000000021 /* MacFanOverrideCore */,
-				A10000000000000000000022 /* MacFanOverrideXPC */,
 				A10000000000000000000023 /* MacFanOverrideHelper */,
 				A10000000000000000000024 /* SMCKit */,
 			);
@@ -210,9 +216,18 @@
 				D03000000000000000000101 /* SettingsWindow.swift */,
 				E03000000000000000000021 /* StatusMenu.swift */,
 				E03000000000000000000023 /* StatusPopover.swift */,
+				C20000000000000000000040 /* Adapters */,
 				A10000000000000000000003 /* Resources */,
 			);
 			path = MacFanOverride;
+			sourceTree = "<group>";
+		};
+		C20000000000000000000040 /* Adapters */ = {
+			isa = PBXGroup;
+			children = (
+				D03000000000000000000106 /* CoolingClient.swift */,
+			);
+			path = Adapters;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000021 /* MacFanOverrideCore */ = {
@@ -225,17 +240,9 @@
 				D03000000000000000000104 /* CoolingCoordinator.swift */,
 				F10000000000000000000003 /* FanReadings.swift */,
 				F10000000000000000000011 /* ThermalReadings.swift */,
+				C20000000000000000000031 /* CoolingIssue+Text.swift */,
 			);
 			path = MacFanOverrideCore;
-			sourceTree = "<group>";
-		};
-		A10000000000000000000022 /* MacFanOverrideXPC */ = {
-			isa = PBXGroup;
-			children = (
-				D03000000000000000000105 /* CoolingXPC.swift */,
-				D03000000000000000000106 /* CoolingClient.swift */,
-			);
-			path = MacFanOverrideXPC;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000023 /* MacFanOverrideHelper */ = {
@@ -311,12 +318,13 @@
 			buildRules = ();
 			dependencies = ( D03000000000000000000822 /* MacFanOverrideHelper */, );
 			name = MacFanOverride;
+			packageProductDependencies = ( C20000000000000000000011 /* CoolingCore */, C20000000000000000000012 /* CoolingContract */, );
 			productName = MacFanOverride;
 			productReference = F1000000000000000000000B /* MacFanOverride.app */;
 			productType = "com.apple.product-type.application";
 		};
-		D03000000000000000000820 /* MacFanOverrideHelper */ = { isa = PBXNativeTarget; buildConfigurationList = D03000000000000000000830 /* Helper configuration list */; buildPhases = ( D03000000000000000000810 /* Sources */, D03000000000000000000811 /* Frameworks */, ); buildRules = (); dependencies = (); name = MacFanOverrideHelper; productName = MacFanOverrideHelper; productReference = D03000000000000000000400 /* MacFanOverrideHelper */; productType = "com.apple.product-type.tool"; };
-		E03000000000000000000600 /* MacFanOverrideTests */ = {isa = PBXNativeTarget; buildConfigurationList = E03000000000000000000700 /* Tests configuration list */; buildPhases = ( E03000000000000000000401 /* Sources */, E03000000000000000000400 /* Frameworks */, ); buildRules = (); dependencies = (); name = MacFanOverrideTests; productName = MacFanOverrideTests; productReference = E03000000000000000000010 /* MacFanOverrideTests.xctest */; productType = "com.apple.product-type.bundle.unit-test"; };
+		D03000000000000000000820 /* MacFanOverrideHelper */ = { isa = PBXNativeTarget; buildConfigurationList = D03000000000000000000830 /* Helper configuration list */; buildPhases = ( D03000000000000000000810 /* Sources */, D03000000000000000000811 /* Frameworks */, ); buildRules = (); dependencies = (); name = MacFanOverrideHelper; packageProductDependencies = ( C20000000000000000000013 /* CoolingContract */, ); productName = MacFanOverrideHelper; productReference = D03000000000000000000400 /* MacFanOverrideHelper */; productType = "com.apple.product-type.tool"; };
+		E03000000000000000000600 /* MacFanOverrideTests */ = {isa = PBXNativeTarget; buildConfigurationList = E03000000000000000000700 /* Tests configuration list */; buildPhases = ( E03000000000000000000401 /* Sources */, E03000000000000000000400 /* Frameworks */, ); buildRules = (); dependencies = (); name = MacFanOverrideTests; packageProductDependencies = ( C20000000000000000000014 /* CoolingContract */, ); productName = MacFanOverrideTests; productReference = E03000000000000000000010 /* MacFanOverrideTests.xctest */; productType = "com.apple.product-type.bundle.unit-test"; };
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -338,6 +346,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = ( en, ru, Base, );
 			mainGroup = A10000000000000000000001;
+			packageReferences = ( C20000000000000000000001 /* XCLocalSwiftPackageReference "Packages/MacFanOverrideKit" */, );
 			productRefGroup = A10000000000000000000005 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -384,8 +393,8 @@
 				D03000000000000000000502 /* Presets.swift in Sources */,
 				D03000000000000000000503 /* PresetEditor.swift in Sources */,
 				D03000000000000000000504 /* CoolingCoordinator.swift in Sources */,
-				D03000000000000000000505 /* CoolingXPC.swift in Sources */,
 				D03000000000000000000506 /* CoolingClient.swift in Sources */,
+				C20000000000000000000032 /* CoolingIssue+Text.swift in Sources */,
 				B10000000000000000000011 /* ThermalReadings.swift in Sources */,
 				B10000000000000000000012 /* Thermals.c in Sources */,
 				B10000000000000000000032 /* InternalDriveThermals.c in Sources */,
@@ -398,7 +407,6 @@
 				D03000000000000000000601 /* CoolingHardware.swift in Sources */,
 				D03000000000000000000602 /* CoolingDaemon.swift in Sources */,
 				D03000000000000000000603 /* FanActuator.c in Sources */,
-				D03000000000000000000604 /* CoolingXPC.swift in Sources */,
 				D03000000000000000000605 /* ReadFans.c in Sources */,
 			); runOnlyForDeploymentPostprocessing = 0; };
 		E03000000000000000000401 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (
@@ -408,8 +416,8 @@
 				E03000000000000000000803 /* ProfileAutomationTests.swift in Sources */,
 				E03000000000000000000802 /* ProfileAutomation.swift in Sources */,
 				E03000000000000000000200 /* CoolingCoordinator.swift in Sources */,
-				E03000000000000000000201 /* CoolingXPC.swift in Sources */,
 				E03000000000000000000202 /* CoolingClient.swift in Sources */,
+				C20000000000000000000033 /* CoolingIssue+Text.swift in Sources */,
 				E03000000000000000000203 /* Presets.swift in Sources */,
 				E03000000000000000000204 /* FanReadings.swift in Sources */,
 				E03000000000000000000205 /* ThermalReadings.swift in Sources */,
@@ -560,6 +568,17 @@
 		D03000000000000000000830 /* Helper configuration list */ = { isa = XCConfigurationList; buildConfigurations = ( D03000000000000000000831 /* Debug */, D03000000000000000000832 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		E03000000000000000000700 /* Tests configuration list */ = {isa = XCConfigurationList; buildConfigurations = ( E03000000000000000000701 /* Debug */, E03000000000000000000702 /* Release */, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		C20000000000000000000001 /* XCLocalSwiftPackageReference "Packages/MacFanOverrideKit" */ = {isa = XCLocalSwiftPackageReference; relativePath = Packages/MacFanOverrideKit; };
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C20000000000000000000011 /* CoolingCore */ = {isa = XCSwiftPackageProductDependency; productName = CoolingCore; };
+		C20000000000000000000012 /* CoolingContract */ = {isa = XCSwiftPackageProductDependency; productName = CoolingContract; };
+		C20000000000000000000013 /* CoolingContract */ = {isa = XCSwiftPackageProductDependency; productName = CoolingContract; };
+		C20000000000000000000014 /* CoolingContract */ = {isa = XCSwiftPackageProductDependency; productName = CoolingContract; };
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A40000000000000000000001 /* Project object */;
 }

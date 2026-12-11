@@ -1,6 +1,7 @@
 import Foundation
 import ServiceManagement
 import Synchronization
+import CoolingContract
 
 private final class CoolingReplyGate: Sendable {
     private let continuation: Mutex<CheckedContinuation<CoolingReply, Error>?>

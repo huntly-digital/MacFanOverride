@@ -1,40 +1,56 @@
 import Foundation
 import Security
 
-let coolingService = "com.huntlydigital.mac-fan-override.helper"
-let coolingAppID = "com.huntlydigital.mac-fan-override"
+public let coolingService = "com.huntlydigital.mac-fan-override.helper"
+public let coolingAppID = "com.huntlydigital.mac-fan-override"
 
-struct CoolingFan: Codable, Equatable {
-    let index, mode, target, actual, minimum, maximum: Int
+public struct CoolingFan: Codable, Equatable, Sendable {
+    public let index, mode, target, actual, minimum, maximum: Int
+
+    public init(index: Int, mode: Int, target: Int, actual: Int, minimum: Int, maximum: Int) {
+        (self.index, self.mode, self.target, self.actual, self.minimum, self.maximum) = (index, mode, target, actual, minimum, maximum)
+    }
 }
 
-struct CoolingReply: Codable {
-    let state, message: String
-    var lease: String?
-    var fans: [CoolingFan] = []
-    var verified: [Int] = []
-    var qualified: [Int] = []
+public struct CoolingReply: Codable, Sendable {
+    public let state, message: String
+    public var lease: String?
+    public var fans: [CoolingFan] = []
+    public var verified: [Int] = []
+    public var qualified: [Int] = []
     // nil when talking to a helper predating this per-process observation.
-    var manualUnavailable: [Int]?
-    var helperBuild: String?
+    public var manualUnavailable: [Int]?
+    public var helperBuild: String?
     // Channels currently stopped by the system controller on this Mac model.
-    var waitingForSystemFans: [Int]?
+    public var waitingForSystemFans: [Int]?
     // A validated controller can apply both channels directly, including from standstill.
-    var pairedControl: Bool?
-    var failedTargets: [Int?]?
-    var failedActual: [Int?]?
+    public var pairedControl: Bool?
+    public var failedTargets: [Int?]?
+    public var failedActual: [Int?]?
     // Proof covers both fans and the shared control flag.
-    var systemControlConfirmed: Bool?
-    var issue: CoolingIssue?
+    public var systemControlConfirmed: Bool?
+    public var issue: CoolingIssue?
+
+    public init(state: String, message: String, lease: String? = nil, fans: [CoolingFan] = [], verified: [Int] = [], qualified: [Int] = [],
+                manualUnavailable: [Int]? = nil, helperBuild: String? = nil, waitingForSystemFans: [Int]? = nil, pairedControl: Bool? = nil,
+                failedTargets: [Int?]? = nil, failedActual: [Int?]? = nil, systemControlConfirmed: Bool? = nil, issue: CoolingIssue? = nil) {
+        (self.state, self.message, self.lease, self.fans, self.verified, self.qualified) = (state, message, lease, fans, verified, qualified)
+        (self.manualUnavailable, self.helperBuild, self.waitingForSystemFans, self.pairedControl) = (manualUnavailable, helperBuild, waitingForSystemFans, pairedControl)
+        (self.failedTargets, self.failedActual, self.systemControlConfirmed, self.issue) = (failedTargets, failedActual, systemControlConfirmed, issue)
+    }
 }
 
-struct CoolingRequest: Codable {
-    let version: Int
-    let targets: [Int?]
-    let lease: String?
+public struct CoolingRequest: Codable, Sendable {
+    public let version: Int
+    public let targets: [Int?]
+    public let lease: String?
+
+    public init(version: Int, targets: [Int?], lease: String?) {
+        (self.version, self.targets, self.lease) = (version, targets, lease)
+    }
 }
 
-@objc protocol CoolingXPC {
+@objc public protocol CoolingXPC {
     func status(withReply reply: @escaping @Sendable (Data) -> Void)
     func qualify(fan: Int, withReply reply: @escaping @Sendable (Data) -> Void)
     func apply(request: Data, withReply reply: @escaping @Sendable (Data) -> Void)
@@ -42,39 +58,26 @@ struct CoolingRequest: Codable {
     func release(lease: String, withReply reply: @escaping @Sendable (Data) -> Void)
 }
 
-enum CoolingIssue: String, Codable {
+public enum CoolingIssue: String, Codable, Sendable {
     case rampTimeout, globalModeDenied, globalModeReadback, changedOwnership
     case invalidTemperature, targetRejected, leaseExpired, thermalLimit
-
-    var explanation: LocalizedStringResource {
-        switch self {
-        case .rampTimeout: return "Fan speeds did not reach the targets within 30 seconds."
-        case .globalModeDenied: return "The controller rejected the request for shared manual mode."
-        case .globalModeReadback: return "The controller did not confirm the shared mode change."
-        case .changedOwnership: return "Fan ownership changed during control."
-        case .invalidTemperature: return "Fresh temperatures within the allowed range are unavailable."
-        case .targetRejected: return "The controller rejected the requested fan speed."
-        case .leaseExpired: return "The helper lost contact with the app."
-        case .thermalLimit: return "The CPU is above 85 °C: manual control may only speed the fans up, and above 100 °C only to maximum. macOS is back in control."
-        }
-    }
 }
 
-enum CoolingFailure: Error, LocalizedError {
+public enum CoolingFailure: Error, LocalizedError {
     case reason(String)
     case control(CoolingIssue)
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .reason(let text): return text
-        case .control(let issue): return String(localized: issue.explanation) // the app shows CoolingReply.issue, not this text
+        case .control(let issue): return issue.rawValue // the app shows CoolingReply.issue via its localized explanation, not this text
         }
     }
 }
 
 // Both ends derive the team from their own signature. Neither IPC messages
 // nor an Info.plist field supplied by a caller can configure peer identity.
-func coolingPeerRequirement(identifier: String) throws -> String {
+public func coolingPeerRequirement(identifier: String) throws -> String {
     var code: SecCode?
     var staticCode: SecStaticCode?
     var information: CFDictionary?

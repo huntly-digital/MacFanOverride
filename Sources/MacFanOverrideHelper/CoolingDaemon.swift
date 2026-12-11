@@ -2,6 +2,7 @@ import Darwin
 import Foundation
 import MachO
 import SystemConfiguration
+import CoolingContract
 
 // Read the running image. An update can replace the enclosing app on disk
 // while launchd is still serving connections from the previous executable.

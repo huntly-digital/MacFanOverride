@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import CoolingContract
 
 struct MacCoolingIO: CoolingIO {
     private static func hostValue(_ name: String) -> String? {
