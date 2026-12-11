@@ -8,7 +8,7 @@ import Testing
 }
 
 @Test func interpolationTranslatesAndFallsBack() {
-    let n = 3
-    #expect(localizedString("Fan \(n)", bundle: coreBundle, russian: true) == "Вентилятор 3")
-    #expect(localizedString("Fan \(n)", bundle: coreBundle, russian: false) == "Fan 3")
+    let n = "3"
+    #expect(localizedString("GPU Cluster \(n)", bundle: coreBundle, russian: true) == "Кластер GPU 3")
+    #expect(localizedString("GPU Cluster \(n)", bundle: coreBundle, russian: false) == "GPU Cluster 3")
 }
