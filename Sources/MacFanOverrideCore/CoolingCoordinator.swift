@@ -1,6 +1,7 @@
 import AppKit
 import ServiceManagement
 import CoolingContract
+import CoolingCore
 
 protocol CoolingChannel: AnyObject, Sendable {
     func status() async throws -> CoolingReply

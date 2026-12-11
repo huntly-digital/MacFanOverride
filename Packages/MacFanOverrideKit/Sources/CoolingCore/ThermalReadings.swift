@@ -1,9 +1,9 @@
 import Foundation
 
-enum SensorGroup: CaseIterable, Sendable {
+public enum SensorGroup: CaseIterable, Sendable {
     case cpu, gpu, battery, power, wireless, trackpad, drive, other
 
-    var displayName: String {
+    public var displayName: String {
         switch self {
         case .cpu: return L("CPU")
         case .gpu: return L("GPU")
@@ -16,7 +16,7 @@ enum SensorGroup: CaseIterable, Sendable {
         }
     }
 
-    var symbol: String {
+    public var symbol: String {
         switch self {
         case .cpu: return "cpu"
         case .gpu: return "memorychip"
@@ -30,12 +30,18 @@ enum SensorGroup: CaseIterable, Sendable {
     }
 }
 
-struct SensorReading: Equatable, Sendable {
-    let id: String
-    let label: String
-    let celsius: Double?
+public struct SensorReading: Equatable, Sendable {
+    public let id: String
+    public let label: String
+    public let celsius: Double?
 
-    var group: SensorGroup {
+    public init(id: String, label: String, celsius: Double?) {
+        self.id = id
+        self.label = label
+        self.celsius = celsius
+    }
+
+    public var group: SensorGroup {
         switch id {
         case "ssd.internal": return .drive
         case "TB0T", "TB1T", "TB2T", "battery.gas-gauge": return .battery
@@ -51,7 +57,7 @@ struct SensorReading: Equatable, Sendable {
         }
     }
 
-    var displayName: String {
+    public var displayName: String {
         switch id {
         case "cpu.average": return L("CPU Core Average")
         case "gpu.average": return L("GPU Clusters Average")
@@ -76,48 +82,27 @@ struct SensorReading: Equatable, Sendable {
         }
     }
 
-    var temperatureText: String {
+    public var temperatureText: String {
         AppPreferences.shared.temperature(celsius)
     }
 
-    var menuTitle: String {
+    public var menuTitle: String {
         let name = "\(displayName) · \(id)"
         return "\(name)    \(temperatureText)"
     }
 
-    var missing: Self { Self(id: id, label: label, celsius: nil) }
+    public var missing: Self { Self(id: id, label: label, celsius: nil) }
 }
 
-enum ThermalReadings: Equatable, Sendable {
+public enum ThermalReadings: Equatable, Sendable {
     case values([SensorReading], Date)
     case unsupported
     case waiting
     case stale
 
-    static func readHardware() -> Self {
-        let count = Int(FMThermalCount())
-        guard count > 0 else { return .unsupported }
-        var values = [Double](repeating: .nan, count: count)
-        FMReadThermals(&values, Int32(count))
-        let sampledAt = Date()
-        let sensors = values.enumerated().map { index, value in
-            let i = Int32(index)
-            let id = String(cString: FMThermalID(i))
-            let label = String(cString: FMThermalLabel(i))
-            return SensorReading(id: id, label: label, celsius: value.isFinite ? value : nil)
-        }
-        return .values(sensors, sampledAt)
-    }
 }
 
-enum InternalDriveReading: Sendable {
+public enum InternalDriveReading: Sendable {
     case measured(SensorReading), absent, stale
 
-    static func readHardware() -> Self {
-        var model = [CChar](repeating: 0, count: 128)
-        var temperature = Double.nan
-        guard FMReadInternalDriveTemperature(&model, Int32(model.count), &temperature) else { return .absent }
-        return .measured(SensorReading(id: "ssd.internal", label: String(decoding: model.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self),
-                                       celsius: temperature.isFinite ? temperature : nil))
-    }
 }

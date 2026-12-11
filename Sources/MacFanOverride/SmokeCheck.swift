@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import CoolingCore
 
 // The reference-Mac fan test starts with real RPM. The temperature test uses
 // two artificial channels so a missing value and a late result are repeatable.

@@ -1,4 +1,5 @@
 import AppKit
+import CoolingCore
 
 /// The menu bar item. A click opens the popover; a right or Control-click opens the
 /// classic menu with fan rows and profiles. Menu actions still target the app delegate.

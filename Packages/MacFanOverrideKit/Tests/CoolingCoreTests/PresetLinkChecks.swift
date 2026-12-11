@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+@testable import CoolingCore
 
 enum PresetLinkChecks {
     @Test("Linked and independent fan rules round-trip") @MainActor

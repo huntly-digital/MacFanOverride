@@ -1,11 +1,12 @@
 import Foundation
+import Synchronization
 
-struct FanSample: Sendable, Equatable {
-    let actual: Int?
-    let minimum: Int?
-    let maximum: Int?
+public struct FanSample: Sendable, Equatable {
+    public let actual: Int?
+    public let minimum: Int?
+    public let maximum: Int?
 
-    init(actual: Int?, minimum: Int?, maximum: Int?) {
+    public init(actual: Int?, minimum: Int?, maximum: Int?) {
         self.actual = actual
         if let minimum, let maximum, minimum > maximum {
             self.minimum = nil
@@ -16,17 +17,21 @@ struct FanSample: Sendable, Equatable {
         }
     }
 
-    static let missing = Self(actual: nil, minimum: nil, maximum: nil)
+    public static let missing = Self(actual: nil, minimum: nil, maximum: nil)
 
-    // F0 and F1 were matched to physical sides on this chassis by their distinct bounds.
-    private static let positions = FMIsMac15_7() ? ["Левый", "Правый"] : []
+    private static let sided = Mutex(false)
+    /// Whether F0 and F1 map to the left and right fan on this Mac. The app sets it once at launch from the hardware model.
+    public static var hasSides: Bool {
+        get { sided.withLock { $0 } }
+        set { sided.withLock { $0 = newValue } }
+    }
 
-    static func displayName(index: Int) -> String {
-        guard positions.indices.contains(index) else { return L("Fan ") + String(index + 1) }
+    public static func displayName(index: Int) -> String {
+        guard hasSides, index < 2 else { return L("Fan ") + String(index + 1) }
         return index == 0 ? L("Left fan") : L("Right fan")
     }
 
-    func menuTitle(index: Int) -> String {
+    public func menuTitle(index: Int) -> String {
         let range = "\(minimum.map(String.init) ?? "—")–\(maximum.map(String.init) ?? "—")"
         let id = "F\(index)"
         let name = Self.displayName(index: index) + " · " + id
@@ -34,35 +39,24 @@ struct FanSample: Sendable, Equatable {
     }
 }
 
-enum FanReadings: Equatable, Sendable {
+public enum FanReadings: Equatable, Sendable {
     case values([FanSample])
     case unavailable
     case waiting
     case stale
 
-    static func readHardware() -> Self {
-        var raw = [FMFanInfo](repeating: FMFanInfo(actual: -1, minimum: -1, maximum: -1),
-                              count: Int(FMMaxFans))
-        let count = Int(fm_read_fan_info(&raw))
-        guard (0...raw.count).contains(count) else { return .unavailable }
-        func rpm(_ value: Int32) -> Int? { value >= 0 ? Int(value) : nil }
-        return .values(raw.prefix(count).map {
-            FanSample(actual: rpm($0.actual), minimum: rpm($0.minimum), maximum: rpm($0.maximum))
-        })
-    }
-
-    func valuesForDisplay(previousCount: Int) -> [FanSample] {
+    public func valuesForDisplay(previousCount: Int) -> [FanSample] {
         if case .values(let values) = self { return values }
         return Array(repeating: .missing, count: previousCount)
     }
 
-    func title(previousCount: Int) -> String {
+    public func title(previousCount: Int) -> String {
         let values = valuesForDisplay(previousCount: previousCount)
         guard !values.isEmpty else { return self == .waiting ? "… RPM" : "— RPM" }
         return values.map { $0.actual.map(String.init) ?? "—" }.joined(separator: " / ") + " RPM"
     }
 
-    var note: String? {
+    public var note: String? {
         switch self {
         case .waiting: return L("Reading fan speeds…")
         case .stale: return L("Fan readings are stale · waiting for the controller")

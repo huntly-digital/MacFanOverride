@@ -1,4 +1,5 @@
 import SwiftUI
+import CoolingCore
 
 // MARK: - Tokens (V3 design: Graphite, Midnight, Light)
 

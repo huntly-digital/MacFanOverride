@@ -1,4 +1,5 @@
 import SwiftUI
+import CoolingCore
 
 struct PresetEditorView: View {
     @Environment(AppModel.self) private var model

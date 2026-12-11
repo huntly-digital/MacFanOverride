@@ -1,4 +1,5 @@
 import SwiftUI
+import CoolingCore
 
 // MARK: - Dashboard (V3: fans card and a board of widgets)
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import CoolingCore
 
 /// Menu bar popover from the V2 design: temperature, both fans, Adaptive AI status,
 /// a short CPU history, profiles, a timed boost and the app commands.

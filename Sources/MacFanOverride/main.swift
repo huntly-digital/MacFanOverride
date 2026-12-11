@@ -1,5 +1,7 @@
 import AppKit
+import CoolingCore
 
+FanSample.configureSides()
 let arguments = CommandLine.arguments.dropFirst()
 if arguments.elementsEqual(["--helper-status"]) {
     let service = CoolingClient.service

@@ -1,60 +1,38 @@
-import AppKit
+import Foundation
 
-enum AppLanguage: String, CaseIterable {
+public enum AppLanguage: String, CaseIterable, Sendable {
     case system, russian = "ru", english = "en"
 }
 
-enum TemperatureUnit: String {
+public enum TemperatureUnit: String, Sendable {
     case celsius = "C", fahrenheit = "F"
-    var symbol: String { "°" + rawValue }
+    public var symbol: String { "°" + rawValue }
 }
 
-enum StatusIcon: String, CaseIterable, Codable {
+public enum StatusIcon: String, CaseIterable, Codable, Sendable {
     case color, mono, spin, none
-
-    @MainActor var image: NSImage? {
-        switch self {
-        case .color: return Self.colorImage
-        case .mono, .spin: return Self.templateImage
-        case .none: return nil
-        }
-    }
-
-    @MainActor static let templateImage: NSImage? = {
-        let file = Bundle.main.url(forResource: "RotorTemplate", withExtension: "png")
-        let image = file.flatMap { NSImage(contentsOf: $0) }
-            ?? NSImage(systemSymbolName: "fanblades.fill", accessibilityDescription: nil)
-        image?.size = NSSize(width: 18, height: 18)
-        image?.isTemplate = true
-        return image
-    }()
-
-    @MainActor private static let colorImage: NSImage? = {
-        guard let file = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
-              let source = NSImage(contentsOf: file) else { return templateImage }
-        // Keep only a menu-sized bitmap; the app icon contains large Dock representations.
-        let size = NSSize(width: 18, height: 18)
-        let image = NSImage(size: size)
-        image.lockFocus()
-        source.draw(in: NSRect(origin: .zero, size: size), from: .zero, operation: .sourceOver, fraction: 1)
-        image.unlockFocus()
-        image.isTemplate = false
-        return image
-    }()
 }
 
-enum StatusFan: String, CaseIterable, Codable {
+public enum StatusFan: String, CaseIterable, Codable, Sendable {
     case none, first, second, all
 }
 
-struct StatusLayout: Equatable, Codable {
-    var icon: StatusIcon
-    var fan: StatusFan
-    var sensorID: String?
-    var showsTrend: Bool
-    var showTenths: Bool
+public struct StatusLayout: Equatable, Codable, Sendable {
+    public var icon: StatusIcon
+    public var fan: StatusFan
+    public var sensorID: String?
+    public var showsTrend: Bool
+    public var showTenths: Bool
 
-    static let basic = Self(icon: .color, fan: .none, sensorID: "cpu.average", showsTrend: false, showTenths: false)
+    public init(icon: StatusIcon, fan: StatusFan, sensorID: String? = nil, showsTrend: Bool, showTenths: Bool) {
+        self.icon = icon
+        self.fan = fan
+        self.sensorID = sensorID
+        self.showsTrend = showsTrend
+        self.showTenths = showTenths
+    }
+
+    public static let basic = Self(icon: .color, fan: .none, sensorID: "cpu.average", showsTrend: false, showTenths: false)
 
     fileprivate var visible: Self {
         var layout = self
@@ -66,29 +44,35 @@ struct StatusLayout: Equatable, Codable {
     }
 }
 
-struct MenuBarReading: Equatable {
-    let title: String
-    let help: String
-    let icon: StatusIcon
+public struct MenuBarReading: Equatable, Sendable {
+    public let title: String
+    public let help: String
+    public let icon: StatusIcon
+
+    public init(title: String, help: String, icon: StatusIcon) {
+        self.title = title
+        self.help = help
+        self.icon = icon
+    }
 }
 
-final class AppPreferences {
+public final class AppPreferences {
     // Replace at startup when using an isolated defaults suite.
     private static let sharedLock = NSLock()
     // Guarded by sharedLock.
     nonisolated(unsafe) private static var current = AppPreferences(defaults: .standard)
-    static var shared: AppPreferences {
+    public static var shared: AppPreferences {
         get { sharedLock.lock(); defer { sharedLock.unlock() }; return current }
         set { sharedLock.lock(); defer { sharedLock.unlock() }; current = newValue }
     }
 
     private let defaults: UserDefaults
-    var onChange: (() -> Void)?
+    public var onChange: (() -> Void)?
 
     private var savedLayout: StatusLayout
     private var savedTheme: AppTheme
 
-    init(defaults: UserDefaults) {
+    public init(defaults: UserDefaults) {
         self.defaults = defaults
         savedTheme = defaults.string(forKey: Key.theme).flatMap(AppTheme.init(rawValue:)) ?? .graphite
         if let data = defaults.data(forKey: Key.layout),
@@ -143,20 +127,20 @@ final class AppPreferences {
         defaults.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) } ?? fallback
     }
 
-    static let accents = ["#0A84FF", "#5E5CE6", "#30B0C7", "#30D158", "#FF9F0A"]
-    var accentHex: String {
+    public static let accents = ["#0A84FF", "#5E5CE6", "#30B0C7", "#30D158", "#FF9F0A"]
+    public var accentHex: String {
         get { defaults.string(forKey: Key.accent).flatMap { Self.accents.contains($0) ? $0 : nil } ?? Self.accents[0] }
         set { set(newValue, Key.accent, current: accentHex) }
     }
-    var menuBarPercent: Bool {
+    public var menuBarPercent: Bool {
         get { defaults.bool(forKey: Key.percent) }
         set { set(newValue, Key.percent, current: menuBarPercent) }
     }
-    var menuBarProfile: Bool {
+    public var menuBarProfile: Bool {
         get { defaults.bool(forKey: Key.profile) }
         set { set(newValue, Key.profile, current: menuBarProfile) }
     }
-    var theme: AppTheme {
+    public var theme: AppTheme {
         get { savedTheme }
         set {
             guard newValue != savedTheme else { return }
@@ -166,7 +150,7 @@ final class AppPreferences {
         }
     }
     /// Built-in scenarios first, then the user's; a missing built-in is restored with its defaults.
-    var scenarios: [Scenario] {
+    public var scenarios: [Scenario] {
         get {
             let saved: [Scenario] = json(Key.scenarios, [])
             let builtIn = Scenario.defaults.map { d in saved.first { $0.id == d.id } ?? d }
@@ -175,21 +159,21 @@ final class AppPreferences {
         set { setJSON(newValue, Key.scenarios, current: scenarios) }
     }
     /// "auto" or a scenario ID.
-    var scenarioID: String {
+    public var scenarioID: String {
         get { defaults.string(forKey: Key.scenarioID).flatMap { id in id == Scenario.autoID || scenarios.contains { $0.id == id } ? id : nil } ?? Scenario.autoID }
         set { set(newValue, Key.scenarioID, current: scenarioID) }
     }
     /// Auto's choice per activity, keyed by `AutoCategory.rawValue`.
-    var autoMap: [String: String] {
+    public var autoMap: [String: String] {
         get { json(Key.autoMap, AutoCategory.defaultMap) }
         set { setJSON(newValue, Key.autoMap, current: autoMap) }
     }
     /// Scenario Auto uses for an app bundle ID, learned from manual switches.
-    var appScenarios: [String: String] {
+    public var appScenarios: [String: String] {
         get { json(Key.appScenarios, [:]) }
         set { setJSON(newValue, Key.appScenarios, current: appScenarios) }
     }
-    var dashboard: [WidgetSlot] {
+    public var dashboard: [WidgetSlot] {
         get {
             // Kinds are decoded by name so a board saved with a since-removed widget (fan speed) keeps the rest.
             struct Stored: Decodable { let kind: String; let span: Int }
@@ -199,34 +183,34 @@ final class AppPreferences {
         }
         set { setJSON(newValue, Key.dashboard, current: dashboard) }
     }
-    var lookAheadMinutes: Int {
+    public var lookAheadMinutes: Int {
         get { min(5, max(1, defaults.object(forKey: Key.lookAhead) as? Int ?? 3)) }
         set { set(min(5, max(1, newValue)), Key.lookAhead, current: lookAheadMinutes) }
     }
-    var learnPerApp: Bool {
+    public var learnPerApp: Bool {
         get { defaults.object(forKey: Key.perApp) as? Bool ?? true }
         set { set(newValue, Key.perApp, current: learnPerApp) }
     }
     /// Observed peaks per app bundle ID. Stays on this Mac.
-    var appStats: [String: AppStat] {
+    public var appStats: [String: AppStat] {
         get { json(Key.appStats, [:]) }
         // Written every few seconds while learning, so it does not notify observers.
         set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.appStats) }
     }
-    var warnAbove: Int {
+    public var warnAbove: Int {
         get { min(100, max(70, defaults.object(forKey: Key.warnAbove) as? Int ?? 92)) }
         set { set(min(100, max(70, newValue)), Key.warnAbove, current: warnAbove) }
     }
-    var alertAutoSwitch: Bool {
+    public var alertAutoSwitch: Bool {
         get { defaults.object(forKey: Key.alertSwitch) as? Bool ?? true }
         set { set(newValue, Key.alertSwitch, current: alertAutoSwitch) }
     }
-    var alertFanFailure: Bool {
+    public var alertFanFailure: Bool {
         get { defaults.object(forKey: Key.alertFan) as? Bool ?? true }
         set { set(newValue, Key.alertFan, current: alertFanFailure) }
     }
 
-    var language: AppLanguage {
+    public var language: AppLanguage {
         get { defaults.string(forKey: Key.language).flatMap(AppLanguage.init(rawValue:)) ?? .system }
         set {
             guard language != newValue else { return }
@@ -235,7 +219,7 @@ final class AppPreferences {
         }
     }
 
-    var unit: TemperatureUnit {
+    public var unit: TemperatureUnit {
         get { defaults.string(forKey: Key.unit).flatMap(TemperatureUnit.init(rawValue:)) ?? .celsius }
         set {
             guard unit != newValue else { return }
@@ -244,7 +228,7 @@ final class AppPreferences {
         }
     }
 
-    var preciseTemperatures: Bool {
+    public var preciseTemperatures: Bool {
         get { defaults.object(forKey: Key.precise) as? Bool ?? true }
         set {
             guard preciseTemperatures != newValue else { return }
@@ -253,7 +237,7 @@ final class AppPreferences {
         }
     }
 
-    var statusLayout: StatusLayout {
+    public var statusLayout: StatusLayout {
         get { savedLayout }
         set {
             let config = newValue.visible
@@ -265,7 +249,7 @@ final class AppPreferences {
         }
     }
 
-    var showInDock: Bool {
+    public var showInDock: Bool {
         get { defaults.object(forKey: Key.dock) as? Bool ?? true }
         set {
             guard showInDock != newValue else { return }
@@ -274,7 +258,7 @@ final class AppPreferences {
         }
     }
 
-    func menuBarReading(fans: [FanSample], sensors: [SensorReading], trend: String?, profile: String? = nil) -> MenuBarReading {
+    public func menuBarReading(fans: [FanSample], sensors: [SensorReading], trend: String?, profile: String? = nil) -> MenuBarReading {
         let layout = statusLayout
         var fields: [String] = []
         var details: [String] = []
@@ -317,7 +301,7 @@ final class AppPreferences {
                               help: details.joined(separator: "\n"), icon: layout.icon)
     }
 
-    var usesRussian: Bool {
+    public var usesRussian: Bool {
         switch language {
         case .russian: return true
         case .english: return false
@@ -330,11 +314,7 @@ final class AppPreferences {
         }
     }
 
-    var stringsURL: URL? { usesRussian ? Self.russianStrings : Self.englishStrings }
-    private static let russianStrings = Bundle.main.url(forResource: "ru", withExtension: "lproj")
-    private static let englishStrings = Bundle.main.url(forResource: "en", withExtension: "lproj")
-
-    func temperature(_ celsius: Double?) -> String {
+    public func temperature(_ celsius: Double?) -> String {
         formattedTemperature(celsius, tenths: preciseTemperatures, space: " ")
     }
 
@@ -347,15 +327,14 @@ final class AppPreferences {
     }
 }
 
-struct AppStat: Codable, Equatable, Sendable {
-    var name: String
-    var peak: Double
-    var seconds: Double
-}
+public struct AppStat: Codable, Equatable, Sendable {
+    public var name: String
+    public var peak: Double
+    public var seconds: Double
 
-/// Looks `text` up in Localizable.xcstrings in the language chosen in Settings, which may differ from the system one.
-/// Reads from that language's .lproj: overriding `locale` instead makes Foundation reparse the table on every call (~40x slower).
-func L(_ text: LocalizedStringResource) -> String {
-    guard let strings = AppPreferences.shared.stringsURL else { return String(localized: text) }
-    return String(localized: LocalizedStringResource(text.defaultValue, table: text.table, bundle: .atURL(strings)))
+    public init(name: String, peak: Double, seconds: Double) {
+        self.name = name
+        self.peak = peak
+        self.seconds = seconds
+    }
 }

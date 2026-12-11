@@ -1,4 +1,5 @@
 import SwiftUI
+import CoolingCore
 
 /// Adaptive AI scenarios: how much the controller trades noise for cooling (V3 design).
 struct ScenariosView: View {

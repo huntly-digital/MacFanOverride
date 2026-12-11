@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import ServiceManagement
 import UserNotifications
+import CoolingCore
 
 @MainActor
 final class Monitor: NSObject, NSApplicationDelegate {

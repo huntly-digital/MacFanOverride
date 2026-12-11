@@ -1,5 +1,6 @@
 import AppKit
 import Darwin
+import CoolingCore
 
 /// Static facts for the "This Mac" widget.
 struct MachineInfo: Equatable {

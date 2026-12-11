@@ -1,15 +1,20 @@
 import Foundation
 
-struct CurvePoint: Codable, Equatable, Sendable {
-    var celsius: Double
-    var rpm: Int
+public struct CurvePoint: Codable, Equatable, Sendable {
+    public var celsius: Double
+    public var rpm: Int
+
+    public init(celsius: Double, rpm: Int) {
+        self.celsius = celsius
+        self.rpm = rpm
+    }
 }
 
-enum AdaptiveGoal: String, Codable, CaseIterable, Sendable {
+public enum AdaptiveGoal: String, Codable, CaseIterable, Sendable {
     case quiet, balanced, cool
 
     /// Temperature the adaptive controller tries to hold.
-    var setpoint: Double {
+    public var setpoint: Double {
         switch self {
         case .quiet: return 72
         case .balanced: return 65
@@ -17,7 +22,7 @@ enum AdaptiveGoal: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    var displayName: String {
+    public var displayName: String {
         switch self {
         case .quiet: return L("Quiet")
         case .balanced: return L("Balanced")
@@ -27,18 +32,24 @@ enum AdaptiveGoal: String, Codable, CaseIterable, Sendable {
 }
 
 /// Live inputs that are not part of a stored rule.
-struct CoolingContext: Sendable {
-    var trendPerMinute: Double = 0
-    var lookAheadMinutes: Double = 3
-    var setpointOffset: Double = 0
-    var ceiling: Int?
+public struct CoolingContext: Sendable {
+    public var trendPerMinute: Double = 0
+    public var lookAheadMinutes: Double = 3
+    public var setpointOffset: Double = 0
+    public var ceiling: Int?
     /// Replaces the goal's setpoint, for Adaptive AI scenarios.
-    var setpoint: Double?
+    public var setpoint: Double?
     /// RPM-per-degree multiplier (scenario response).
-    var gain: Double = 1
+    public var gain: Double = 1
+
+    public init(trendPerMinute: Double = 0, lookAheadMinutes: Double = 3, setpointOffset: Double = 0,
+                ceiling: Int? = nil, setpoint: Double? = nil, gain: Double = 1) {
+        (self.trendPerMinute, self.lookAheadMinutes, self.setpointOffset) = (trendPerMinute, lookAheadMinutes, setpointOffset)
+        (self.ceiling, self.setpoint, self.gain) = (ceiling, setpoint, gain)
+    }
 }
 
-enum FanRule: Codable, Equatable, Sendable {
+public enum FanRule: Codable, Equatable, Sendable {
     case system
     case fixed(rpm: Int)
     case curve(sensorID: String, lowerTemperature: Double, upperTemperature: Double, minimumRPM: Int, maximumRPM: Int)
@@ -51,7 +62,7 @@ enum FanRule: Codable, Equatable, Sendable {
         return low...high
     }
 
-    func validationError(fan: FanSample, sensorIDs: Set<String>) -> PresetError? {
+    public func validationError(fan: FanSample, sensorIDs: Set<String>) -> PresetError? {
         if self == .system { return nil }
         guard let limits = Self.bounds(of: fan) else { return .missingLimits }
         switch self {
@@ -79,7 +90,7 @@ enum FanRule: Codable, Equatable, Sendable {
     }
 
     /// RPM for one fan at a temperature, or nil when the rule delegates to macOS.
-    func rpm(at value: Double, limits: ClosedRange<Int>, context: CoolingContext = .init()) -> Int? {
+    public func rpm(at value: Double, limits: ClosedRange<Int>, context: CoolingContext = .init()) -> Int? {
         switch self {
         case .system:
             return nil
@@ -108,7 +119,7 @@ enum FanRule: Codable, Equatable, Sendable {
         }
     }
 
-    var sensorID: String? {
+    public var sensorID: String? {
         switch self {
         case .system, .fixed: return nil
         case let .curve(id, _, _, _, _), let .points(id, _), let .adaptive(id, _, _): return id
@@ -116,11 +127,11 @@ enum FanRule: Codable, Equatable, Sendable {
     }
 }
 
-enum RampSpeed: String, Codable, CaseIterable, Sendable {
+public enum RampSpeed: String, Codable, CaseIterable, Sendable {
     case gentle, normal, quick
 
     /// Largest increase per two-second control tick.
-    var step: Int? {
+    public var step: Int? {
         switch self {
         case .gentle: return 150
         case .normal: return 400
@@ -128,7 +139,7 @@ enum RampSpeed: String, Codable, CaseIterable, Sendable {
         }
     }
 
-    var displayName: String {
+    public var displayName: String {
         switch self {
         case .gentle: return L("Gentle")
         case .normal: return L("Normal")
@@ -137,10 +148,10 @@ enum RampSpeed: String, Codable, CaseIterable, Sendable {
     }
 }
 
-enum PresetTrigger: String, Codable, CaseIterable, Sendable {
+public enum PresetTrigger: String, Codable, CaseIterable, Sendable {
     case xcode, night, battery
 
-    var displayName: String {
+    public var displayName: String {
         switch self {
         case .xcode: return L("When Xcode is open")
         case .night: return "22:00–08:00"
@@ -149,16 +160,16 @@ enum PresetTrigger: String, Codable, CaseIterable, Sendable {
     }
 }
 
-struct PresetOptions: Codable, Equatable, Sendable {
-    var icon = "code"
-    var ramp = RampSpeed.normal
-    var hysteresis = 3
-    var slowSpinDown = true
-    var triggers: [PresetTrigger] = []
+public struct PresetOptions: Codable, Equatable, Sendable {
+    public var icon = "code"
+    public var ramp = RampSpeed.normal
+    public var hysteresis = 3
+    public var slowSpinDown = true
+    public var triggers: [PresetTrigger] = []
 
-    init() {}
+    public init() {}
 
-    init(from decoder: Decoder) throws {
+    public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         icon = try c.decodeIfPresent(String.self, forKey: .icon) ?? "code"
         ramp = try c.decodeIfPresent(RampSpeed.self, forKey: .ramp) ?? .normal
@@ -169,7 +180,7 @@ struct PresetOptions: Codable, Equatable, Sendable {
 
     /// Smooths raw targets: `hot` is the same rule evaluated `hysteresis` degrees warmer,
     /// so speeds fall only after the temperature has dropped by that margin.
-    func shaped(raw: [Int?], hot: [Int?], last: [Int?]) -> [Int?] {
+    public func shaped(raw: [Int?], hot: [Int?], last: [Int?]) -> [Int?] {
         guard last.count == raw.count else { return raw }
         return raw.indices.map { i in
             guard let target = raw[i], let previous = last[i] else { return raw[i] }
@@ -182,15 +193,15 @@ struct PresetOptions: Codable, Equatable, Sendable {
     }
 }
 
-struct CoolingPreset: Codable, Equatable, Sendable {
-    let id: String
-    let name: String
-    let rules: [FanRule]
-    let linkedFans: Bool
-    var options: PresetOptions
+public struct CoolingPreset: Codable, Equatable, Sendable {
+    public let id: String
+    public let name: String
+    public let rules: [FanRule]
+    public let linkedFans: Bool
+    public var options: PresetOptions
 
-    init(id: String = UUID().uuidString, name: String, rules: [FanRule], linkedFans: Bool = false,
-         options: PresetOptions = .init()) {
+    public init(id: String = UUID().uuidString, name: String, rules: [FanRule], linkedFans: Bool = false,
+                options: PresetOptions = .init()) {
         self.id = id
         self.name = name
         self.rules = rules
@@ -198,7 +209,7 @@ struct CoolingPreset: Codable, Equatable, Sendable {
         self.options = options
     }
 
-    init(from decoder: Decoder) throws {
+    public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         self.init(id: try values.decode(String.self, forKey: .id),
                   name: try values.decode(String.self, forKey: .name),
@@ -207,15 +218,15 @@ struct CoolingPreset: Codable, Equatable, Sendable {
                   options: try values.decodeIfPresent(PresetOptions.self, forKey: .options) ?? .init())
     }
 
-    static let system = Self(id: "system", name: "System Auto", rules: [])
-    static let turbo = Self(id: "turbo", name: "Turbo", rules: [])
-    static let adaptiveID = "adaptive", silentID = "silent"
-    static let reservedIDs: Set<String> = [system.id, turbo.id, adaptiveID, silentID]
-    var isBuiltIn: Bool { Self.reservedIDs.contains(id) }
+    public static let system = Self(id: "system", name: "System Auto", rules: [])
+    public static let turbo = Self(id: "turbo", name: "Turbo", rules: [])
+    public static let adaptiveID = "adaptive", silentID = "silent"
+    public static let reservedIDs: Set<String> = [system.id, turbo.id, adaptiveID, silentID]
+    public var isBuiltIn: Bool { Self.reservedIDs.contains(id) }
 
     /// Built-ins that depend on the detected fans and the chosen adaptive goal.
     /// The control path supports two fans, so the rules are created for two.
-    static func smartPresets(fans: [FanSample], goal: AdaptiveGoal) -> (adaptive: Self, silent: Self) {
+    public static func smartPresets(fans: [FanSample], goal: AdaptiveGoal) -> (adaptive: Self, silent: Self) {
         let ranges = fans.compactMap(FanRule.bounds(of:))
         let low = ranges.map(\.lowerBound).max() ?? 1458
         let high = max(low + 1, ranges.map(\.upperBound).min() ?? 5349)
@@ -235,7 +246,7 @@ struct CoolingPreset: Codable, Equatable, Sendable {
         return (adaptive, silent)
     }
 
-    var displayName: String {
+    public var displayName: String {
         switch id {
         case Self.system.id: return L("System Auto")
         case Self.turbo.id: return L("Turbo")
@@ -245,7 +256,7 @@ struct CoolingPreset: Codable, Equatable, Sendable {
         }
     }
 
-    var icon: String {
+    public var icon: String {
         switch id {
         case Self.system.id: return "gauge"
         case Self.turbo.id: return "bolt"
@@ -253,14 +264,14 @@ struct CoolingPreset: Codable, Equatable, Sendable {
         }
     }
 
-    var isAdaptive: Bool {
+    public var isAdaptive: Bool {
         if case .adaptive = rules.first { return true }
         return false
     }
 
     /// nil delegates the fan to macOS. Supply the current poller snapshots;
     /// missing data, changed hardware or an invalid rule cannot produce a target.
-    func targets(fans: [FanSample], sensors: [SensorReading], context: CoolingContext = .init()) -> [Int?] {
+    public func targets(fans: [FanSample], sensors: [SensorReading], context: CoolingContext = .init()) -> [Int?] {
         let sensorIDs = Set(sensors.map(\.id))
         return fans.enumerated().map { index, fan -> Int? in
             guard id != Self.system.id, let actual = fan.actual, actual >= 0,
@@ -278,10 +289,10 @@ struct CoolingPreset: Codable, Equatable, Sendable {
     }
 }
 
-enum PresetError: LocalizedError {
+public enum PresetError: LocalizedError, Sendable {
     case name, duplicate, missingLimits, rpm, sensor, temperature, fans, readOnly, archive, deleted
 
-    var errorDescription: String? {
+    public var errorDescription: String? {
         switch self {
         case .name: return L("Enter a name on one line.")
         case .duplicate: return L("A preset already has this name.")
@@ -298,7 +309,7 @@ enum PresetError: LocalizedError {
 }
 
 @MainActor
-final class PresetStore {
+public final class PresetStore {
     private struct Archive: Codable {
         let version: Int
         let presets: [CoolingPreset]
@@ -307,13 +318,13 @@ final class PresetStore {
     private let defaults: UserDefaults
     private let key = "coolingPresets"
 
-    init(defaults: UserDefaults) { self.defaults = defaults }
+    public init(defaults: UserDefaults) { self.defaults = defaults }
 
-    var presets: [CoolingPreset] {
+    public var presets: [CoolingPreset] {
         [.system, .turbo] + custom
     }
 
-    var custom: [CoolingPreset] { (try? load()) ?? [] }
+    public var custom: [CoolingPreset] { (try? load()) ?? [] }
 
     private func load() throws -> [CoolingPreset] {
         // Versions before 0.3 had no preset library.
@@ -340,7 +351,7 @@ final class PresetStore {
     }
 
     @discardableResult
-    func save(_ preset: CoolingPreset, fans: [FanSample], sensors: [SensorReading]) throws -> CoolingPreset {
+    public func save(_ preset: CoolingPreset, fans: [FanSample], sensors: [SensorReading]) throws -> CoolingPreset {
         guard !preset.isBuiltIn, !preset.id.isEmpty else { throw PresetError.readOnly }
         var items = try load()
         let name = preset.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -367,7 +378,7 @@ final class PresetStore {
         return saved
     }
 
-    func delete(_ preset: CoolingPreset) throws {
+    public func delete(_ preset: CoolingPreset) throws {
         guard !preset.isBuiltIn else { throw PresetError.readOnly }
         var items = try load()
         guard let index = items.firstIndex(where: { $0.id == preset.id }) else { throw PresetError.deleted }

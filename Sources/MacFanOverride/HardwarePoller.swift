@@ -1,4 +1,5 @@
 import Foundation
+import CoolingCore
 
 /// One outstanding driver call per source, even across sleep/wake.
 @MainActor

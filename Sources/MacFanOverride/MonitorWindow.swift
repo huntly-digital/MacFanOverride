@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import CoolingCore
 
 @MainActor
 final class MonitorWindow: NSWindowController, NSWindowDelegate {

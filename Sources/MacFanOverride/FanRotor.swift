@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import CoolingCore
 
 /// Seven-blade rotor drawn once as vector layers. Core Animation turns it in the
 /// render server, so the app does no work per frame; only a speed change wakes it.

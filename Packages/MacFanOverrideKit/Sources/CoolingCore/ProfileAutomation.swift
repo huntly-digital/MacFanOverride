@@ -1,21 +1,23 @@
 import Foundation
 
 /// Switches to a custom preset while its trigger matches and returns afterwards.
-struct ProfileTriggers {
-    enum Decision: Equatable { case none, activate(String), restore(String) }
+public struct ProfileTriggers: Sendable {
+    public init() {}
+
+    public enum Decision: Equatable, Sendable { case none, activate(String), restore(String) }
 
     private(set) var autoActivatedID: String?
     private var returnID: String?
     private var suppressedID: String?
 
     /// A manual choice wins until the trigger stops matching.
-    mutating func manualChoice() {
+    public mutating func manualChoice() {
         guard let auto = autoActivatedID else { return }
         suppressedID = auto
         autoActivatedID = nil
     }
 
-    mutating func evaluate(match: String?, selected: String, boosting: Bool) -> Decision {
+    public mutating func evaluate(match: String?, selected: String, boosting: Bool) -> Decision {
         if let match {
             guard match != suppressedID, match != autoActivatedID, !boosting else { return .none }
             if autoActivatedID == nil { returnID = selected }
@@ -30,11 +32,13 @@ struct ProfileTriggers {
 }
 
 /// Warns once when a driven fan reads 0 or nothing for three polls in a row.
-struct FanWatchdog {
+public struct FanWatchdog: Sendable {
+    public init() {}
+
     private var silentReads = 0
     private var warned = false
 
-    mutating func observe(silent: Bool, watching: Bool) -> Bool {
+    public mutating func observe(silent: Bool, watching: Bool) -> Bool {
         guard watching else { silentReads = 0; return false }
         silentReads = silent ? silentReads + 1 : 0
         if silentReads >= 3, !warned {
@@ -47,7 +51,7 @@ struct FanWatchdog {
 }
 
 /// Least-squares slope in degrees per minute, or nil with fewer than three samples.
-func temperatureSlopePerMinute(_ samples: [(time: Double, value: Double)]) -> Double? {
+public func temperatureSlopePerMinute(_ samples: [(time: Double, value: Double)]) -> Double? {
     guard samples.count >= 3 else { return nil }
     let count = Double(samples.count)
     let mt = samples.map(\.time).reduce(0, +) / count

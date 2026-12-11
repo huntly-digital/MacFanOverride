@@ -20,3 +20,8 @@ public func localizedString(_ text: LocalizedStringResource, bundle: Bundle, rus
     }
     return String(localized: LocalizedStringResource(text.defaultValue, table: text.table, bundle: .atURL(lproj)))
 }
+
+/// A core string in the language chosen in Settings, read live so a change applies on the next call.
+func L(_ text: LocalizedStringResource) -> String {
+    localizedString(text, bundle: coreBundle, russian: AppPreferences.shared.usesRussian)
+}
