@@ -300,11 +300,11 @@ public struct TuneRun: Equatable, Sendable {
     public var progress = 0.0
     public var step = 0
     public var points: [TunePoint] = []
+    public var done = false
 
     public init(scenarioID: String) {
         self.scenarioID = scenarioID
     }
-    public var done = false
 
     public static let steps = 6
     public static let secondsPerStep = 20.0

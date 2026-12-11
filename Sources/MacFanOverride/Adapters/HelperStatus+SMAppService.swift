@@ -8,7 +8,7 @@ extension HelperStatus {
         case .requiresApproval: self = .requiresApproval
         case .notRegistered: self = .notRegistered
         case .notFound: self = .notFound
-        @unknown default: self = .notFound
+        @unknown default: self = .unknown
         }
     }
 }

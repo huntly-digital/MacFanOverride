@@ -30,6 +30,7 @@ import CoolingContract
     #expect(String(decoding: try encoder.encode(reply), as: UTF8.self) == expectedReply)
 }
 
-@Test func failureTextForControlIssueIsItsRawValue() {
-    #expect(CoolingFailure.control(.thermalLimit).errorDescription == "thermalLimit")
+/// The helper puts this text into CoolingReply.message; diagnostics and `--helper-status` show it as is.
+@Test func failureTextForControlIssueIsAnEnglishSentence() {
+    #expect(CoolingFailure.control(.leaseExpired).errorDescription == "The helper lost contact with the app.")
 }

@@ -41,6 +41,6 @@ function_parameter_count:
 custom_rules:
   core_platform_import:
     included: "Packages/MacFanOverrideKit/Sources/.*\\.swift"
-    regex: "^import (AppKit|SwiftUI|IOKit|CoreAudio|ServiceManagement)"
+    regex: "^\\s*(@\\w+\\s+)*import\\s+(\\w+\\s+)?(AppKit|Cocoa|SwiftUI|IOKit|CoreAudio|ServiceManagement)\\b"
     message: "Core stays Foundation-only: put platform code in an app adapter."
     severity: error

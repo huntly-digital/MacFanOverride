@@ -1,4 +1,4 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.0
 import PackageDescription
 
 // Foundation-only core of MacFanOverride: models, decisions and the app <-> helper contract.

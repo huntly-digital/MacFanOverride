@@ -61,6 +61,20 @@ public struct CoolingRequest: Codable, Sendable {
 public enum CoolingIssue: String, Codable, Sendable {
     case rampTimeout, globalModeDenied, globalModeReadback, changedOwnership
     case invalidTemperature, targetRejected, leaseExpired, thermalLimit
+
+    /// English text, which is also the key of its translation in the core catalog.
+    public var text: String {
+        switch self {
+        case .rampTimeout: return "Fan speeds did not reach the targets within 30 seconds."
+        case .globalModeDenied: return "The controller rejected the request for shared manual mode."
+        case .globalModeReadback: return "The controller did not confirm the shared mode change."
+        case .changedOwnership: return "Fan ownership changed during control."
+        case .invalidTemperature: return "Fresh temperatures within the allowed range are unavailable."
+        case .targetRejected: return "The controller rejected the requested fan speed."
+        case .leaseExpired: return "The helper lost contact with the app."
+        case .thermalLimit: return "The CPU is above 85 °C: manual control may only speed the fans up, and above 100 °C only to maximum. macOS is back in control."
+        }
+    }
 }
 
 public enum CoolingFailure: Error, LocalizedError {
@@ -70,7 +84,7 @@ public enum CoolingFailure: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .reason(let text): return text
-        case .control(let issue): return issue.rawValue // the app shows CoolingReply.issue via its localized explanation, not this text
+        case .control(let issue): return issue.text
         }
     }
 }

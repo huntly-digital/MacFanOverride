@@ -524,6 +524,14 @@ private actor FakeChannel: CoolingChannel {
         precondition(!coordinator.statusText.contains("Operation not permitted"), coordinator.statusText)
     }
 
+    /// A registration state newer than this build must not claim the helper is missing.
+    @Test @MainActor static func unknownHelperStateKeepsTheHelperText() {
+        let coordinator = CoolingCoordinator(channel: FakeChannel(), controlAvailable: true, serviceStatus: { .unknown },
+                                             register: {})
+        #expect(coordinator.setupTitle == "Connect helper…")
+        #expect(coordinator.statusText != "Connect the helper to apply profiles.")
+    }
+
     @Test static func helperMessagesInEnglish() {
         #expect(coolingText("The session expired.").key == "The session expired.")
         #expect(String(localized: coolingText("A message from an older helper")) == "A message from an older helper")
