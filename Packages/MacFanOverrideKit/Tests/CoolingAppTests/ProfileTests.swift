@@ -77,7 +77,7 @@ struct ProfileTests {
         #expect(model.activeID == nil)
         let notified = Locked(false)
         withObservationTracking { _ = model.activeID } onChange: { notified.withLock { $0 = true } }
-        model.tickCooling(visible: false)
+        model.tick(visible: false)
         #expect(notified.value)
     }
 

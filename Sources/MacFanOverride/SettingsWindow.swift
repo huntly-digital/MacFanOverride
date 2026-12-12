@@ -179,7 +179,7 @@ struct SettingsView: View {
                 Text(L("Clear all learned patterns?")).font(.ui(12.5))
                 Button(L("Keep")) { askReset = false }
                     .buttonStyle(FlatButtonStyle(fill: Tone.chip, height: 24, padding: 9, radius: 6, font: .ui(12)))
-                Button(L("Reset")) { model.onResetLearning(); askReset = false; resetDone = true }
+                Button(L("Reset")) { model.resetLearning(); askReset = false; resetDone = true }
                     .buttonStyle(FlatButtonStyle(fill: Tone.danger, foreground: .white, height: 24, padding: 9, radius: 6, font: .ui(12, .semibold)))
             } else {
                 Button(L("Reset learning…")) { askReset = true }

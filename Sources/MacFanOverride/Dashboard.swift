@@ -101,7 +101,7 @@ private struct ScenarioMenu: View {
                 .padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 4)
             ForEach([Scenario.autoID] + model.scenarios.map(\.id), id: \.self) { id in
                 let on = model.prefs.scenarioID == id
-                Button { model.onScenario(id); open = false } label: {
+                Button { model.choose(scenario: id); open = false } label: {
                     HStack(spacing: 9) {
                         Image(systemName: Scenario.symbol(id)).font(.ui(13)).foregroundStyle(model.accent).frame(width: 16)
                         VStack(alignment: .leading, spacing: 1) {
@@ -675,7 +675,7 @@ private struct QuickWidget: View {
                 action(L("\(model.scenarioName(id)) scenario"), Scenario.symbol(id),
                        on: model.isAdaptive && model.prefs.scenarioID == id && !model.boost) {
                     model.open(profile: CoolingPreset.adaptiveID)
-                    model.onScenario(id)
+                    model.choose(scenario: id)
                 }
             }
         }

@@ -28,7 +28,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private let store: PresetStore
     private var cooling: CoolingCoordinator { model.cooling }
     private lazy var model: AppModel = makeModel()
-    private var lastTriggerCheck = -Double.infinity
     private var cpuSamples: [(time: Double, value: Double)] = []
     private var hotWarned = false
     /// The threshold `hotWarned` refers to: a new one re-arms the alert.
@@ -187,12 +186,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
             catch { self?.model.showToast(error.localizedDescription) }
             self?.model.launchAtLogin = self?.loginItem.isEnabled ?? false
         }
-        model.onResetLearning = { [weak self] in
-            self?.prefs.appStats = [:]
-            self?.prefs.appScenarios = [:]
-            self?.model.revision += 1
-        }
-        model.onScenario = { [weak self] id in self?.chooseScenario(id) }
         model.onRunTune = { [weak self] id in self?.runTune(id) }
         model.onCancelTune = { [weak self] in self?.stopTune() }
         return model
@@ -270,48 +263,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
     @objc func profileFromMenu(_ row: NSMenuItem) {
         guard let id = row.representedObject as? String else { return }
         if !model.select(profile: id) { showDetails() }
-    }
-
-    /// A manual scenario pick; while Auto was on, Auto learns it for the app in use.
-    private func chooseScenario(_ id: String) {
-        let wasAuto = prefs.scenarioID == Scenario.autoID
-        if wasAuto, id != Scenario.autoID, prefs.learnPerApp, let app = activity.lastApp {
-            var learned = prefs.appScenarios
-            learned[app.id] = id
-            prefs.appScenarios = learned
-            model.showToast(L("Auto will use \(model.scenarioName(id)) for \(app.name)"))
-        }
-        prefs.scenarioID = id
-        if model.boost { model.select(profile: CoolingPreset.adaptiveID) }
-        model.shaped = nil
-    }
-
-    private func checkTriggers() {
-        let now = ProcessInfo.processInfo.systemUptime
-        guard now - lastTriggerCheck >= 10 else { return }
-        lastTriggerCheck = now
-        let current = activity.activity()
-        (model.autoScenarioID, model.autoReason) = current.resolve(scenarios: prefs.scenarios, autoMap: prefs.autoMap,
-                                                                   learned: prefs.learnPerApp ? prefs.appScenarios : nil)
-        let match = store.custom.first { preset in
-            preset.options.triggers.contains { trigger in
-                switch trigger {
-                case .xcode: return current.matches(.xcode)
-                case .night: return current.night
-                case .battery: return current.onBattery
-                }
-            }
-        }
-        switch model.triggers.evaluate(match: match?.id, selected: model.selectedID, boosting: model.boost || tuneTask != nil) {
-        case .none: break
-        case .activate(let id):
-            model.select(profile: id, automatic: true)
-            if prefs.alertAutoSwitch, let match {
-                notifier.post(title: L("Preset switched on"), body: match.displayName)
-            }
-        case .restore(let id):
-            model.select(profile: id, automatic: true)
-        }
     }
 
     // MARK: Sweet spot
@@ -497,8 +448,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             powerPoller.poll()
             heatPoller.poll()
         }
-        checkTriggers()
-        model.tickCooling(visible: details != nil || status.isPopoverShown)
+        model.tick(visible: details != nil || status.isPopoverShown)
     }
 }
 

@@ -12,8 +12,8 @@ public final class AppModel {
     /// Scenario open on the scenarios screen.
     public var scenarioCard = "efficient"
     /// Auto's current pick and why, refreshed every few seconds.
-    public var autoScenarioID = "efficient"
-    public var autoReason = ""
+    public internal(set) var autoScenarioID = "efficient"
+    public internal(set) var autoReason = ""
     public var tune: TuneRun?
     public var power = PowerReading.none
     public var heat: [HeatSource] = []
@@ -67,8 +67,9 @@ public final class AppModel {
     public var prefs: AppPreferences { _ = revision; return store }
     /// Runs after the model has seen a coordinator change, which owns `cooling.onChange`.
     @ObservationIgnored public var onCoolingChange: (() -> Void)?
-    // Public only while the shell still runs the triggers, the tune and the fan check.
-    @ObservationIgnored public var triggers = ProfileTriggers()
+    @ObservationIgnored var triggers = ProfileTriggers()
+    @ObservationIgnored var lastTriggerCheck = -Double.infinity
+    // Public only while the shell still runs the tune and the fan check.
     @ObservationIgnored public var shaped: (id: String, targets: [Int?])?
     public var tuneRPM: Int?
     @ObservationIgnored var boostTask: Task<Void, Never>?
@@ -76,8 +77,6 @@ public final class AppModel {
     @ObservationIgnored public var onOpenWindow: () -> Void = {}
     @ObservationIgnored public var onOpenSettings: () -> Void = {}
     @ObservationIgnored public var onLaunchAtLogin: (Bool) -> Void = { _ in }
-    @ObservationIgnored public var onResetLearning: () -> Void = {}
-    @ObservationIgnored public var onScenario: (String) -> Void = { _ in }
     @ObservationIgnored public var onRunTune: (String) -> Void = { _ in }
     @ObservationIgnored public var onCancelTune: () -> Void = {}
     @ObservationIgnored private var toastTask: Task<Void, Never>?
@@ -133,7 +132,7 @@ public final class AppModel {
     public func deleteScenario(_ id: String) {
         guard scenario(id)?.isBuiltIn == false else { return }
         setPref(\.scenarios, scenarios.filter { $0.id != id })
-        if prefs.scenarioID == id { onScenario(Scenario.autoID) }
+        if prefs.scenarioID == id { choose(scenario: Scenario.autoID) }
         scenarioCard = Scenario.autoID
     }
 

@@ -112,13 +112,6 @@ extension AppModel {
 
     // MARK: Targets
 
-    /// One poll of the coordinator. Readings age and the helper's registration changes without
-    /// `cooling.onChange`, so views re-read the cooling state on every tick as well.
-    public func tickCooling(visible: Bool) {
-        cooling.tick(presetTargets: { liveTargets(for: $0, commit: true) }, visible: visible)
-        coolingRevision += 1
-    }
-
     /// Targets for the latest version of a preset, with live trend, the Adaptive AI scenario and smoothing.
     func liveTargets(for preset: CoolingPreset, commit: Bool) -> [Int?] {
         let current = presets.first { $0.id == preset.id } ?? preset

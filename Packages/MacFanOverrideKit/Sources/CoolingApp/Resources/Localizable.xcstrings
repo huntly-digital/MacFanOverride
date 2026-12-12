@@ -1,16 +1,6 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Custom %lld": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Свой %lld"
-          }
-        }
-      }
-    },
     "A dash means the reading is unavailable": {
       "localizations": {
         "ru": {
@@ -21,12 +11,22 @@
         }
       }
     },
-    "Reading sensors…": {
+    "Auto will use %@ for %@": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Чтение датчиков…"
+            "value": "Auto запомнит «%@» для %@"
+          }
+        }
+      }
+    },
+    "Custom %lld": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Свой %lld"
           }
         }
       }
@@ -37,6 +37,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Для этой модели пока нет проверенных датчиков"
+          }
+        }
+      }
+    },
+    "Preset switched on": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пресет включён автоматически"
+          }
+        }
+      }
+    },
+    "Reading sensors…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтение датчиков…"
           }
         }
       }
