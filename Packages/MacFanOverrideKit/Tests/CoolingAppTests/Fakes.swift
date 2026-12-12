@@ -2,6 +2,10 @@ import CoolingApp
 import CoolingContract
 import CoolingCore
 import Foundation
+import Testing
+
+/// The build the fake helper reports and the app expects, as in an installed copy.
+private let helperBuild = "1"
 
 /// Answers every call at once: status automatic, apply manual with lease "L", release automatic.
 actor ScriptedChannel: CoolingChannel {
@@ -30,7 +34,8 @@ actor ScriptedChannel: CoolingChannel {
             CoolingFan(index: i, mode: rpm == nil ? 0 : 1, target: rpm ?? 0, actual: 1500, minimum: 1000, maximum: 5500)
         }
         return CoolingReply(state: state, message: state, lease: lease, fans: fans,
-                            verified: wanted.indices.filter { wanted[$0] != nil }, qualified: qualified, issue: issue)
+                            verified: wanted.indices.filter { wanted[$0] != nil }, qualified: qualified,
+                            helperBuild: helperBuild, issue: issue)
     }
 
     /// Echoes the live session (as the helper does), or automatic when there is none.
@@ -155,7 +160,7 @@ final class FakeNotifier: Notifier, @unchecked Sendable {
     let activity = FakeActivity()
     let clock = ManualClock()
     let cooling = CoolingCoordinator(channel: channel, controlAvailable: true, serviceStatus: { .enabled },
-                                     register: {}, now: { clock.uptime })
+                                     register: {}, expectedHelperBuild: helperBuild, now: { clock.uptime })
     let defaults = UserDefaults(suiteName: "test-" + UUID().uuidString)!
     let model = AppModel(prefs: AppPreferences(defaults: defaults), store: PresetStore(defaults: defaults), cooling: cooling,
                          notifier: notifier, activity: activity, clock: clock, loginItem: loginItem)
@@ -164,6 +169,13 @@ final class FakeNotifier: Notifier, @unchecked Sendable {
 
 @MainActor func waitUntil(_ condition: () -> Bool) async {
     for _ in 0..<200 where !condition() { try? await Task.sleep(nanoseconds: 5_000_000) }
+}
+
+/// Delivers the helper's status reply: until it arrives, no profile is accepted.
+@MainActor func connect(_ model: AppModel) async {
+    model.cooling.refreshStatus()
+    await waitUntil { model.activeID == CoolingPreset.system.id }
+    #expect(model.activeID == CoolingPreset.system.id)
 }
 
 let twoFans = FanReadings.values([FanSample(actual: 1500, minimum: 1000, maximum: 5500),

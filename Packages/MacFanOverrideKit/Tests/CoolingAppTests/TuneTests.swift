@@ -20,8 +20,7 @@ struct TuneTests {
         let (model, channel, notifier, _, clock) = makeModel()
         model.ingest(fans: twoFans)
         model.ingest(thermals: cpu(60))
-        model.tick(visible: false)
-        await waitUntil { !model.cooling.needsSetup }
+        await connect(model)
         model.runTune(id)
         return (model, channel, notifier, clock)
     }

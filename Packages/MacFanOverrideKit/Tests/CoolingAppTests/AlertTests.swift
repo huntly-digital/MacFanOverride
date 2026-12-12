@@ -19,6 +19,7 @@ struct AlertTests {
     @MainActor @Test func silentDrivenFanAlertsAfterThreePolls() async throws {
         let (model, _, notifier, _, _) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         let preset = try model.save(preset: customPreset(), editing: nil)
         model.select(profile: preset.id)
         await waitUntil { model.cooling.activeProfileID == preset.id }
@@ -33,6 +34,7 @@ struct AlertTests {
     @MainActor @Test func repeatedFanReadingDoesNotAdvanceTheWatchdog() async throws {
         let (model, _, notifier, _, _) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         let preset = try model.save(preset: customPreset(), editing: nil)
         model.select(profile: preset.id)
         await waitUntil { model.cooling.activeProfileID == preset.id }

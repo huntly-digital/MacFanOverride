@@ -56,6 +56,7 @@ struct ReadingsTests {
     @MainActor @Test func scriptedChannelActivatesAProfile() async {
         let (model, channel, _, _, _) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         _ = model.cooling.activate(CoolingPreset.turbo) { [5500, 5500] }
         await waitUntil { model.cooling.activeProfileID == CoolingPreset.turbo.id }
         #expect(model.cooling.activeProfileID == CoolingPreset.turbo.id)

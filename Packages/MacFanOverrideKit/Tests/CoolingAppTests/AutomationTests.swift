@@ -7,6 +7,8 @@ struct AutomationTests {
     @MainActor @Test func triggersRunWithoutWindow() async throws {
         let (model, _, _, activity, clock) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
+        model.ingest(thermals: cpu(60))
         let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil)
         model.select(profile: CoolingPreset.adaptiveID)
         activity.current = Activity(appID: "com.apple.dt.Xcode", running: ["com.apple.dt.Xcode"])
@@ -22,6 +24,8 @@ struct AutomationTests {
     @MainActor @Test func triggerMatchPostsAlertWhenEnabled() async throws {
         let (model, _, notifier, activity, clock) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
+        model.ingest(thermals: cpu(60))
         let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil)
         model.select(profile: CoolingPreset.adaptiveID)
         model.setPref(\.alertAutoSwitch, true)
@@ -53,9 +57,10 @@ struct AutomationTests {
         #expect(model.toast == "Auto will use \(model.scenarioName("silent")) for X")
     }
 
-    @MainActor @Test func choosingScenarioEndsBoost() {
+    @MainActor @Test func choosingScenarioEndsBoost() async {
         let (model, _, _, _, _) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         model.select(profile: CoolingPreset.adaptiveID)
         model.toggleBoost()
         model.choose(scenario: "silent")
@@ -71,9 +76,10 @@ struct AutomationTests {
         #expect(model.prefs.appScenarios.isEmpty && model.prefs.appStats.isEmpty && model.revision > before)
     }
 
-    @MainActor @Test func scenarioShapesLiveTargets() {
+    @MainActor @Test func scenarioShapesLiveTargets() async {
         let (model, _, _, _, _) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         model.select(profile: CoolingPreset.adaptiveID)
         model.ingest(thermals: cpu(75))
         model.choose(scenario: "gaming")

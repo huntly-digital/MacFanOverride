@@ -12,10 +12,17 @@ struct SafetyTests {
         let (model, channel, _, activity, clock) = makeModel()
         model.ingest(fans: twoFans)
         model.ingest(thermals: cpu(60))
+        await connect(model)
         model.select(profile: id)
         await waitUntil { model.activeID == id }
         #expect(model.activeID == id)
         return (model, channel, activity, clock)
+    }
+
+    /// Sleep drops the helper's reply, so after wake the app first has to hear from it again.
+    @MainActor private func wake(_ model: AppModel) async {
+        model.didWake()
+        await connect(model)
     }
 
     /// Waits until the wake resume is counting down.
@@ -49,11 +56,11 @@ struct SafetyTests {
         let (model, channel, _, clock) = await driving(adaptive)
         model.willSleep()
         let before = await channel.applied.count
-        model.didWake()
+        await wake(model)
         #expect(!model.asleep)
         await resumeScheduled(clock)
         await clock.advance(by: 4)
-        #expect(clock.pendingSleepers == 1 && model.activeID == nil)
+        #expect(clock.pendingSleepers == 1 && model.activeID == CoolingPreset.system.id)
         await clock.advance(by: 1)
         await waitUntil { model.activeID == adaptive }
         #expect(model.activeID == adaptive)
@@ -79,7 +86,7 @@ struct SafetyTests {
     @MainActor @Test func wakeKeepsAProfileChosenMeanwhile() async {
         let (model, channel, _, clock) = await driving(adaptive)
         model.willSleep()
-        model.didWake()
+        await wake(model)
         await resumeScheduled(clock)
         model.select(profile: turbo)
         await waitUntil { model.activeID == turbo }
@@ -91,36 +98,33 @@ struct SafetyTests {
         #expect(await channel.applied == before)
     }
 
-    /// The shell polls right after `didWake()`, and that poll may switch the profile.
-    @MainActor @Test func wakeAppliesNothingOverAProfileChosenByTheFirstPoll() async {
+    /// A choice made right after wake is refused until the helper answers; the resume applies it, not the old one.
+    @MainActor @Test func wakeResumesAProfileChosenBeforeTheFirstReply() async {
         let (model, channel, _, clock) = await driving(adaptive)
         model.willSleep()
-        model.didWake()
-        model.select(profile: turbo, automatic: true)
-        await resumeScheduled(clock)
-        await waitUntil { model.activeID == turbo }
         let before = await channel.applied
-        #expect(before.last == [5500, 5500])
+        model.didWake()
+        #expect(!model.select(profile: turbo))
+        await connect(model)
+        await resumeScheduled(clock)
         await finishResume(clock)
+        await waitUntil { model.activeID == turbo }
         #expect(clock.pendingSleepers == 0)
         #expect(model.selectedID == turbo && model.activeID == turbo)
-        #expect(await channel.applied == before)
+        #expect(await channel.applied == before + [[5500, 5500]])
     }
 
     @MainActor @Test func wakeResumesTheProfileATriggerPickedAndStillHandsItBack() async throws {
         let (model, _, activity, clock) = await driving(adaptive)
         let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil)
         model.select(profile: adaptive)
-        model.willSleep()
         activity.current = Activity(appID: "com.apple.dt.Xcode", running: ["com.apple.dt.Xcode"])
-        model.didWake()
         model.tick(visible: false)
-        #expect(model.selectedID == xcode.id)
-        await resumeScheduled(clock)
         await waitUntil { model.activeID == xcode.id }
-        // The helper drops out before the 5 s are over.
-        model.cooling.disconnect()
-        #expect(model.activeID == nil)
+        #expect(model.activeID == xcode.id)
+        model.willSleep()
+        await wake(model)
+        await resumeScheduled(clock)
         await clock.advance(by: 5)
         await waitUntil { model.activeID == xcode.id }
         #expect(model.activeID == xcode.id)
@@ -134,7 +138,7 @@ struct SafetyTests {
     @MainActor @Test func sleepingAgainCancelsThePendingResume() async {
         let (model, channel, _, clock) = await driving(adaptive)
         model.willSleep()
-        model.didWake()
+        await wake(model)
         await resumeScheduled(clock)
         let before = await channel.applied
         model.willSleep()
@@ -147,16 +151,16 @@ struct SafetyTests {
     @MainActor @Test func quickSleepAndWakeRestartsTheFiveSeconds() async {
         let (model, channel, _, clock) = await driving(adaptive)
         model.willSleep()
-        model.didWake()
+        await wake(model)
         await resumeScheduled(clock)
         await clock.advance(by: 4)
         let before = await channel.applied
         model.willSleep()
-        model.didWake()
+        await wake(model)
         await resumeScheduled(clock)
         await clock.advance(by: 4)
         try? await Task.sleep(nanoseconds: 50_000_000)
-        #expect(clock.pendingSleepers == 1 && model.activeID == nil)
+        #expect(clock.pendingSleepers == 1 && model.activeID == CoolingPreset.system.id)
         #expect(await channel.applied == before)
         await clock.advance(by: 1)
         await waitUntil { model.activeID == adaptive }
@@ -169,7 +173,7 @@ struct SafetyTests {
         await waitUntil { model.activeID == turbo && clock.pendingSleepers == 1 }
         model.willSleep()
         #expect(model.boost && model.activeID == nil)
-        model.didWake()
+        await wake(model)
         await resumeScheduled(clock, sleepers: 2)
         await clock.advance(by: 5)
         await waitUntil { model.activeID == turbo }

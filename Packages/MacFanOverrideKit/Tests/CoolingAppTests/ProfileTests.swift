@@ -8,6 +8,7 @@ struct ProfileTests {
     @MainActor @Test func boostRunsTurboAndReturnsAfterFiveMinutes() async {
         let (model, _, _, _, clock) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         model.select(profile: CoolingPreset.adaptiveID)
         model.toggleBoost()
         #expect(model.selectedID == CoolingPreset.turbo.id && model.boost)
@@ -22,9 +23,10 @@ struct ProfileTests {
         #expect(!model.boost && model.boostReturnName == nil && model.boostEnds == nil)
     }
 
-    @MainActor @Test func stoppingBoostReturnsAtOnce() {
+    @MainActor @Test func stoppingBoostReturnsAtOnce() async {
         let (model, _, _, _, _) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         model.select(profile: CoolingPreset.adaptiveID)
         model.toggleBoost()
         model.toggleBoost()
@@ -34,6 +36,7 @@ struct ProfileTests {
     @MainActor @Test func choosingAProfileEndsBoostForGood() async {
         let (model, _, _, _, clock) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         model.select(profile: CoolingPreset.adaptiveID)
         model.toggleBoost()
         await waitUntil { clock.pendingSleepers > 0 }
@@ -58,6 +61,7 @@ struct ProfileTests {
     @MainActor @Test func selectedProfileReachesTheHelperAndTheViews() async {
         let (model, channel, _, _, _) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         #expect(model.select(profile: CoolingPreset.turbo.id))
         #expect(model.targets == [5500, 5500])
         let notified = Locked(false)
@@ -71,6 +75,7 @@ struct ProfileTests {
     @MainActor @Test func tickRereadsCoolingStateThatAgesSilently() async {
         let (model, _, _, _, clock) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         model.select(profile: CoolingPreset.turbo.id)
         await waitUntil { model.activeID == CoolingPreset.turbo.id }
         await clock.advance(by: 10)
@@ -81,9 +86,10 @@ struct ProfileTests {
         #expect(notified.value)
     }
 
-    @MainActor @Test func deletingSelectedPresetFallsBackToAdaptive() throws {
+    @MainActor @Test func deletingSelectedPresetFallsBackToAdaptive() async throws {
         let (model, _, _, _, _) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         let saved = try model.save(preset: customPreset(), editing: nil)
         #expect(model.selectedID == saved.id && model.presets.contains { $0.id == saved.id })
         try model.delete(preset: saved.id)
@@ -92,9 +98,10 @@ struct ProfileTests {
         #expect(throws: PresetError.self) { try model.delete(preset: saved.id) }
     }
 
-    @MainActor @Test func deletingAnotherPresetKeepsTheSelectionAndRefreshesTheList() throws {
+    @MainActor @Test func deletingAnotherPresetKeepsTheSelectionAndRefreshesTheList() async throws {
         let (model, _, _, _, _) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         let saved = try model.save(preset: customPreset(), editing: nil)
         model.select(profile: CoolingPreset.turbo.id)
         let notified = Locked(false)
@@ -103,9 +110,10 @@ struct ProfileTests {
         #expect(model.selectedID == CoolingPreset.turbo.id && notified.value)
     }
 
-    @MainActor @Test func savingAnEditedPresetSelectsIt() throws {
+    @MainActor @Test func savingAnEditedPresetSelectsIt() async throws {
         let (model, _, _, _, _) = makeModel()
         model.ingest(fans: twoFans)
+        await connect(model)
         let old = try model.save(preset: customPreset(), editing: nil)
         model.select(profile: CoolingPreset.system.id)
         let edited = CoolingPreset(id: old.id, name: "Renamed", rules: old.rules, options: old.options)
@@ -118,6 +126,7 @@ struct ProfileTests {
         let (model, channel, _, _, _) = makeModel()
         await channel.rejectApplies()
         model.ingest(fans: twoFans)
+        await connect(model)
         model.select(profile: CoolingPreset.turbo.id)
         await waitUntil { model.notice.contains("rejected the requested fan speed") }
         #expect(model.notice.contains("rejected the requested fan speed"))
