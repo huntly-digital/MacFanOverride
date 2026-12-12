@@ -15,24 +15,21 @@ public final class AppModel {
     public var autoScenarioID = "efficient"
     public var autoReason = ""
     public var tune: TuneRun?
-    public var needsHelper = false
     public var power = PowerReading.none
     public var heat: [HeatSource] = []
     public var fans: [FanSample] = []
     public var sensors: [SensorReading] = []
-    public var presets: [CoolingPreset] = []
-    public var selectedID = CoolingPreset.system.id
-    public var activeID: String?
-    public var targets: [Int?] = []
+    public internal(set) var selectedID = CoolingPreset.system.id
     public var history: [Double] = []
-    public var trend = 0.0
-    public var boost = false
-    /// When a running boost hands control back, and to which profile.
-    public var boostEnds: Date?
-    public var boostReturnName: String?
-    public var notice = ""
-    public var setupTitle: String?
-    public var menuPreview = ""
+    /// CPU slope over the last minute; `trend` is the rounded value views show.
+    public var trendPerMinute = 0.0
+    /// The profile a running boost hands control back to, and when.
+    var boostReturnID: String?
+    public internal(set) var boostEnds: Date?
+    /// Set while the user has to confirm a fan check; answered by `confirmQualification(_:)`.
+    public internal(set) var qualifyPrompt: CoolingPreset?
+    /// Bumped whenever the coordinator's state may have changed; see `observedCooling`.
+    var coolingRevision = 0
     public var toast: String?
     public var draft: EditorDraft?
     public var editingID: String?
@@ -51,6 +48,7 @@ public final class AppModel {
     public internal(set) var menuTrend: String?
 
     @ObservationIgnored let store: AppPreferences
+    @ObservationIgnored let presetStore: PresetStore
     @ObservationIgnored public let cooling: CoolingCoordinator
     @ObservationIgnored let notifier: Notifier
     @ObservationIgnored let activity: ActivitySource
@@ -67,11 +65,13 @@ public final class AppModel {
         return f
     }()
     public var prefs: AppPreferences { _ = revision; return store }
-    @ObservationIgnored public var onSelect: (String) -> Void = { _ in }
-    @ObservationIgnored public var onBoost: () -> Void = {}
-    @ObservationIgnored public var onSetup: () -> Void = {}
-    @ObservationIgnored public var onSave: (CoolingPreset, String?) throws -> CoolingPreset = { preset, _ in preset }
-    @ObservationIgnored public var onDelete: (String) throws -> Void = { _ in }
+    /// Runs after the model has seen a coordinator change, which owns `cooling.onChange`.
+    @ObservationIgnored public var onCoolingChange: (() -> Void)?
+    // Public only while the shell still runs the triggers, the tune and the fan check.
+    @ObservationIgnored public var triggers = ProfileTriggers()
+    @ObservationIgnored public var shaped: (id: String, targets: [Int?])?
+    public var tuneRPM: Int?
+    @ObservationIgnored var boostTask: Task<Void, Never>?
     @ObservationIgnored public var onAbout: () -> Void = {}
     @ObservationIgnored public var onOpenWindow: () -> Void = {}
     @ObservationIgnored public var onOpenSettings: () -> Void = {}
@@ -82,12 +82,18 @@ public final class AppModel {
     @ObservationIgnored public var onCancelTune: () -> Void = {}
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
-    public init(prefs: AppPreferences, cooling: CoolingCoordinator, notifier: Notifier, activity: ActivitySource,
-                clock: AppClock, loginItem: LoginItem) {
-        (store, self.cooling, self.notifier, self.activity, self.clock, self.loginItem) = (prefs, cooling, notifier, activity, clock, loginItem)
+    /// `store` reads the same defaults as `prefs`.
+    public init(prefs: AppPreferences, store: PresetStore, cooling: CoolingCoordinator, notifier: Notifier,
+                activity: ActivitySource, clock: AppClock, loginItem: LoginItem) {
+        (self.store, presetStore, self.cooling) = (prefs, store, cooling)
+        (self.notifier, self.activity, self.clock, self.loginItem) = (notifier, activity, clock, loginItem)
+        cooling.onChange = { [weak self] in
+            self?.coolingRevision += 1
+            self?.onCoolingChange?()
+        }
     }
 
-    public var selected: CoolingPreset { presets.first { $0.id == selectedID } ?? .system }
+    public var trend: Double { (trendPerMinute * 10).rounded() / 10 }
     public var cpu: Double? { sensors.first { $0.id == "cpu.average" }?.celsius ?? sensors.first { $0.celsius != nil }?.celsius }
     public var limits: ClosedRange<Int> { fanLimits(fans) }
     public var isAdaptive: Bool { selectedID == CoolingPreset.adaptiveID }

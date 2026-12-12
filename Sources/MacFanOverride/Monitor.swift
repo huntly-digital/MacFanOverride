@@ -23,38 +23,22 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private let notifier = LiveNotifier()
     private let activity = LiveActivitySource()
     private let loginItem = LiveLoginItem()
-    private var autoScenario = (id: "efficient", reason: "")
-    private var tuneRPM: Int?
     private var tuneTask: Task<Void, Never>?
     private let prefs: AppPreferences
     private let store: PresetStore
     private var cooling: CoolingCoordinator { model.cooling }
-    private var selectedID = CoolingPreset.system.id
-    private var selected: CoolingPreset { allPresets.first { $0.id == selectedID } ?? .system }
     private lazy var model: AppModel = makeModel()
-    private var boostReturnID: String?
-    private var boostEnds: Date?
-    private var boostTask: Task<Void, Never>?
-    private var triggers = ProfileTriggers()
     private var lastTriggerCheck = -Double.infinity
-    private var shaped: (id: String, targets: [Int?])?
     private var cpuSamples: [(time: Double, value: Double)] = []
-    private var trendPerMinute = 0.0
     private var hotWarned = false
     /// The threshold `hotWarned` refers to: a new one re-arms the alert.
     private lazy var armedWarnAbove = prefs.warnAbove
     private var fanWatchdog = FanWatchdog()
 
-    /// Built-ins first, matching the sidebar; adaptive and silent follow the detected fans.
-    private var allPresets: [CoolingPreset] {
-        let smart = CoolingPreset.smartPresets(fans: fanSamples, goal: .balanced)
-        return [smart.adaptive, .system, smart.silent, .turbo] + store.custom
-    }
     private var renderedLanguage: AppLanguage?
     private var timer: Timer?
     private var asleep = false
     private var wakeTask: Task<Void, Never>?
-    private var detailsRefreshQueued = false
     private var fanSamples: [FanSample] { model.fans }
     var sensors: [SensorReading] { model.sensors }
     var sampledAt: String? { model.sampledAt }
@@ -86,17 +70,13 @@ final class Monitor: NSObject, NSApplicationDelegate {
             host.sizingOptions = .preferredContentSize
             return host
         }
-        status.onPopoverShow = { [weak self] in
-            self?.refreshDetails(force: true)
-            self?.cooling.refreshStatus()
-        }
+        status.onPopoverShow = { [weak self] in self?.cooling.refreshStatus() }
         syncDockMode()
         configureStatusMenu()
         configureApplicationMenu()
         renderedLanguage = prefs.language
         prefs.onChange = { [weak self] in self?.preferencesChanged() }
-        cooling.onChange = { [weak self] in
-            self?.refreshDetails()
+        model.onCoolingChange = { [weak self] in
             self?.markActiveProfile()
             self?.updateIndicator()
         }
@@ -104,6 +84,9 @@ final class Monitor: NSObject, NSApplicationDelegate {
             guard let self, self.details?.window?.isVisible != true else { return }
             self.showDetails()
         }
+        observe({ $0.qualifyPrompt }) { [weak self] in if $0 != nil { self?.askToQualify() } }
+        // A saved, renamed or deleted preset.
+        observe({ $0.presets.map { [$0.id, $0.displayName] } }) { [weak self] _ in self?.configureStatusMenu() }
         showFans(.waiting)
         showThermals(.waiting)
 
@@ -119,8 +102,22 @@ final class Monitor: NSObject, NSApplicationDelegate {
         if prefs.showInDock { showDetails() }
     }
 
+    /// Calls `apply` whenever a value read from the model changes. A change is one-shot, so it re-arms itself.
+    private func observe<T: Equatable & Sendable>(_ read: @escaping @MainActor (AppModel) -> T,
+                                                  _ apply: @escaping @MainActor (T) -> Void) {
+        let last = read(model)
+        withObservationTracking { _ = read(model) } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                let value = read(self.model)
+                if value != last { apply(value) }
+                self.observe(read, apply)
+            }
+        }
+    }
+
     private func configureStatusMenu() {
-        status.rebuild(presets: allPresets, target: self)
+        status.rebuild(presets: model.presets, target: self)
         refreshFanMenu()
         markActiveProfile()
     }
@@ -174,14 +171,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
     }
 
     private func makeModel() -> AppModel {
-        let model = AppModel(prefs: prefs, cooling: CoolingCoordinator(), notifier: notifier, activity: activity,
-                             clock: LiveClock(), loginItem: loginItem)
-        model.onSelect = { [weak self] id in
-            self?.model.screen = .dashboard
-            self?.chooseProfile(id, fromMenu: false)
-        }
-        model.onBoost = { [weak self] in self?.toggleBoost() }
-        model.onSetup = { [weak self] in self?.performProfileAction() }
+        let model = AppModel(prefs: prefs, store: store, cooling: CoolingCoordinator(), notifier: notifier,
+                             activity: activity, clock: LiveClock(), loginItem: loginItem)
         model.onAbout = { [weak self] in self?.showAbout() }
         model.onOpenWindow = { [weak self] in
             self?.status.closePopover()
@@ -190,21 +181,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         model.onOpenSettings = { [weak self] in
             self?.status.closePopover()
             self?.openSettings()
-        }
-        model.onSave = { [weak self] preset, editing in
-            guard let self else { return preset }
-            let saved = try self.store.save(preset, fans: self.fanSamples, sensors: self.sensors)
-            if let editing { self.cooling.retirePreset(editing) }
-            self.configureStatusMenu()
-            self.chooseProfile(saved.id, fromMenu: false)
-            return saved
-        }
-        model.onDelete = { [weak self] id in
-            guard let self, let preset = self.store.custom.first(where: { $0.id == id }) else { throw PresetError.deleted }
-            try self.store.delete(preset)
-            self.cooling.retirePreset(id)
-            self.configureStatusMenu()
-            if self.selectedID == id { self.chooseProfile(CoolingPreset.adaptiveID, fromMenu: false) } else { self.refreshDetails() }
         }
         model.onLaunchAtLogin = { [weak self] on in
             do { try self?.loginItem.set(on) }
@@ -234,7 +210,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let controller = mainController()
         if model.screen == .settings { model.screen = .dashboard }
         model.launchAtLogin = loginItem.isEnabled
-        refreshDetails()
         present(controller)
         cooling.refreshStatus()
     }
@@ -242,46 +217,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if let details, flag { present(details) } else { showDetails() }
         return true
-    }
-
-    /// One poll delivers fans, sensors and triggers separately; render the window once for all of them.
-    private func refreshDetailsSoon() {
-        guard !detailsRefreshQueued, details != nil || status.isPopoverShown else { return }
-        detailsRefreshQueued = true
-        Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(300))
-            self?.detailsRefreshQueued = false
-            self?.refreshDetails()
-        }
-    }
-
-    private func refreshDetails(force: Bool = false) {
-        guard force || details != nil || status.isPopoverShown else { return }
-        let presets = allPresets
-        let chosen = presets.first { $0.id == selectedID } ?? .system
-        let action = cooling.action(for: chosen)
-        let active = cooling.activeProfileID
-        func assign<T: Equatable>(_ key: ReferenceWritableKeyPath<AppModel, T>, _ value: T) {
-            if model[keyPath: key] != value { model[keyPath: key] = value }
-        }
-        assign(\.presets, presets)
-        assign(\.selectedID, selectedID)
-        assign(\.activeID, active)
-        assign(\.targets, liveTargets(for: chosen, commit: false))
-        assign(\.history, cpuSamples.suffix(30).map(\.value))
-        assign(\.trend, (trendPerMinute * 10).rounded() / 10)
-        assign(\.boost, boostReturnID != nil)
-        assign(\.boostEnds, boostEnds)
-        assign(\.boostReturnName, boostReturnID.flatMap { id in presets.first { $0.id == id }?.displayName })
-        assign(\.menuPreview, model.menuBarReading.title)
-        assign(\.needsHelper, cooling.needsSetup)
-        assign(\.autoScenarioID, autoScenario.id)
-        assign(\.autoReason, autoScenario.reason)
-        // The design has no helper panel; surface the helper only while the chosen profile is not in effect.
-        let needsAttention = active != chosen.id || cooling.needsSetup
-        assign(\.notice, needsAttention ? cooling.statusText(for: chosen) : "")
-        let setup = action == .setup || action == .qualify || cooling.needsSetup
-        assign(\.setupTitle, needsAttention && setup ? (action == .qualify ? cooling.actionTitle(for: chosen) : cooling.setupTitle) : nil)
     }
 
     private func preferencesChanged() {
@@ -298,7 +233,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         }
         model.preferencesChanged()
         updateIndicator()
-        refreshDetailsSoon()
         details?.applyTheme()
         status.applyTheme()
     }
@@ -309,7 +243,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         model.editingID = nil
         model.screen = .settings
         model.launchAtLogin = loginItem.isEnabled
-        refreshDetails()
         present(controller)
     }
 
@@ -336,75 +269,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     @objc func profileFromMenu(_ row: NSMenuItem) {
         guard let id = row.representedObject as? String else { return }
-        chooseProfile(id, fromMenu: true)
-    }
-
-    private func chooseProfile(_ id: String, fromMenu: Bool, automatic: Bool = false, keepBoost: Bool = false) {
-        guard let preset = allPresets.first(where: { $0.id == id }) else { return }
-        if !keepBoost {
-            boostReturnID = nil
-            boostEnds = nil
-            boostTask?.cancel()
-        }
-        if !automatic { triggers.manualChoice() }
-        if tuneTask != nil, id != selectedID { stopTune() }
-        selectedID = id
-        shaped = nil
-        let accepted = cooling.activate(preset) { [weak self] in
-            self?.liveTargets(for: preset, commit: true) ?? []
-        }
-        markActiveProfile()
-        updateIndicator()
-        if fromMenu && !accepted { showDetails() } else { refreshDetails() }
-    }
-
-    private func toggleBoost() {
-        if let back = boostReturnID {
-            chooseProfile(back, fromMenu: false)
-        } else {
-            let back = selectedID
-            chooseProfile(CoolingPreset.turbo.id, fromMenu: false, keepBoost: true)
-            boostReturnID = back
-            boostEnds = Date().addingTimeInterval(5 * 60)
-            boostTask = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(5 * 60))
-                guard !Task.isCancelled, let self, let back = self.boostReturnID else { return }
-                self.chooseProfile(back, fromMenu: false)
-            }
-            refreshDetails()
-        }
-    }
-
-    /// Targets for the latest version of a preset, with live trend, the Adaptive AI scenario and smoothing.
-    private func liveTargets(for preset: CoolingPreset, commit: Bool) -> [Int?] {
-        let current = allPresets.first { $0.id == preset.id } ?? preset
-        var context = CoolingContext(trendPerMinute: trendPerMinute, lookAheadMinutes: Double(prefs.lookAheadMinutes))
-        if current.id == CoolingPreset.adaptiveID {
-            if let rpm = tuneRPM {
-                // A sweet-spot run holds every fan at one step speed.
-                return fanSamples.map { fan in fan.actual == nil ? nil : min(fan.maximum ?? rpm, max(fan.minimum ?? rpm, rpm)) }
-            }
-            let limits = fanLimits(fanSamples)
-            if let params = prefs.scenarios.first(where: { $0.id == resolvedScenarioID })?.params(limits: limits) {
-                context.setpoint = Double(params.target)
-                context.ceiling = params.ceiling
-                context.gain = params.response.gain
-                if !params.preCool { context.lookAheadMinutes = 0.5 }
-            }
-        }
-        let raw = current.targets(fans: fanSamples, sensors: sensors, context: context)
-        guard current.id != CoolingPreset.turbo.id else { return raw }
-        let h = Double(current.options.hysteresis)
-        let warmer = sensors.map { SensorReading(id: $0.id, label: $0.label, celsius: $0.celsius.map { $0 + h }) }
-        let hot = current.targets(fans: fanSamples, sensors: warmer, context: context)
-        let last = shaped?.id == current.id ? shaped?.targets ?? [] : []
-        let result = current.options.shaped(raw: raw, hot: hot, last: last)
-        if commit { shaped = (current.id, result) }
-        return result
-    }
-
-    private var resolvedScenarioID: String {
-        prefs.scenarioID == Scenario.autoID ? autoScenario.id : prefs.scenarioID
+        if !model.select(profile: id) { showDetails() }
     }
 
     /// A manual scenario pick; while Auto was on, Auto learns it for the app in use.
@@ -417,9 +282,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
             model.showToast(L("Auto will use \(model.scenarioName(id)) for \(app.name)"))
         }
         prefs.scenarioID = id
-        if boostReturnID != nil { chooseProfile(CoolingPreset.adaptiveID, fromMenu: false) }
-        shaped = nil
-        refreshDetails()
+        if model.boost { model.select(profile: CoolingPreset.adaptiveID) }
+        model.shaped = nil
     }
 
     private func checkTriggers() {
@@ -427,8 +291,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         guard now - lastTriggerCheck >= 10 else { return }
         lastTriggerCheck = now
         let current = activity.activity()
-        autoScenario = current.resolve(scenarios: prefs.scenarios, autoMap: prefs.autoMap,
-                                        learned: prefs.learnPerApp ? prefs.appScenarios : nil)
+        (model.autoScenarioID, model.autoReason) = current.resolve(scenarios: prefs.scenarios, autoMap: prefs.autoMap,
+                                                                   learned: prefs.learnPerApp ? prefs.appScenarios : nil)
         let match = store.custom.first { preset in
             preset.options.triggers.contains { trigger in
                 switch trigger {
@@ -438,17 +302,16 @@ final class Monitor: NSObject, NSApplicationDelegate {
                 }
             }
         }
-        switch triggers.evaluate(match: match?.id, selected: selectedID, boosting: boostReturnID != nil || tuneTask != nil) {
+        switch model.triggers.evaluate(match: match?.id, selected: model.selectedID, boosting: model.boost || tuneTask != nil) {
         case .none: break
         case .activate(let id):
-            chooseProfile(id, fromMenu: false, automatic: true)
+            model.select(profile: id, automatic: true)
             if prefs.alertAutoSwitch, let match {
                 notifier.post(title: L("Preset switched on"), body: match.displayName)
             }
         case .restore(let id):
-            chooseProfile(id, fromMenu: false, automatic: true)
+            model.select(profile: id, automatic: true)
         }
-        refreshDetailsSoon()
     }
 
     // MARK: Sweet spot
@@ -456,15 +319,15 @@ final class Monitor: NSObject, NSApplicationDelegate {
     /// Steps every fan from minimum to maximum and records the CPU temperature at each step.
     private func runTune(_ id: String) {
         guard tuneTask == nil, !cooling.needsSetup, prefs.scenarios.contains(where: { $0.id == id }) else { return }
-        if selectedID != CoolingPreset.adaptiveID || boostReturnID != nil { chooseProfile(CoolingPreset.adaptiveID, fromMenu: false) }
+        if !model.isAdaptive || model.boost { model.select(profile: CoolingPreset.adaptiveID) }
         let speeds = TuneRun.speeds(fanLimits(fanSamples))
         model.tune = TuneRun(scenarioID: id)
         tuneTask = Task { [weak self] in
             var points: [TunePoint] = []
             for (step, rpm) in speeds.enumerated() {
                 guard let self else { return }
-                self.tuneRPM = rpm
-                self.shaped = nil
+                self.model.tuneRPM = rpm
+                self.model.shaped = nil
                 var readings: [Double] = []
                 let ticks = Int(TuneRun.secondsPerStep)
                 for tick in 0..<ticks {
@@ -494,8 +357,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private func stopTune() {
         tuneTask?.cancel()
         tuneTask = nil
-        tuneRPM = nil
-        shaped = nil
+        model.tuneRPM = nil
+        model.shaped = nil
         model.tune = nil
     }
 
@@ -515,7 +378,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         let now = ProcessInfo.processInfo.systemUptime
         cpuSamples.append((now, value))
         cpuSamples.removeAll { now - $0.time > 180 }
-        if let slope = temperatureSlopePerMinute(cpuSamples.filter { now - $0.time <= 60 }) { trendPerMinute = slope }
+        model.history = cpuSamples.suffix(30).map(\.value)
+        if let slope = temperatureSlopePerMinute(cpuSamples.filter { now - $0.time <= 60 }) { model.trendPerMinute = slope }
         if prefs.learnPerApp, let app = activity.frontmost {
             let id = app.id
             var stats = prefs.appStats
@@ -537,7 +401,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     /// A fan we drive that reads 0 or nothing for three polls in a row.
     private func checkFans() {
         let watching = prefs.alertFanFailure && cooling.activeProfileID.map { $0 != CoolingPreset.system.id } == true
-        let wanted = shaped?.targets ?? []
+        let wanted = model.shaped?.targets ?? []
         let silent = fanSamples.indices.contains { i in
             (wanted.indices.contains(i) ? wanted[i] : nil) != nil && (fanSamples[i].actual ?? 0) == 0
         }
@@ -547,41 +411,22 @@ final class Monitor: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func performProfileAction() {
-        switch cooling.action(for: selected) {
-        case .activate: chooseProfile(selectedID, fromMenu: false)
-        case .setup: cooling.setup()
-        case .qualify: connectHelper()
-        case .wait, .unavailable: break
-        }
-    }
-
-    private func connectHelper() {
-        guard cooling.needsQualification else { cooling.setup(); return }
-        let requested = selected
+    private func askToQualify() {
+        // With no window to ask in, the check does not run.
+        guard let window = details?.window ?? NSApp.keyWindow else { model.confirmQualification(false); return }
         let prompt = NSAlert()
         prompt.messageText = L("Check fan response?")
         prompt.informativeText = L("The helper will briefly request a speed on one fan and verify return to its original mode. Each fan is checked separately.")
         prompt.addButton(withTitle: L("Check fan"))
         prompt.addButton(withTitle: L("Cancel"))
-        if let w = details?.window ?? NSApp.keyWindow {
-            prompt.beginSheetModal(for: w) { [weak self] response in
-                if response == .alertFirstButtonReturn { self?.cooling.qualifyNext(for: requested) }
-            }
+        prompt.beginSheetModal(for: window) { [weak self] response in
+            self?.model.confirmQualification(response == .alertFirstButtonReturn)
         }
     }
 
     private func updateIndicator() {
-        syncSelection()
         let reading = model.menuBarReading
         status.show(reading, help: cooling.startingProfileID != nil ? reading.help + " · " + cooling.statusText : reading.help)
-    }
-
-    /// The title names the chosen profile, which the model only learns while a window is open.
-    private func syncSelection() {
-        let presets = allPresets
-        if model.presets != presets { model.presets = presets }
-        if model.selectedID != selectedID { model.selectedID = selectedID }
     }
 
     private func showFans(_ reading: FanReadings) {
@@ -589,20 +434,17 @@ final class Monitor: NSObject, NSApplicationDelegate {
         checkFans()
         refreshFanMenu()
         updateIndicator()
-        refreshDetailsSoon()
     }
 
     private func showDrive(_ reading: InternalDriveReading) {
         model.ingest(drive: reading)
         updateIndicator()
-        refreshDetailsSoon()
     }
 
     private func showThermals(_ reading: ThermalReadings) {
         model.ingest(thermals: reading)
         recordCPU()
         updateIndicator()
-        refreshDetailsSoon()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -635,14 +477,14 @@ final class Monitor: NSObject, NSApplicationDelegate {
     /// once the sensors have fresh readings, so sleep doesn't silently switch the user to System Auto.
     private func resumeProfileAfterWake() {
         wakeTask?.cancel()
-        let resume = selectedID
+        let resume = model.selectedID
         guard resume != CoolingPreset.system.id else { return }
         wakeTask = Task { [weak self] in
             // shortcut: fixed 5 s settle for fresh readings; switch to a "readings fresh" signal if wake reapply misfires.
             try? await Task.sleep(for: .seconds(5))
-            guard !Task.isCancelled, let self, !self.asleep, self.selectedID == resume,
+            guard !Task.isCancelled, let self, !self.asleep, self.model.selectedID == resume,
                   self.cooling.activeProfileID != resume, self.cooling.startingProfileID == nil else { return }
-            self.chooseProfile(resume, fromMenu: false, automatic: true, keepBoost: true)
+            self.model.select(profile: resume, automatic: true, keepBoost: true)
         }
     }
 
@@ -656,8 +498,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
             heatPoller.poll()
         }
         checkTriggers()
-        cooling.tick(presetTargets: { [unowned self] in self.liveTargets(for: $0, commit: true) },
-                     visible: details != nil || status.isPopoverShown)
+        model.tickCooling(visible: details != nil || status.isPopoverShown)
     }
 }
 

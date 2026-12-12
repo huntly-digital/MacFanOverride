@@ -43,6 +43,8 @@ extension AppModel {
         prefs.menuBarReading(fans: fans, sensors: sensors, trend: menuTrend, profile: selected.displayName)
     }
 
+    public var menuPreview: String { menuBarReading.title }
+
     private func render(_ reading: ThermalReadings, isSample: Bool) {
         lastThermalReading = reading
         sampledAt = nil

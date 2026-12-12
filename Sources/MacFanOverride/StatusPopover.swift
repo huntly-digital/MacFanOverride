@@ -85,7 +85,7 @@ struct StatusPopover: View {
                 .accessibilityAddTraits(.isHeader)
             ForEach(model.presets, id: \.id) { preset in
                 let selected = model.selectedID == preset.id
-                Button { model.onSelect(preset.id) } label: {
+                Button { model.open(profile: preset.id) } label: {
                     HStack(spacing: 8) {
                         Image(systemName: presetSymbol(preset.icon)).font(.ui(12.5))
                             .foregroundStyle(selected ? Color.white : model.accent).frame(width: 15)
@@ -114,7 +114,7 @@ struct StatusPopover: View {
 
     @ViewBuilder private var boost: some View {
         let on = model.boost
-        Button(action: model.onBoost) {
+        Button(action: model.toggleBoost) {
             HStack(spacing: 6) {
                 Image(systemName: "bolt.fill").font(.ui(11.5, .bold))
                 if on, let ends = model.boostEnds {

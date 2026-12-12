@@ -134,7 +134,7 @@ private struct ScenarioDetail: View {
                 }
                 Spacer()
                 Button(inUse ? L("In use") : L("Use now")) {
-                    model.onSelect(CoolingPreset.adaptiveID)
+                    model.open(profile: CoolingPreset.adaptiveID)
                     model.onScenario(id)
                 }
                 .buttonStyle(FlatButtonStyle(fill: inUse ? Tone.card2 : model.accent, foreground: inUse ? Tone.text2 : .white,

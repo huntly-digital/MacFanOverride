@@ -6,13 +6,18 @@ import Foundation
 /// Answers every call at once: status automatic, apply manual with lease "L", release automatic.
 actor ScriptedChannel: CoolingChannel {
     private let fanCount: Int
+    private let qualified: [Int]
+    private(set) var qualifyCalls: [Int] = []
     private var rejecting = false
     private(set) var applied: [[Int?]] = []
     private(set) var releases = 0
     private let disconnectCount = Locked(0)
     nonisolated var disconnects: Int { disconnectCount.value }
 
-    init(fans: Int = 2) { fanCount = fans }
+    init(fans: Int = 2, qualified: [Int]? = nil) {
+        fanCount = fans
+        self.qualified = qualified ?? Array(0..<fans)
+    }
 
     func rejectApplies() { rejecting = true }
 
@@ -24,7 +29,7 @@ actor ScriptedChannel: CoolingChannel {
             CoolingFan(index: i, mode: rpm == nil ? 0 : 1, target: rpm ?? 0, actual: 1500, minimum: 1000, maximum: 5500)
         }
         return CoolingReply(state: state, message: state, lease: lease, fans: fans,
-                            verified: wanted.indices.filter { wanted[$0] != nil }, qualified: Array(0..<fanCount), issue: issue)
+                            verified: wanted.indices.filter { wanted[$0] != nil }, qualified: qualified, issue: issue)
     }
 
     /// Echoes the live session (as the helper does), or automatic when there is none.
@@ -34,7 +39,10 @@ actor ScriptedChannel: CoolingChannel {
     }
 
     func status() async throws -> CoolingReply { current() }
-    func qualify(fan: Int) async throws -> CoolingReply { reply("automatic") }
+    func qualify(fan: Int) async throws -> CoolingReply {
+        qualifyCalls.append(fan)
+        return reply("automatic")
+    }
     func apply(_ targets: [Int?], lease: String?) async throws -> CoolingReply {
         applied.append(targets)
         if rejecting { return reply("rejected", issue: .targetRejected) }
@@ -137,16 +145,16 @@ final class FakeNotifier: Notifier, @unchecked Sendable {
     }
 }
 
-@MainActor func makeModel(fans: Int = 2) -> (AppModel, ScriptedChannel, FakeNotifier, FakeActivity, ManualClock) {
-    let channel = ScriptedChannel(fans: fans)
+@MainActor func makeModel(fans: Int = 2, qualified: [Int]? = nil) -> (AppModel, ScriptedChannel, FakeNotifier, FakeActivity, ManualClock) {
+    let channel = ScriptedChannel(fans: fans, qualified: qualified)
     let notifier = FakeNotifier()
     let activity = FakeActivity()
     let clock = ManualClock()
     let cooling = CoolingCoordinator(channel: channel, controlAvailable: true, serviceStatus: { .enabled },
                                      register: {}, now: { clock.uptime })
-    let prefs = AppPreferences(defaults: UserDefaults(suiteName: "test-" + UUID().uuidString)!)
-    let model = AppModel(prefs: prefs, cooling: cooling, notifier: notifier, activity: activity,
-                         clock: clock, loginItem: FakeLoginItem())
+    let defaults = UserDefaults(suiteName: "test-" + UUID().uuidString)!
+    let model = AppModel(prefs: AppPreferences(defaults: defaults), store: PresetStore(defaults: defaults), cooling: cooling,
+                         notifier: notifier, activity: activity, clock: clock, loginItem: FakeLoginItem())
     return (model, channel, notifier, activity, clock)
 }
 

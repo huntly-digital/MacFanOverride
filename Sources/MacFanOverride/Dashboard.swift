@@ -71,7 +71,7 @@ private struct DashboardHeader: View {
                 .accessibilityLabel(L("Scenario: ") + model.scenarioLabel)
                 .popover(isPresented: $menuOpen, arrowEdge: .bottom) { ScenarioMenu(open: $menuOpen) }
             }
-            Button(action: model.onBoost) {
+            Button(action: model.toggleBoost) {
                 Label(model.boost ? L("Stop") : "Boost", systemImage: "bolt.fill")
             }
             .buttonStyle(FlatButtonStyle(fill: model.boost ? Color(hex: "#FF9F0A") : Tone.card2,
@@ -155,7 +155,7 @@ private struct HelperBanner: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let title = model.setupTitle {
-                Button(title, action: model.onSetup)
+                Button(title, action: model.setUp)
                     .buttonStyle(FlatButtonStyle(fill: model.accent, foreground: .white, height: 28, padding: 12, radius: 7,
                                                  font: .ui(12.5, .semibold)))
             }
@@ -670,11 +670,11 @@ private struct QuickWidget: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            action(model.boost ? L("Stop boost") : L("Boost 5 min"), "bolt.fill", on: model.boost, action: model.onBoost)
+            action(model.boost ? L("Stop boost") : L("Boost 5 min"), "bolt.fill", on: model.boost, action: model.toggleBoost)
             ForEach(["gaming", "silent"], id: \.self) { id in
                 action(L("\(model.scenarioName(id)) scenario"), Scenario.symbol(id),
                        on: model.isAdaptive && model.prefs.scenarioID == id && !model.boost) {
-                    model.onSelect(CoolingPreset.adaptiveID)
+                    model.open(profile: CoolingPreset.adaptiveID)
                     model.onScenario(id)
                 }
             }

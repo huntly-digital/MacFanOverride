@@ -337,7 +337,7 @@ struct PresetEditorView: View {
     private func save(_ d: EditorDraft) {
         let preset = d.preset(id: model.editingID, fanCount: model.fans.count, sensors: model.sensors)
         do {
-            let saved = try model.onSave(preset, model.editingID)
+            let saved = try model.save(preset: preset, editing: model.editingID)
             model.closeEditor()
             model.showToast(L("“\(saved.name)” saved and active"))
         } catch {
@@ -348,7 +348,7 @@ struct PresetEditorView: View {
     private func delete() {
         guard let id = model.editingID else { return }
         do {
-            try model.onDelete(id)
+            try model.delete(preset: id)
             askDelete = false
             model.closeEditor()
             model.showToast(L("Preset deleted"))

@@ -186,7 +186,7 @@ private struct ProfileRow: View {
         let editing = model.screen == .editor && model.editingID == preset.id
         let tuning = model.screen == .scenarios
         HStack(spacing: 0) {
-            Button { model.onSelect(preset.id) } label: {
+            Button { model.open(profile: preset.id) } label: {
                 HStack(spacing: 8) {
                     Image(systemName: presetSymbol(preset.icon))
                         .font(.ui(13))
@@ -205,7 +205,7 @@ private struct ProfileRow: View {
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityHint(model.activeID == preset.id ? L("Active profile") : "")
             if preset.id == CoolingPreset.adaptiveID {
-                Button { model.onSelect(preset.id); model.screen = .scenarios; model.scenarioCard = model.resolvedScenarioID } label: {
+                Button { model.open(profile: preset.id); model.screen = .scenarios; model.scenarioCard = model.resolvedScenarioID } label: {
                     Image(systemName: "slider.horizontal.3").font(.ui(11, .semibold))
                         .foregroundStyle(tuning ? Color.white : strong ? Color.white.opacity(0.9) : Tone.text3)
                         .frame(width: 24, height: 24)
