@@ -45,7 +45,7 @@ extension AppModel {
             boostTask?.cancel()
         }
         if !automatic { triggers.manualChoice() }
-        if tune != nil, id != selectedID { onCancelTune() }
+        if tune != nil, id != selectedID { cancelTune() }
         selectedID = id
         shaped = nil
         return cooling.activate(preset) { [weak self] in

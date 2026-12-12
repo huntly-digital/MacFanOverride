@@ -411,7 +411,7 @@ private struct SweetSpotCard: View {
                 Text(run.stepText).font(.ui(12))
                 ProgressView(value: run.progress).progressViewStyle(.linear)
                     .accessibilityLabel(L("Tuning"))
-                Button(L("Cancel"), action: model.onCancelTune)
+                Button(L("Cancel"), action: model.cancelTune)
                     .buttonStyle(FlatButtonStyle(fill: Tone.card2, height: 26, padding: 10, radius: 7, font: .ui(12)))
             } else if let sweet {
                 TuneChart(points: scenario.tune, sweet: sweet, limits: model.limits)
@@ -435,7 +435,7 @@ private struct SweetSpotCard: View {
                     }
                     .buttonStyle(FlatButtonStyle(fill: applied ? Tone.green : model.accent, foreground: .white, height: 28, padding: 12,
                                                  radius: 7, font: .ui(12.5, .semibold)))
-                    Button(L("Run again")) { model.onRunTune(scenario.id) }
+                    Button(L("Run again")) { model.runTune(scenario.id) }
                         .buttonStyle(FlatButtonStyle(fill: Tone.card2, height: 28, padding: 12, radius: 7, font: .ui(12.5)))
                         .disabled(busy || model.needsHelper)
                 }
@@ -443,7 +443,7 @@ private struct SweetSpotCard: View {
                 Text(L("Steps the fans from low to high while it measures temperature, then picks the quietest speed that still cools well for \(scenario.displayName). Takes about 2 minutes; best run under your usual load."))
                     .font(.ui(11.5)).foregroundStyle(Tone.text2).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
-                    Button(L("Run tune")) { model.onRunTune(scenario.id) }
+                    Button(L("Run tune")) { model.runTune(scenario.id) }
                         .buttonStyle(FlatButtonStyle(fill: model.accent, foreground: .white, height: 28, padding: 12, radius: 7,
                                                      font: .ui(12.5, .semibold)))
                         .disabled(busy || model.needsHelper)

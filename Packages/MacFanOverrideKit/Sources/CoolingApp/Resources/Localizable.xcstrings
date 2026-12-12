@@ -110,6 +110,26 @@
           }
         }
       }
+    },
+    "Tune stopped: CPU at %lld°": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подбор остановлен: CPU %lld°"
+          }
+        }
+      }
+    },
+    "Temperature readings were unavailable": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось прочитать температуру"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

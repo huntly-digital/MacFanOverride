@@ -74,15 +74,13 @@ public final class AppModel {
     @ObservationIgnored var fanWatchdog = FanWatchdog()
     @ObservationIgnored var triggers = ProfileTriggers()
     @ObservationIgnored var lastTriggerCheck = -Double.infinity
-    // Public only while the shell still runs the tune.
-    @ObservationIgnored public var shaped: (id: String, targets: [Int?])?
-    public var tuneRPM: Int?
+    @ObservationIgnored var shaped: (id: String, targets: [Int?])?
+    var tuneRPM: Int?
+    @ObservationIgnored var tuneTask: Task<Void, Never>?
     @ObservationIgnored var boostTask: Task<Void, Never>?
     @ObservationIgnored public var onAbout: () -> Void = {}
     @ObservationIgnored public var onOpenWindow: () -> Void = {}
     @ObservationIgnored public var onOpenSettings: () -> Void = {}
-    @ObservationIgnored public var onRunTune: (String) -> Void = { _ in }
-    @ObservationIgnored public var onCancelTune: () -> Void = {}
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
     /// `store` reads the same defaults as `prefs`.

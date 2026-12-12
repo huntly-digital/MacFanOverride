@@ -23,7 +23,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private let notifier = LiveNotifier()
     private let activity = LiveActivitySource()
     private let loginItem = LiveLoginItem()
-    private var tuneTask: Task<Void, Never>?
     private let prefs: AppPreferences
     private let store: PresetStore
     private var cooling: CoolingCoordinator { model.cooling }
@@ -179,8 +178,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
             self?.status.closePopover()
             self?.openSettings()
         }
-        model.onRunTune = { [weak self] id in self?.runTune(id) }
-        model.onCancelTune = { [weak self] in self?.stopTune() }
         return model
     }
 
@@ -251,54 +248,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         if !model.select(profile: id) { showDetails() }
     }
 
-    // MARK: Sweet spot
-
-    /// Steps every fan from minimum to maximum and records the CPU temperature at each step.
-    private func runTune(_ id: String) {
-        guard tuneTask == nil, !cooling.needsSetup, prefs.scenarios.contains(where: { $0.id == id }) else { return }
-        if !model.isAdaptive || model.boost { model.select(profile: CoolingPreset.adaptiveID) }
-        let speeds = TuneRun.speeds(fanLimits(fanSamples))
-        model.tune = TuneRun(scenarioID: id)
-        tuneTask = Task { [weak self] in
-            var points: [TunePoint] = []
-            for (step, rpm) in speeds.enumerated() {
-                guard let self else { return }
-                self.model.tuneRPM = rpm
-                self.model.shaped = nil
-                var readings: [Double] = []
-                let ticks = Int(TuneRun.secondsPerStep)
-                for tick in 0..<ticks {
-                    try? await Task.sleep(for: .seconds(1))
-                    guard !Task.isCancelled else { return }
-                    let cpu = self.sensors.first { $0.id == "cpu.average" }?.celsius
-                    if let cpu, cpu >= TuneRun.abortCelsius {
-                        self.model.showToast(L("Tune stopped: CPU at \(Int(cpu))°"))
-                        self.stopTune()
-                        return
-                    }
-                    // The last third of each step is closest to the settled temperature.
-                    if let cpu, tick >= ticks * 2 / 3 { readings.append(cpu) }
-                    self.model.tune?.progress = (Double(step) + Double(tick + 1) / Double(ticks)) / Double(speeds.count)
-                }
-                if !readings.isEmpty {
-                    points.append(TunePoint(rpm: rpm, celsius: readings.reduce(0, +) / Double(readings.count)))
-                }
-            }
-            guard let self else { return }
-            self.model.updateScenario(id) { $0.tune = points }
-            if points.count < 2 { self.model.showToast(L("Temperature readings were unavailable")) }
-            self.stopTune()
-        }
-    }
-
-    private func stopTune() {
-        tuneTask?.cancel()
-        tuneTask = nil
-        model.tuneRPM = nil
-        model.shaped = nil
-        model.tune = nil
-    }
-
     /// Picks up a permission changed in System Settings when the user comes back.
     func applicationDidBecomeActive(_ notification: Notification) {
         model.refreshNotificationPermission(ask: false)
@@ -348,7 +297,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     @objc private func willSleep() {
         asleep = true
         wakeTask?.cancel()
-        stopTune()
+        model.cancelTune()
         cooling.stopForSleep()
         fans.invalidate()
         thermals.invalidate()
