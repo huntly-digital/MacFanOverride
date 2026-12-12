@@ -199,7 +199,7 @@ The package tests cover the models, decisions, `AppModel` and string catalogs, w
 swift test --package-path Packages/MacFanOverrideKit
 ```
 
-The Xcode tests cover the app target, the helper's cooling engine and the helper status mapping:
+The Xcode tests cover the helper's cooling engine and the helper status mapping:
 
 ```bash
 xcodebuild test -project MacFanOverride.xcodeproj -scheme MacFanOverride -destination 'platform=macOS,arch=arm64'

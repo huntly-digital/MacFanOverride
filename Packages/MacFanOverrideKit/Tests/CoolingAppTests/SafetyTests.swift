@@ -116,7 +116,7 @@ struct SafetyTests {
 
     @MainActor @Test func wakeResumesTheProfileATriggerPickedAndStillHandsItBack() async throws {
         let (model, _, activity, clock) = await driving(adaptive)
-        let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil)
+        let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil).preset
         model.select(profile: adaptive)
         activity.current = Activity(appID: "com.apple.dt.Xcode", running: ["com.apple.dt.Xcode"])
         model.tick(visible: false)
@@ -182,7 +182,7 @@ struct SafetyTests {
 
     @MainActor @Test func quitDisconnects() async throws {
         let (model, channel, _, _) = await driving(adaptive)
-        let custom = try model.save(preset: customPreset(), editing: nil)
+        let custom = try model.save(preset: customPreset(), editing: nil).preset
         await waitUntil { model.activeID == custom.id }
         #expect(model.activeID == custom.id && channel.disconnects == 0)
         model.willTerminate()

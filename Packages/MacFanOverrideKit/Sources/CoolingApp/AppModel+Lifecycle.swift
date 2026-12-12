@@ -16,7 +16,7 @@ extension AppModel {
         asleep = false
         wakeTask?.cancel()
         wakeTask = Task { [weak self, clock] in
-            // Read here, not before the Task: the shell polls right after this call, and a trigger may switch the profile.
+            // Read here, not before the Task: the profile may be switched right after this call.
             guard let resume = self?.selectedID, resume != CoolingPreset.system.id else { return }
             // shortcut: fixed 5 s settle for fresh readings; switch to a "readings fresh" signal if wake reapply misfires.
             try? await clock.sleep(seconds: 5)

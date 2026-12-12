@@ -53,6 +53,16 @@ extension AppModel {
         }
     }
 
+    /// Whether `select(profile:)` would be accepted now: the helper is ready and every fan the profile drives has a target.
+    func canApply(_ id: String) -> Bool {
+        guard let preset = presets.first(where: { $0.id == id }), cooling.action(for: preset) == .activate else { return false }
+        if id == CoolingPreset.system.id { return true }
+        let targets = liveTargets(for: preset, commit: false)
+        return targets.count == 2 && targets.indices.allSatisfy { i in
+            targets[i] != nil || (preset.rules.indices.contains(i) && preset.rules[i] == .system)
+        }
+    }
+
     public func open(profile id: String) {
         screen = .dashboard
         select(profile: id)
@@ -94,27 +104,31 @@ extension AppModel {
 
     // MARK: Custom presets
 
-    public func save(preset: CoolingPreset, editing: String?) throws -> CoolingPreset {
+    /// `accepted` is what `select(profile:)` returned for the saved preset.
+    public func save(preset: CoolingPreset, editing: String?) throws -> (preset: CoolingPreset, accepted: Bool) {
         let saved = try presetStore.save(preset, fans: fans, sensors: sensors)
-        if let editing { cooling.retirePreset(editing) }
         revision += 1
-        select(profile: saved.id)
-        return saved
+        // Select first: the live session then carries the new targets. Refused, the old version must not keep driving.
+        let accepted = select(profile: saved.id)
+        if !accepted, let editing { cooling.retirePreset(editing) }
+        return (saved, accepted)
     }
 
     public func delete(preset id: String) throws {
         guard let preset = presetStore.custom.first(where: { $0.id == id }) else { throw PresetError.deleted }
         try presetStore.delete(preset)
-        cooling.retirePreset(id)
         revision += 1
-        if selectedID == id { select(profile: CoolingPreset.adaptiveID) }
+        if boostReturnID == id { boostReturnID = CoolingPreset.adaptiveID }
+        // Adaptive takes over the live session; the session ends only when Adaptive is refused.
+        if selectedID != id || !select(profile: CoolingPreset.adaptiveID) { cooling.retirePreset(id) }
     }
 
     // MARK: Targets
 
     /// Targets for the latest version of a preset, with live trend, the Adaptive AI scenario and smoothing.
     func liveTargets(for preset: CoolingPreset, commit: Bool) -> [Int?] {
-        let current = presets.first { $0.id == preset.id } ?? preset
+        // A deleted preset has no targets, so a session it still holds goes back to macOS on the next tick.
+        guard let current = presets.first(where: { $0.id == preset.id }) else { return [] }
         var context = CoolingContext(trendPerMinute: trendPerMinute, lookAheadMinutes: Double(prefs.lookAheadMinutes))
         if current.id == CoolingPreset.adaptiveID {
             if let rpm = tuneRPM {

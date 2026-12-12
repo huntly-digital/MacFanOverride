@@ -4,12 +4,14 @@ import Foundation
 import Testing
 
 struct AutomationTests {
+    private let xcodeOpen = Activity(appID: "com.apple.dt.Xcode", running: ["com.apple.dt.Xcode"])
+
     @MainActor @Test func triggersRunWithoutWindow() async throws {
         let (model, _, _, activity, clock) = makeModel()
         model.ingest(fans: twoFans)
         await connect(model)
         model.ingest(thermals: cpu(60))
-        let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil)
+        let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil).preset
         model.select(profile: CoolingPreset.adaptiveID)
         activity.current = Activity(appID: "com.apple.dt.Xcode", running: ["com.apple.dt.Xcode"])
         await clock.advance(by: 10)
@@ -26,13 +28,84 @@ struct AutomationTests {
         model.ingest(fans: twoFans)
         await connect(model)
         model.ingest(thermals: cpu(60))
-        let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil)
+        let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil).preset
         model.select(profile: CoolingPreset.adaptiveID)
         model.setPref(\.alertAutoSwitch, true)
         activity.current = Activity(appID: "com.apple.dt.Xcode", running: ["com.apple.dt.Xcode"])
         await clock.advance(by: 10)
         model.tick(visible: false)
         #expect(notifier.posts.count == 1 && notifier.posts[0].body == xcode.displayName)
+    }
+
+    @MainActor @Test func triggerMatchingAtLaunchAppliesOnceTheHelperAndReadingsAreThere() async throws {
+        let (model, channel, notifier, activity, clock) = makeModel()
+        model.ingest(fans: twoFans)
+        let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil).preset
+        // As at launch: System Auto, no reply from the helper, no readings.
+        model.select(profile: CoolingPreset.system.id)
+        model.ingest(fans: .stale)
+        model.setPref(\.alertAutoSwitch, true)
+        activity.current = xcodeOpen
+        model.tick(visible: false)
+        #expect(model.selectedID == CoolingPreset.system.id && notifier.posts.isEmpty)
+
+        await waitUntil { model.activeID == CoolingPreset.system.id }
+        await clock.advance(by: 10)
+        model.tick(visible: false)
+        #expect(model.selectedID == CoolingPreset.system.id && notifier.posts.isEmpty)
+        #expect(await channel.applied.isEmpty)
+
+        model.ingest(fans: twoFans)
+        await clock.advance(by: 10)
+        model.tick(visible: false)
+        await waitUntil { model.activeID == xcode.id }
+        #expect(model.activeID == xcode.id && model.selectedID == xcode.id)
+        await clock.advance(by: 10)
+        model.tick(visible: false)
+        #expect(notifier.posts.map(\.body) == [xcode.displayName])
+    }
+
+    /// Adaptive is chosen, then the trigger has switched `preset` on and the helper has confirmed it.
+    @MainActor private func triggered(from preset: CoolingPreset? = nil) async throws
+        -> (AppModel, FakeNotifier, FakeActivity, ManualClock, CoolingPreset) {
+        let (model, _, notifier, activity, clock) = makeModel()
+        model.ingest(fans: twoFans)
+        model.ingest(thermals: cpu(60))
+        await connect(model)
+        let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil).preset
+        if let preset { _ = try model.save(preset: preset, editing: nil) } else { model.select(profile: CoolingPreset.adaptiveID) }
+        model.setPref(\.alertAutoSwitch, true)
+        activity.current = xcodeOpen
+        model.tick(visible: false)
+        await waitUntil { model.activeID == xcode.id }
+        #expect(model.activeID == xcode.id)
+        return (model, notifier, activity, clock, xcode)
+    }
+
+    @MainActor @Test func restoreThatCannotBeAppliedYetHappensLater() async throws {
+        let (model, notifier, activity, clock, xcode) = try await triggered()
+        model.cooling.disconnect()
+        activity.current = Activity()
+        await clock.advance(by: 10)
+        model.tick(visible: false)
+        #expect(model.selectedID == xcode.id)
+        await waitUntil { model.activeID == CoolingPreset.system.id }
+        await clock.advance(by: 10)
+        model.tick(visible: false)
+        await waitUntil { model.activeID == CoolingPreset.adaptiveID }
+        #expect(model.activeID == CoolingPreset.adaptiveID && model.selectedID == CoolingPreset.adaptiveID)
+        #expect(notifier.posts.count == 1)
+    }
+
+    @MainActor @Test func triggerRestoresAdaptiveWhenThePreviousPresetWasDeleted() async throws {
+        let previous = customPreset(name: "Previous")
+        let (model, _, activity, clock, _) = try await triggered(from: previous)
+        try model.delete(preset: previous.id)
+        activity.current = Activity()
+        await clock.advance(by: 10)
+        model.tick(visible: false)
+        await waitUntil { model.activeID == CoolingPreset.adaptiveID }
+        #expect(model.activeID == CoolingPreset.adaptiveID && model.selectedID == CoolingPreset.adaptiveID)
     }
 
     @MainActor @Test func triggerCheckWaitsTenSeconds() async {

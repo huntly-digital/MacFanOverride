@@ -2755,6 +2755,16 @@
     "Русский": {
       "shouldTranslate": false
     },
+    "“%@” saved": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» сохранён"
+          }
+        }
+      }
+    },
     "“%@” saved and active": {
       "localizations": {
         "ru": {

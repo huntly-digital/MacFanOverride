@@ -46,15 +46,18 @@ extension AppModel {
                 }
             }
         }
-        switch triggers.evaluate(match: match?.id, selected: selectedID, boosting: boost || tune != nil) {
-        case .none: break
-        case .activate(let id):
-            select(profile: id, automatic: true)
-            if store.alertAutoSwitch, let match {
-                notifier.post(title: L("Preset switched on"), body: match.displayName)
-            }
-        case .restore(let id):
-            select(profile: id, automatic: true)
+        var next = triggers
+        let decision = next.evaluate(match: match?.id, selected: selectedID, boosting: boost || tune != nil)
+        let id: String
+        switch decision {
+        case .none: triggers = next; return
+        case .activate(let preset): id = preset
+        case .restore(let previous): id = presets.contains { $0.id == previous } ? previous : CoolingPreset.adaptiveID
         }
+        // Not possible yet: keep `triggers` as it was, so the next check decides the same again.
+        guard canApply(id) else { return }
+        triggers = next
+        guard select(profile: id, automatic: true), case .activate = decision, store.alertAutoSwitch else { return }
+        notifier.post(title: L("Preset switched on"), body: selected.displayName)
     }
 }

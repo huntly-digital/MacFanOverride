@@ -13,6 +13,7 @@ actor ScriptedChannel: CoolingChannel {
     private let qualified: [Int]
     private(set) var qualifyCalls: [Int] = []
     private var rejecting = false
+    private var settling = false
     private(set) var applied: [[Int?]] = []
     private(set) var releases = 0
     private let disconnectCount = Locked(0)
@@ -24,6 +25,8 @@ actor ScriptedChannel: CoolingChannel {
     }
 
     func rejectApplies() { rejecting = true }
+    /// From now on the fans never reach their targets, so every live session stays "starting".
+    func holdStarting() { settling = true }
 
     /// The helper ends the session when the connection drops, so `disconnect` clears it too.
     private let live = Locked<(targets: [Int?], lease: String)?>(nil)
@@ -41,7 +44,7 @@ actor ScriptedChannel: CoolingChannel {
     /// Echoes the live session (as the helper does), or automatic when there is none.
     private func current() -> CoolingReply {
         guard let live = live.value else { return reply("automatic") }
-        return reply("confirmed", targets: live.targets, lease: live.lease)
+        return reply(settling ? "starting" : "confirmed", targets: live.targets, lease: live.lease)
     }
 
     func status() async throws -> CoolingReply { current() }
@@ -178,6 +181,12 @@ final class FakeNotifier: Notifier, @unchecked Sendable {
     #expect(model.activeID == CoolingPreset.system.id)
 }
 
+/// Waits until the helper's latest command carries `targets`.
+@MainActor func waitForApply(_ targets: [Int?], on channel: ScriptedChannel) async {
+    for _ in 0..<200 where await channel.applied.last != targets { try? await Task.sleep(nanoseconds: 5_000_000) }
+    #expect(await channel.applied.last == targets)
+}
+
 let twoFans = FanReadings.values([FanSample(actual: 1500, minimum: 1000, maximum: 5500),
                                   FanSample(actual: 1500, minimum: 1000, maximum: 5500)])
 
@@ -185,8 +194,8 @@ func cpu(_ celsius: Double) -> ThermalReadings {
     .values([SensorReading(id: "cpu.average", label: "CPU", celsius: celsius)], Date())
 }
 
-func customPreset(triggers: [PresetTrigger] = []) -> CoolingPreset {
+func customPreset(name: String = "Custom", triggers: [PresetTrigger] = []) -> CoolingPreset {
     var options = PresetOptions()
     options.triggers = triggers
-    return CoolingPreset(name: "Custom", rules: [.fixed(rpm: 2900), .fixed(rpm: 2900)], options: options)
+    return CoolingPreset(name: name, rules: [.fixed(rpm: 2900), .fixed(rpm: 2900)], options: options)
 }

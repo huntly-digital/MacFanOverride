@@ -337,9 +337,9 @@ struct PresetEditorView: View {
     private func save(_ d: EditorDraft) {
         let preset = d.preset(id: model.editingID, fanCount: model.fans.count, sensors: model.sensors)
         do {
-            let saved = try model.save(preset: preset, editing: model.editingID)
+            let (saved, accepted) = try model.save(preset: preset, editing: model.editingID)
             model.closeEditor()
-            model.showToast(L("“\(saved.name)” saved and active"))
+            model.showToast(accepted ? L("“\(saved.name)” saved and active") : L("“\(saved.name)” saved"))
         } catch {
             self.error = error.localizedDescription
         }

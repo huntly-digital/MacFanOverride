@@ -7,6 +7,12 @@ All notable changes to MacFanOverride are listed here. The format follows [Keep 
 ### Added
 - Contributor docs: CONTRIBUTING, SECURITY, CHANGELOG, compatibility list, issue and pull request templates.
 
+### Fixed
+- Editing the running preset applies the new version at once, and deleting it switches to Adaptive. Both used to leave the fans with macOS.
+- The editor says a preset is active only when it was accepted; otherwise it says only that the preset was saved.
+- A trigger that matches before the helper and sensors are ready, for example at launch, switches its preset on as soon as they are. The notification arrives only after the switch.
+- Deleting the preset that Turbo boost or a trigger should return to brings Adaptive back instead of leaving Turbo or the trigger's preset running.
+
 ## [1.0.0] - unreleased
 
 First public release.

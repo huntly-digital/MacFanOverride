@@ -14,11 +14,11 @@ public final class AppModel {
     /// Auto's current pick and why, refreshed every few seconds.
     public internal(set) var autoScenarioID = "efficient"
     public internal(set) var autoReason = ""
-    public var tune: TuneRun?
-    public var power = PowerReading.none
-    public var heat: [HeatSource] = []
-    public var fans: [FanSample] = []
-    public var sensors: [SensorReading] = []
+    public internal(set) var tune: TuneRun?
+    public internal(set) var power = PowerReading.none
+    public internal(set) var heat: [HeatSource] = []
+    public internal(set) var fans: [FanSample] = []
+    public internal(set) var sensors: [SensorReading] = []
     public internal(set) var selectedID = CoolingPreset.system.id
     /// CPU samples of the last 3 minutes; `history` and `trend` are what views show.
     var cpuSamples: [(time: Double, value: Double)] = []
@@ -31,13 +31,13 @@ public final class AppModel {
     public internal(set) var qualifyPrompt: CoolingPreset?
     /// Bumped whenever the coordinator's state may have changed; see `observedCooling`.
     var coolingRevision = 0
-    public var toast: String?
+    public internal(set) var toast: String?
     public var draft: EditorDraft?
     public var editingID: String?
     /// Bumped on every preference write; reading `prefs` subscribes a view to it.
-    public var revision = 0
-    public var launchAtLogin = false
-    public var notificationsBlocked = false
+    public internal(set) var revision = 0
+    public internal(set) var launchAtLogin = false
+    public internal(set) var notificationsBlocked = false
     /// Between `willSleep()` and `didWake()`; the shell does not poll then.
     public internal(set) var asleep = false
 
