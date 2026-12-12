@@ -75,13 +75,12 @@ struct AutomationTests {
         let (model, _, _, _, _) = makeModel()
         model.ingest(fans: twoFans)
         model.select(profile: CoolingPreset.adaptiveID)
+        model.ingest(thermals: cpu(75))
         model.choose(scenario: "gaming")
-        model.ingest(thermals: cpu(95))
         model.tick(visible: true)
-        let hot = model.targets
-        model.ingest(thermals: cpu(40))
+        let gaming = model.targets
+        model.choose(scenario: "silent")
         model.tick(visible: true)
-        let cool = model.targets
-        #expect(hot != cool)
+        #expect(gaming != model.targets)
     }
 }

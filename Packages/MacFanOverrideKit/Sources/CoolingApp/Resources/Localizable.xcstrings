@@ -70,6 +70,46 @@
           }
         }
       }
+    },
+    "High temperature": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Высокая температура"
+          }
+        }
+      }
+    },
+    "CPU at %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CPU %@"
+          }
+        }
+      }
+    },
+    "A fan stopped responding": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентилятор не отвечает"
+          }
+        }
+      }
+    },
+    "Open MacFanOverride. You can hand control back to macOS.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте MacFanOverride. Управление можно вернуть macOS."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

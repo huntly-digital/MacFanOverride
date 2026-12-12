@@ -255,7 +255,7 @@ struct SettingsView: View {
             }
         }
         toggleRow(L("Show tenths in the sensor table"), model.pref(\.preciseTemperatures))
-        toggleRow(L("Launch at login"), Binding(get: { model.launchAtLogin }, set: { model.onLaunchAtLogin($0) }))
+        toggleRow(L("Launch at login"), Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
         toggleRow(L("Show app in Dock"), model.pref(\.showInDock))
     }
 

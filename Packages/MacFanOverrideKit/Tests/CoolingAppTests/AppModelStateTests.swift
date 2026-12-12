@@ -7,7 +7,7 @@ struct AppModelStateTests {
     @MainActor @Test func setPrefWritesThroughAndBumpsRevision() {
         let (model, _, _, _, _) = makeModel()
         model.setPref(\.lookAheadMinutes, 4)
-        #expect(model.prefs.lookAheadMinutes == 4 && model.revision == 1)
+        #expect(model.prefs.lookAheadMinutes == 4 && model.revision > 0)
     }
 
     @MainActor @Test func addScenarioAppendsANumberedCustomScenario() {

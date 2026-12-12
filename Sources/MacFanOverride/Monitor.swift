@@ -28,11 +28,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private let store: PresetStore
     private var cooling: CoolingCoordinator { model.cooling }
     private lazy var model: AppModel = makeModel()
-    private var cpuSamples: [(time: Double, value: Double)] = []
-    private var hotWarned = false
-    /// The threshold `hotWarned` refers to: a new one re-arms the alert.
-    private lazy var armedWarnAbove = prefs.warnAbove
-    private var fanWatchdog = FanWatchdog()
 
     private var renderedLanguage: AppLanguage?
     private var timer: Timer?
@@ -62,7 +57,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Ask at launch, not at the first alert: that alert would only show the permission prompt.
         notifier.install()
-        refreshNotificationPermission(ask: true)
+        model.refreshNotificationPermission(ask: true)
         status.install()
         status.makePopoverContent = { [unowned self] in
             let host = NSHostingController(rootView: StatusPopover().environment(self.model))
@@ -74,7 +69,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         configureStatusMenu()
         configureApplicationMenu()
         renderedLanguage = prefs.language
-        prefs.onChange = { [weak self] in self?.preferencesChanged() }
+        // `revision` also moves for per-app stats, so react only to what the shell shows.
+        observe({ ShellPrefs($0) }) { [weak self] _ in self?.preferencesChanged() }
         model.onCoolingChange = { [weak self] in
             self?.markActiveProfile()
             self?.updateIndicator()
@@ -181,11 +177,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
             self?.status.closePopover()
             self?.openSettings()
         }
-        model.onLaunchAtLogin = { [weak self] on in
-            do { try self?.loginItem.set(on) }
-            catch { self?.model.showToast(error.localizedDescription) }
-            self?.model.launchAtLogin = self?.loginItem.isEnabled ?? false
-        }
         model.onRunTune = { [weak self] id in self?.runTune(id) }
         model.onCancelTune = { [weak self] in self?.stopTune() }
         return model
@@ -202,7 +193,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     @objc func showDetails() {
         let controller = mainController()
         if model.screen == .settings { model.screen = .dashboard }
-        model.launchAtLogin = loginItem.isEnabled
+        model.refreshLaunchAtLogin()
         present(controller)
         cooling.refreshStatus()
     }
@@ -219,12 +210,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
             configureStatusMenu()
             configureApplicationMenu()
         }
-        if armedWarnAbove != prefs.warnAbove {
-            armedWarnAbove = prefs.warnAbove
-            hotWarned = false
-            refreshNotificationPermission(ask: true)
-        }
-        model.preferencesChanged()
         updateIndicator()
         details?.applyTheme()
         status.applyTheme()
@@ -235,7 +220,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         model.draft = nil
         model.editingID = nil
         model.screen = .settings
-        model.launchAtLogin = loginItem.isEnabled
+        model.refreshLaunchAtLogin()
         present(controller)
     }
 
@@ -315,51 +300,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     /// Picks up a permission changed in System Settings when the user comes back.
     func applicationDidBecomeActive(_ notification: Notification) {
-        refreshNotificationPermission(ask: false)
-    }
-
-    /// Keeps `model.notificationsBlocked` current so Settings can say why no alert arrives.
-    private func refreshNotificationPermission(ask: Bool) {
-        Task { model.notificationsBlocked = await notifier.isBlocked(asking: ask) }
-    }
-
-    /// Trend over the last minute, learning per app and the temperature alert.
-    private func recordCPU() {
-        guard let value = sensors.first(where: { $0.id == "cpu.average" })?.celsius else { return }
-        let now = ProcessInfo.processInfo.systemUptime
-        cpuSamples.append((now, value))
-        cpuSamples.removeAll { now - $0.time > 180 }
-        model.history = cpuSamples.suffix(30).map(\.value)
-        if let slope = temperatureSlopePerMinute(cpuSamples.filter { now - $0.time <= 60 }) { model.trendPerMinute = slope }
-        if prefs.learnPerApp, let app = activity.frontmost {
-            let id = app.id
-            var stats = prefs.appStats
-            var stat = stats[id] ?? AppStat(name: app.name, peak: value, seconds: 0)
-            stat.peak = max(stat.peak, value)
-            stat.seconds += 4
-            stats[id] = stat
-            prefs.appStats = stats
-            model.revision += 1 // appStats writes skip onChange; keep the settings list fresh
-        }
-        if value >= Double(prefs.warnAbove), !hotWarned {
-            hotWarned = true
-            notifier.post(title: L("High temperature"), body: L("CPU at \(prefs.temperature(value))"))
-        } else if value < Double(prefs.warnAbove) - 5 {
-            hotWarned = false
-        }
-    }
-
-    /// A fan we drive that reads 0 or nothing for three polls in a row.
-    private func checkFans() {
-        let watching = prefs.alertFanFailure && cooling.activeProfileID.map { $0 != CoolingPreset.system.id } == true
-        let wanted = model.shaped?.targets ?? []
-        let silent = fanSamples.indices.contains { i in
-            (wanted.indices.contains(i) ? wanted[i] : nil) != nil && (fanSamples[i].actual ?? 0) == 0
-        }
-        if fanWatchdog.observe(silent: silent, watching: watching) {
-            notifier.post(title: L("A fan stopped responding"),
-                          body: L("Open MacFanOverride. You can hand control back to macOS."))
-        }
+        model.refreshNotificationPermission(ask: false)
     }
 
     private func askToQualify() {
@@ -382,7 +323,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     private func showFans(_ reading: FanReadings) {
         guard model.ingest(fans: reading) else { return }
-        checkFans()
         refreshFanMenu()
         updateIndicator()
     }
@@ -394,7 +334,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     private func showThermals(_ reading: ThermalReadings) {
         model.ingest(thermals: reading)
-        recordCPU()
         updateIndicator()
     }
 
@@ -449,6 +388,18 @@ final class Monitor: NSObject, NSApplicationDelegate {
             heatPoller.poll()
         }
         model.tick(visible: details != nil || status.isPopoverShown)
+    }
+}
+
+/// The preferences the shell acts on: Dock mode, menus on a language change, theme and the menu-bar item.
+private struct ShellPrefs: Equatable, Sendable {
+    let language: AppLanguage
+    let showInDock: Bool
+    let theme: AppTheme
+    let reading: MenuBarReading
+    @MainActor init(_ model: AppModel) {
+        (language, showInDock, theme) = (model.prefs.language, model.prefs.showInDock, model.prefs.theme)
+        reading = model.menuBarReading
     }
 }
 

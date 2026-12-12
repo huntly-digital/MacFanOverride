@@ -145,7 +145,7 @@ final class FakeNotifier: Notifier, @unchecked Sendable {
     }
 }
 
-@MainActor func makeModel(fans: Int = 2, qualified: [Int]? = nil) -> (AppModel, ScriptedChannel, FakeNotifier, FakeActivity, ManualClock) {
+@MainActor func makeModel(fans: Int = 2, qualified: [Int]? = nil, loginItem: FakeLoginItem = FakeLoginItem()) -> (AppModel, ScriptedChannel, FakeNotifier, FakeActivity, ManualClock) {
     let channel = ScriptedChannel(fans: fans, qualified: qualified)
     let notifier = FakeNotifier()
     let activity = FakeActivity()
@@ -154,7 +154,7 @@ final class FakeNotifier: Notifier, @unchecked Sendable {
                                      register: {}, now: { clock.uptime })
     let defaults = UserDefaults(suiteName: "test-" + UUID().uuidString)!
     let model = AppModel(prefs: AppPreferences(defaults: defaults), store: PresetStore(defaults: defaults), cooling: cooling,
-                         notifier: notifier, activity: activity, clock: clock, loginItem: FakeLoginItem())
+                         notifier: notifier, activity: activity, clock: clock, loginItem: loginItem)
     return (model, channel, notifier, activity, clock)
 }
 

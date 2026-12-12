@@ -20,9 +20,10 @@ public final class AppModel {
     public var fans: [FanSample] = []
     public var sensors: [SensorReading] = []
     public internal(set) var selectedID = CoolingPreset.system.id
-    public var history: [Double] = []
-    /// CPU slope over the last minute; `trend` is the rounded value views show.
-    public var trendPerMinute = 0.0
+    /// CPU samples of the last 3 minutes; `history` and `trend` are what views show.
+    var cpuSamples: [(time: Double, value: Double)] = []
+    /// CPU slope over the last minute.
+    var trendPerMinute = 0.0
     /// The profile a running boost hands control back to, and when.
     var boostReturnID: String?
     public internal(set) var boostEnds: Date?
@@ -67,16 +68,19 @@ public final class AppModel {
     public var prefs: AppPreferences { _ = revision; return store }
     /// Runs after the model has seen a coordinator change, which owns `cooling.onChange`.
     @ObservationIgnored public var onCoolingChange: (() -> Void)?
+    @ObservationIgnored var hotWarned = false
+    /// The threshold `hotWarned` refers to: a new one re-arms the alert.
+    @ObservationIgnored var armedWarnAbove: Int
+    @ObservationIgnored var fanWatchdog = FanWatchdog()
     @ObservationIgnored var triggers = ProfileTriggers()
     @ObservationIgnored var lastTriggerCheck = -Double.infinity
-    // Public only while the shell still runs the tune and the fan check.
+    // Public only while the shell still runs the tune.
     @ObservationIgnored public var shaped: (id: String, targets: [Int?])?
     public var tuneRPM: Int?
     @ObservationIgnored var boostTask: Task<Void, Never>?
     @ObservationIgnored public var onAbout: () -> Void = {}
     @ObservationIgnored public var onOpenWindow: () -> Void = {}
     @ObservationIgnored public var onOpenSettings: () -> Void = {}
-    @ObservationIgnored public var onLaunchAtLogin: (Bool) -> Void = { _ in }
     @ObservationIgnored public var onRunTune: (String) -> Void = { _ in }
     @ObservationIgnored public var onCancelTune: () -> Void = {}
     @ObservationIgnored private var toastTask: Task<Void, Never>?
@@ -86,12 +90,15 @@ public final class AppModel {
                 activity: ActivitySource, clock: AppClock, loginItem: LoginItem) {
         (self.store, presetStore, self.cooling) = (prefs, store, cooling)
         (self.notifier, self.activity, self.clock, self.loginItem) = (notifier, activity, clock, loginItem)
+        armedWarnAbove = prefs.warnAbove
+        prefs.onChange = { [weak self] in self?.preferencesChanged() }
         cooling.onChange = { [weak self] in
             self?.coolingRevision += 1
             self?.onCoolingChange?()
         }
     }
 
+    public var history: [Double] { cpuSamples.suffix(30).map(\.value) }
     public var trend: Double { (trendPerMinute * 10).rounded() / 10 }
     public var cpu: Double? { sensors.first { $0.id == "cpu.average" }?.celsius ?? sensors.first { $0.celsius != nil }?.celsius }
     public var limits: ClosedRange<Int> { fanLimits(fans) }

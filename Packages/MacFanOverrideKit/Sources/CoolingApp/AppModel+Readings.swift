@@ -9,10 +9,14 @@ extension AppModel {
         fanReading = reading
         let shown = reading.valuesForDisplay(previousCount: fans.count)
         if fans != shown { fans = shown }
+        checkFans()
         return true
     }
 
-    public func ingest(thermals reading: ThermalReadings) { render(reading, isSample: true) }
+    public func ingest(thermals reading: ThermalReadings) {
+        render(reading, isSample: true)
+        recordCPU()
+    }
 
     public func ingest(drive reading: InternalDriveReading) {
         switch reading {
@@ -28,7 +32,12 @@ extension AppModel {
     public func ingest(heat sources: [HeatSource]) { heat = sources }
 
     /// The status layout or language may have changed: restart the trend arrow and redraw the notes.
-    public func preferencesChanged() {
+    func preferencesChanged() {
+        if armedWarnAbove != store.warnAbove {
+            armedWarnAbove = store.warnAbove
+            hotWarned = false
+            refreshNotificationPermission(ask: true)
+        }
         let layout = store.statusLayout
         if !layout.showsTrend || layout.sensorID != trendSensorID {
             trendSensorID = layout.showsTrend ? layout.sensorID : nil
