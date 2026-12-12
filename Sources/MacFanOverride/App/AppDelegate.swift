@@ -136,9 +136,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func makeModel() -> AppModel {
-        let model = AppModel(prefs: prefs, store: store, cooling: CoolingCoordinator(), notifier: notifier,
-                             activity: activity, clock: LiveClock(), loginItem: loginItem)
-        return model
+        AppModel(prefs: prefs, store: store, cooling: CoolingCoordinator(), notifier: notifier,
+                 activity: activity, clock: LiveClock(), loginItem: loginItem)
     }
 
     private lazy var shell = ShellActions(

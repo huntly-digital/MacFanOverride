@@ -173,16 +173,33 @@ Monitoring of fan RPM and fan limits works on any Mac whose SMC exposes them. Na
 
 ```
 Sources/
-  MacFanOverride/         Menu bar app: windows, dashboard, polling; Resources/ holds the icon and glyph
-  MacFanOverrideCore/     Presets, scenarios, automation, coordinator, fan and sensor models
-  MacFanOverrideXPC/      App ↔ helper protocol and the app's XPC client
+  MacFanOverride/         Menu bar app
+    App/                  AppDelegate, entry point, window actions, smoke checks
+    Adapters/             Live hardware, XPC client, notifications and polling behind the model's ports
+    DesignSystem/         Shared SwiftUI components, colors and the fan rotor
+    Features/             Dashboard, scenarios, preset editor, settings and the main window
+    MenuBar/              Status item, menu and popover
+    Resources/            Icon, glyph and the app string catalog
   MacFanOverrideHelper/   Privileged helper: cooling engine, SMC writes, launchd plist
   SMCKit/                 C readers for SMC fans, temperatures, power and drive thermals
+Packages/MacFanOverrideKit/   Swift package, no platform imports
+  Sources/CoolingContract/    App ↔ helper protocol and wire types
+  Sources/CoolingCore/        Presets, scenarios, automation, coordinator, fan and sensor models
+  Sources/CoolingApp/         Observable AppModel and its ports
+  Tests/                      Package tests, including string catalog coverage
 Tests/       Swift Testing suites and the C actuator harness
 docs/        Hardware test protocol, compatibility list, README graphics (assets/)
 ```
 
 ## Running tests
+
+The package tests cover the models, decisions, `AppModel` and string catalogs, with no hardware or windows:
+
+```bash
+swift test --package-path Packages/MacFanOverrideKit
+```
+
+The Xcode tests cover the app target, the helper's cooling engine and the helper status mapping:
 
 ```bash
 xcodebuild test -project MacFanOverride.xcodeproj -scheme MacFanOverride -destination 'platform=macOS,arch=arm64'
