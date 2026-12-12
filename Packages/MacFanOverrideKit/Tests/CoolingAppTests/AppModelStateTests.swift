@@ -6,8 +6,9 @@ import Testing
 struct AppModelStateTests {
     @MainActor @Test func setPrefWritesThroughAndBumpsRevision() {
         let (model, _, _, _, _) = makeModel()
-        model.setPref(\.lookAheadMinutes, 4)
-        #expect(model.prefs.lookAheadMinutes == 4 && model.revision > 0)
+        // appStats writes skip onChange, so only `setPref` bumps.
+        model.setPref(\.appStats, ["x": AppStat(name: "X", peak: 50, seconds: 4)])
+        #expect(model.prefs.appStats["x"]?.seconds == 4 && model.revision == 1)
     }
 
     @MainActor @Test func addScenarioAppendsANumberedCustomScenario() {

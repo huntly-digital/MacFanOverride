@@ -71,6 +71,8 @@ final class Monitor: NSObject, NSApplicationDelegate {
         renderedLanguage = prefs.language
         // `revision` also moves for per-app stats, so react only to what the shell shows.
         observe({ ShellPrefs($0) }) { [weak self] _ in self?.preferencesChanged() }
+        // Unit, layout or icon changes reach the menu bar through `revision`.
+        observe({ _ = $0.revision; return $0.menuBarReading }) { [weak self] _ in self?.updateIndicator() }
         model.onCoolingChange = { [weak self] in
             self?.markActiveProfile()
             self?.updateIndicator()
@@ -210,7 +212,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
             configureStatusMenu()
             configureApplicationMenu()
         }
-        updateIndicator()
         details?.applyTheme()
         status.applyTheme()
     }
@@ -391,15 +392,13 @@ final class Monitor: NSObject, NSApplicationDelegate {
     }
 }
 
-/// The preferences the shell acts on: Dock mode, menus on a language change, theme and the menu-bar item.
+/// The preferences the shell acts on: Dock mode, menus on a language change and theme.
 private struct ShellPrefs: Equatable, Sendable {
     let language: AppLanguage
     let showInDock: Bool
     let theme: AppTheme
-    let reading: MenuBarReading
     @MainActor init(_ model: AppModel) {
         (language, showInDock, theme) = (model.prefs.language, model.prefs.showInDock, model.prefs.theme)
-        reading = model.menuBarReading
     }
 }
 
