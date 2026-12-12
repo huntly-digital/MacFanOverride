@@ -65,6 +65,30 @@ struct AutomationTests {
         #expect(notifier.posts.map(\.body) == [xcode.displayName])
     }
 
+    @MainActor @Test func manualChoiceWinsOverATriggerThatIsStillWaiting() async throws {
+        let (model, _, notifier, activity, clock) = makeModel()
+        model.ingest(fans: twoFans)
+        let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil).preset
+        model.setPref(\.alertAutoSwitch, true)
+        model.select(profile: CoolingPreset.system.id)
+        activity.current = xcodeOpen
+        model.tick(visible: false) // no helper reply yet, so the trigger waits
+        model.select(profile: CoolingPreset.turbo.id)
+        await connect(model)
+        await clock.advance(by: 10)
+        model.tick(visible: false)
+        #expect(model.selectedID == CoolingPreset.turbo.id && notifier.posts.isEmpty)
+
+        // The choice holds until the trigger ends; the next match switches again.
+        activity.current = Activity()
+        await clock.advance(by: 10)
+        model.tick(visible: false)
+        activity.current = xcodeOpen
+        await clock.advance(by: 10)
+        model.tick(visible: false)
+        #expect(model.selectedID == xcode.id)
+    }
+
     /// Adaptive is chosen, then the trigger has switched `preset` on and the helper has confirmed it.
     @MainActor private func triggered(from preset: CoolingPreset? = nil) async throws
         -> (AppModel, FakeNotifier, FakeActivity, ManualClock, CoolingPreset) {

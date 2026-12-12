@@ -9,15 +9,19 @@ public struct ProfileTriggers: Sendable {
     private(set) var autoActivatedID: String?
     private var returnID: String?
     private var suppressedID: String?
+    /// A match that could not be applied yet. A manual choice suppresses it like an active one.
+    public var waitingID: String?
 
     /// A manual choice wins until the trigger stops matching.
     public mutating func manualChoice() {
-        guard let auto = autoActivatedID else { return }
+        guard let auto = waitingID ?? autoActivatedID else { return }
         suppressedID = auto
         autoActivatedID = nil
+        waitingID = nil
     }
 
     public mutating func evaluate(match: String?, selected: String, boosting: Bool) -> Decision {
+        waitingID = nil
         if let match {
             guard match != suppressedID, match != autoActivatedID, !boosting else { return .none }
             if autoActivatedID == nil { returnID = selected }

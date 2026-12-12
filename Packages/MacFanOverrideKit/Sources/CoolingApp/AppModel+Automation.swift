@@ -54,8 +54,8 @@ extension AppModel {
         case .activate(let preset): id = preset
         case .restore(let previous): id = presets.contains { $0.id == previous } ? previous : CoolingPreset.adaptiveID
         }
-        // Not possible yet: keep `triggers` as it was, so the next check decides the same again.
-        guard canApply(id) else { return }
+        // Not possible yet: keep the decision open, so the next check makes it again unless the person chooses meanwhile.
+        guard canApply(id) else { triggers.waitingID = match?.id; return }
         triggers = next
         guard select(profile: id, automatic: true), case .activate = decision, store.alertAutoSwitch else { return }
         notifier.post(title: L("Preset switched on"), body: selected.displayName)
