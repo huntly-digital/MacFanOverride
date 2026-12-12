@@ -52,31 +52,51 @@ struct TuneTests {
         #expect(model.tune == nil)
     }
 
+    /// Runs the tune until it is well into a later step (progress past one half).
+    @MainActor private func intoLaterStep(_ model: AppModel, _ clock: ManualClock) async {
+        for _ in 0..<(TuneRun.steps * Int(TuneRun.secondsPerStep)) where (model.tune?.progress ?? 0) <= 0.5 {
+            await run(model, clock, seconds: 1)
+        }
+    }
+
     @MainActor @Test func cancelledTuneStoresNothingAndStopsPinningSpeed() async {
         let (model, channel, _, clock) = await started()
-        await run(model, clock, seconds: 5)
+        await intoLaterStep(model, clock)
+        let pinned = TuneRun.speeds(model.limits)[3]
+        #expect(pinned != TuneRun.speeds(model.limits).first)
+        // The fans really were held at the pinned step speed.
+        for _ in 0..<200 where await channel.applied.last?.allSatisfy({ $0 == pinned }) != true {
+            model.tick(visible: false)
+            try? await Task.sleep(nanoseconds: 5_000_000)
+        }
+        #expect(await channel.applied.last?.allSatisfy { $0 == pinned } == true)
+
         model.cancelTune()
         #expect(model.tune == nil)
+        let before = await channel.applied.count
+        for _ in 0..<200 where await channel.applied.count == before {
+            model.tick(visible: false)
+            try? await Task.sleep(nanoseconds: 5_000_000)
+        }
+        let after = await channel.applied
+        #expect(after.count > before)
+        #expect(after.last?.allSatisfy { $0 == pinned } == false)
         await clock.advance(by: 30)
         #expect(model.scenario("efficient")?.tune.isEmpty == true)
-        let before = await channel.applied.count
-        model.tick(visible: false)
-        await waitUntil { true }
-        let pinned = TuneRun.speeds(model.limits).first
-        let after = await channel.applied.dropFirst(before)
-        #expect(!after.contains { $0.allSatisfy { $0 == pinned } })
     }
 
     @MainActor @Test func secondTuneIgnoresTheCancelledOnesWakeUp() async {
         let (model, _, _, clock) = await started()
-        await run(model, clock, seconds: 3)
+        await intoLaterStep(model, clock)
+        #expect((model.tune?.progress ?? 0) > 0.5)
         model.cancelTune()
         model.runTune("efficient")
+        // Let the cancelled run's sleeper wake up; a stale one would write its old progress here.
+        try? await Task.sleep(nanoseconds: 50_000_000)
         #expect(model.tune?.progress == 0)
-        await clock.advance(by: 1)
         await run(model, clock, seconds: 1)
         #expect(model.tune != nil)
-        #expect((model.tune?.progress ?? 0) < 0.1)
+        #expect((model.tune?.progress ?? 1) < 0.02)
     }
 
     @MainActor @Test func tuneDoesNotStartTwice() async {
