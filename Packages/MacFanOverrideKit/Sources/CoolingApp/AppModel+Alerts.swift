@@ -42,16 +42,9 @@ extension AppModel {
         }
     }
 
-    /// A fan we drive that reads 0 or nothing for three polls in a row.
-    func checkFans() {
-        let watching = store.alertFanFailure && cooling.activeProfileID.map { $0 != CoolingPreset.system.id } == true
-        let wanted = shaped?.targets ?? []
-        let silent = fans.indices.contains { i in
-            (wanted.indices.contains(i) ? wanted[i] : nil) != nil && (fans[i].actual ?? 0) == 0
-        }
-        if fanWatchdog.observe(silent: silent, watching: watching) {
-            notifier.post(title: L("A fan stopped responding"),
-                          body: L("Open MacFanOverride. You can hand control back to macOS."))
-        }
+    /// `readings` names each stalled fan with its speed and target.
+    func warnAboutStall(_ readings: String) {
+        guard store.alertFanFailure else { return }
+        notifier.post(title: L("A fan stopped responding"), body: L("\(readings) RPM. Control is returning to macOS."))
     }
 }

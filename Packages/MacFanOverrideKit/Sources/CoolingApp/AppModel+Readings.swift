@@ -9,7 +9,6 @@ extension AppModel {
         fanReading = reading
         let shown = reading.valuesForDisplay(previousCount: fans.count)
         if fans != shown { fans = shown }
-        checkFans()
         return true
     }
 

@@ -12,6 +12,7 @@ All notable changes to MacFanOverride are listed here. The format follows [Keep 
 - The editor says a preset is active only when it was accepted; otherwise it says only that the preset was saved.
 - A trigger that matches before the helper and sensors are ready, for example at launch, switches its preset on as soon as they are. The notification arrives only after the switch.
 - Deleting the preset that Turbo boost or a trigger should return to brings Adaptive back instead of leaving Turbo or the trigger's preset running.
+- "A fan stopped responding" now arrives when a fan stalls under a custom preset, Adaptive or Turbo, and names the fan with its speed and target. Before, a real stall practically never raised it.
 
 ## [1.0.0] - unreleased
 

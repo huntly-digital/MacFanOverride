@@ -71,7 +71,6 @@ public final class AppModel {
     @ObservationIgnored var hotWarned = false
     /// The threshold `hotWarned` refers to: a new one re-arms the alert.
     @ObservationIgnored var armedWarnAbove: Int
-    @ObservationIgnored var fanWatchdog = FanWatchdog()
     @ObservationIgnored var triggers = ProfileTriggers()
     @ObservationIgnored var lastTriggerCheck = -Double.infinity
     @ObservationIgnored var shaped: (id: String, targets: [Int?])?
@@ -89,6 +88,7 @@ public final class AppModel {
         armedWarnAbove = prefs.warnAbove
         prefs.onChange = { [weak self] in self?.preferencesChanged() }
         cooling.onChange = { [weak self] in self?.coolingRevision += 1 }
+        cooling.onFanStall = { [weak self] in self?.warnAboutStall($0) }
     }
 
     public var history: [Double] { cpuSamples.suffix(30).map(\.value) }

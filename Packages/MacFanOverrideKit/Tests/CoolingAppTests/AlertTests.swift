@@ -16,34 +16,6 @@ struct AlertTests {
         #expect(notifier.posts.map(\.title) == ["High temperature", "High temperature"])
     }
 
-    @MainActor @Test func silentDrivenFanAlertsAfterThreePolls() async throws {
-        let (model, _, notifier, _, _) = makeModel()
-        model.ingest(fans: twoFans)
-        await connect(model)
-        let preset = try model.save(preset: customPreset(), editing: nil).preset
-        model.select(profile: preset.id)
-        await waitUntil { model.cooling.activeProfileID == preset.id }
-        model.tick(visible: false)
-        for i in 0..<3 {
-            model.ingest(fans: .values([FanSample(actual: 0, minimum: 1000, maximum: 5500 + i),
-                                        FanSample(actual: 1500, minimum: 1000, maximum: 5500)]))
-        }
-        #expect(notifier.posts.map(\.title) == ["A fan stopped responding"])
-    }
-
-    @MainActor @Test func repeatedFanReadingDoesNotAdvanceTheWatchdog() async throws {
-        let (model, _, notifier, _, _) = makeModel()
-        model.ingest(fans: twoFans)
-        await connect(model)
-        let preset = try model.save(preset: customPreset(), editing: nil).preset
-        model.select(profile: preset.id)
-        await waitUntil { model.cooling.activeProfileID == preset.id }
-        model.tick(visible: false)
-        let silent = FanReadings.values([FanSample(actual: 0, minimum: 1000, maximum: 5500), FanSample(actual: 1500, minimum: 1000, maximum: 5500)])
-        for _ in 0..<5 { model.ingest(fans: silent) }
-        #expect(notifier.posts.isEmpty)
-    }
-
     @MainActor @Test func launchAtLoginFailureShowsToastAndRereads() {
         let item = FakeLoginItem()
         let (model, _, _, _, _) = makeModel(loginItem: item)

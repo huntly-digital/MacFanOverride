@@ -35,25 +35,6 @@ public struct ProfileTriggers: Sendable {
     }
 }
 
-/// Warns once when a driven fan reads 0 or nothing for three polls in a row.
-public struct FanWatchdog: Sendable {
-    public init() {}
-
-    private var silentReads = 0
-    private var warned = false
-
-    public mutating func observe(silent: Bool, watching: Bool) -> Bool {
-        guard watching else { silentReads = 0; return false }
-        silentReads = silent ? silentReads + 1 : 0
-        if silentReads >= 3, !warned {
-            warned = true
-            return true
-        }
-        if silentReads == 0 { warned = false }
-        return false
-    }
-}
-
 /// Least-squares slope in degrees per minute, or nil with fewer than three samples.
 public func temperatureSlopePerMinute(_ samples: [(time: Double, value: Double)]) -> Double? {
     guard samples.count >= 3 else { return nil }

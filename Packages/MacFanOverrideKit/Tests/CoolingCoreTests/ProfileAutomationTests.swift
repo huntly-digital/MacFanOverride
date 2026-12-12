@@ -36,15 +36,6 @@ struct ProfileAutomationTests {
         #expect(decisions == [.none, .activate("night"), .none])
     }
 
-    @Test func watchdogWarnsOnceAfterThreeSilentReads() {
-        var watchdog = FanWatchdog()
-        let silent = [true, true, true, true, false, true, true, true]
-        let warnings = silent.map { watchdog.observe(silent: $0, watching: true) }
-        #expect(warnings == [false, false, true, false, false, false, false, true])
-        let paused = watchdog.observe(silent: true, watching: false)
-        #expect(!paused)
-    }
-
     @Test func slopeNeedsThreeSamples() {
         #expect(temperatureSlopePerMinute([(0, 50), (2, 51)]) == nil)
         #expect(abs((temperatureSlopePerMinute([(0, 50), (30, 55), (60, 60)]) ?? 0) - 10) < 1e-9)

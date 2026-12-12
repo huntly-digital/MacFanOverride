@@ -44,6 +44,8 @@ public final class CoolingCoordinator {
     private let now: () -> Double
     private let controlAvailable: Bool
     private var session: Session?
+    /// The last lease under which the fans reached their targets: only then can they stop following.
+    private var provenLease: String?
     private var reply: CoolingReply?
     private var running: Request?
     private var pending: Intent?
@@ -60,6 +62,8 @@ public final class CoolingCoordinator {
     private var updateError: LocalizedStringResource?
     public var onChange: (() -> Void)?
     public var onActivationFailure: (() -> Void)?
+    /// Fans that had followed their targets stopped doing so and the helper ended the session, e.g. "F1 0 → 2900".
+    public var onFanStall: ((String) -> Void)?
 
     /// `serviceStatus` is the helper's registration state; the app maps it from SMAppService.Status.
     public init(channel: CoolingChannel, controlAvailable: Bool, serviceStatus: @escaping () -> HelperStatus,
@@ -568,10 +572,37 @@ public final class CoolingCoordinator {
         return result.fans.allSatisfy { fan in
             if let rpm = candidate.targets[fan.index] {
                 guard result.verified.contains(fan.index), fan.mode == 1, fan.target == rpm else { return false }
-                return result.pairedControl != true || (fan.actual > 0 && abs(fan.actual - rpm) <= max(120, rpm / 20))
+                return result.pairedControl != true || follows(fan.actual, rpm)
             }
             return [0, 3].contains(fan.mode)
         }
+    }
+
+    /// The helper's own tolerance.
+    private func follows(_ actual: Int, _ target: Int) -> Bool {
+        actual > 0 && abs(actual - target) <= max(120, target / 20)
+    }
+
+    /// "F0 2900 → 2900 · F1 0 → 2900" from the readings the helper took when it gave up.
+    private func failedReadings(_ result: CoolingReply, where include: (_ actual: Int?, _ target: Int) -> Bool = { _, _ in true }) -> String {
+        let targets = result.failedTargets ?? []
+        return targets.indices.compactMap { index -> String? in
+            guard let target = targets[index] else { return nil }
+            let actual = result.failedActual.flatMap { $0.indices.contains(index) ? $0[index] : nil }
+            return include(actual, target) ? "F\(index) \(actual.map(String.init) ?? "—") → \(target)" : nil
+        }.joined(separator: " · ")
+    }
+
+    private func reportStall(_ result: CoolingReply, in ended: Session?) {
+        guard let ended, ended.lease == provenLease else { return }
+        let stalled: String
+        switch result.issue {
+        case .rampTimeout: stalled = failedReadings(result) { actual, target in actual.map { !follows($0, target) } ?? true }
+        // A stopped fan can overheat the CPU before the ramp times out; a spinning one is not to blame.
+        case .thermalLimit: stalled = failedReadings(result) { actual, _ in actual == 0 }
+        default: return
+        }
+        if !stalled.isEmpty { onFanStall?(stalled) }
     }
 
     private func updateUnavailableFans(_ result: CoolingReply, for operation: Request) {
@@ -619,7 +650,11 @@ public final class CoolingCoordinator {
                     session = candidate
                     return
                 }
-                if result.state == "confirmed" && confirmed(candidate, by: result) { session = candidate; return }
+                if result.state == "confirmed" && confirmed(candidate, by: result) {
+                    session = candidate
+                    provenLease = candidate.lease
+                    return
+                }
             }
             if case .apply(let requested, _, _) = operation, let previous,
                manualFans(requested).contains(where: waitingFans.contains), confirmed(previous, by: result) {
@@ -660,15 +695,11 @@ public final class CoolingCoordinator {
         }
         if result.failedTargets != nil || result.issue != nil ||
             (result.state == "rejected" && result.pairedControl != nil && !result.message.isEmpty) {
-            let targets = result.failedTargets ?? []
-            let readings = targets.indices.compactMap { index -> String? in
-                guard let target = targets[index] else { return nil }
-                let actual = result.failedActual.flatMap { $0.indices.contains(index) ? $0[index] : nil }
-                return "F\(index) \(actual.map(String.init) ?? "—") → \(target)"
-            }.joined(separator: " · ")
+            let readings = failedReadings(result)
             let detail = result.issue?.explanation ?? coolingText(result.message)
             failure = (detail, readings.isEmpty ? "" : readings + " RPM.")
             notice = nil
+            reportStall(result, in: previous)
             return
         }
         if result.state == "recovery" {

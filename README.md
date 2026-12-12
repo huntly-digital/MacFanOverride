@@ -51,7 +51,7 @@ MacFanOverride has three goals:
 
 - The helper holds control on an 8-second lease. If the app quits, crashes or stops answering, the fans go back to macOS.
 - Over the thermal limit, after sleep, or on any write failure the helper restores system control and verifies it.
-- A watchdog warns when a driven fan reports 0 RPM for three polls in a row.
+- A notification warns when a fan that was following its target stops or stays off it for 30 seconds. The fans then go back to macOS.
 
 ## Screenshots
 

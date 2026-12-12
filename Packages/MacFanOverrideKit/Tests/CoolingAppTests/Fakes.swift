@@ -7,44 +7,71 @@ import Testing
 /// The build the fake helper reports and the app expects, as in an installed copy.
 private let helperBuild = "1"
 
-/// Answers every call at once: status automatic, apply manual with lease "L", release automatic.
+/// Answers every call at once and behaves like the helper: a session is "starting" while a driven fan misses its
+/// target, and after 30 s of that it ends with `rampTimeout` and the fans go back to macOS.
 actor ScriptedChannel: CoolingChannel {
+    private struct State {
+        var live: (targets: [Int?], lease: String, startingSince: Double?)?
+        var failure: (issue: CoolingIssue, targets: [Int?], actual: [Int?], at: Double)?
+    }
     private let fanCount: Int
     private let qualified: [Int]
+    private let now: @Sendable () -> Double
     private(set) var qualifyCalls: [Int] = []
     private var rejecting = false
-    private var settling = false
+    private var overheated = false
+    private var held: [Int: Int] = [:]
     private(set) var applied: [[Int?]] = []
     private(set) var releases = 0
     private let disconnectCount = Locked(0)
     nonisolated var disconnects: Int { disconnectCount.value }
+    /// The helper ends the session when the connection drops, so `disconnect` clears it too.
+    private let state = Locked(State())
 
-    init(fans: Int = 2, qualified: [Int]? = nil) {
+    init(fans: Int = 2, qualified: [Int]? = nil, now: @escaping @Sendable () -> Double) {
         fanCount = fans
         self.qualified = qualified ?? Array(0..<fans)
+        self.now = now
     }
 
     func rejectApplies() { rejecting = true }
-    /// From now on the fans never reach their targets, so every live session stays "starting".
-    func holdStarting() { settling = true }
-
-    /// The helper ends the session when the connection drops, so `disconnect` clears it too.
-    private let live = Locked<(targets: [Int?], lease: String)?>(nil)
+    /// Fans that keep this RPM whatever their target; the others follow it at once.
+    func hold(_ speeds: [Int: Int]) { held = speeds }
+    /// The helper ends a live session over the thermal limit.
+    func overheat() { overheated = true }
 
     private func reply(_ state: String, targets: [Int?]? = nil, lease: String? = nil, issue: CoolingIssue? = nil) -> CoolingReply {
         let wanted = targets ?? Array(repeating: nil, count: fanCount)
         let fans = wanted.enumerated().map { i, rpm in
-            CoolingFan(index: i, mode: rpm == nil ? 0 : 1, target: rpm ?? 0, actual: 1500, minimum: 1000, maximum: 5500)
+            CoolingFan(index: i, mode: rpm == nil ? 0 : 1, target: rpm ?? 0, actual: held[i] ?? rpm ?? 1500, minimum: 1000, maximum: 5500)
         }
         return CoolingReply(state: state, message: state, lease: lease, fans: fans,
                             verified: wanted.indices.filter { wanted[$0] != nil }, qualified: qualified,
                             helperBuild: helperBuild, issue: issue)
     }
 
-    /// Echoes the live session (as the helper does), or automatic when there is none.
+    /// The live session, the failure that ended it, or automatic when there is neither.
     private func current() -> CoolingReply {
-        guard let live = live.value else { return reply("automatic") }
-        return reply(settling ? "starting" : "confirmed", targets: live.targets, lease: live.lease)
+        let time = now()
+        state.withLock { s in
+            guard let live = s.live else { return }
+            let actual = live.targets.indices.map { held[$0] ?? live.targets[$0] }
+            let since = actual == live.targets ? nil : live.startingSince ?? time
+            s.live?.startingSince = since
+            let timedOut = since.map { time - $0 >= 30 } ?? false
+            guard timedOut || overheated else { return }
+            s.live = nil
+            s.failure = (overheated ? .thermalLimit : .rampTimeout, live.targets, actual, time)
+        }
+        let now = state.value
+        if let failure = now.failure {
+            // macOS control is confirmed about 8 s after the failure; the helper repeats the failure all along.
+            var result = reply(time - failure.at >= 8 ? "rejected" : "recovery", issue: failure.issue)
+            (result.failedTargets, result.failedActual) = (failure.targets, failure.actual)
+            return result
+        }
+        guard let live = now.live else { return reply("automatic") }
+        return reply(live.startingSince == nil ? "confirmed" : "starting", targets: live.targets, lease: live.lease)
     }
 
     func status() async throws -> CoolingReply { current() }
@@ -55,18 +82,18 @@ actor ScriptedChannel: CoolingChannel {
     func apply(_ targets: [Int?], lease: String?) async throws -> CoolingReply {
         applied.append(targets)
         if rejecting { return reply("rejected", issue: .targetRejected) }
-        live.withLock { $0 = (targets, "L") }
+        state.withLock { $0 = State(live: (targets, lease ?? UUID().uuidString, $0.live?.startingSince)) }
         return current()
     }
     func heartbeat(lease: String) async throws -> CoolingReply { current() }
     func release(lease: String) async throws -> CoolingReply {
         releases += 1
-        live.withLock { $0 = nil }
+        state.withLock { $0 = State() }
         return reply("automatic")
     }
     nonisolated func disconnect() {
         disconnectCount.withLock { $0 += 1 }
-        live.withLock { $0 = nil }
+        state.withLock { $0 = State() }
     }
 }
 
@@ -158,10 +185,10 @@ final class FakeNotifier: Notifier, @unchecked Sendable {
 }
 
 @MainActor func makeModel(fans: Int = 2, qualified: [Int]? = nil, loginItem: FakeLoginItem = FakeLoginItem()) -> (AppModel, ScriptedChannel, FakeNotifier, FakeActivity, ManualClock) {
-    let channel = ScriptedChannel(fans: fans, qualified: qualified)
+    let clock = ManualClock()
+    let channel = ScriptedChannel(fans: fans, qualified: qualified, now: { clock.uptime })
     let notifier = FakeNotifier()
     let activity = FakeActivity()
-    let clock = ManualClock()
     let cooling = CoolingCoordinator(channel: channel, controlAvailable: true, serviceStatus: { .enabled },
                                      register: {}, expectedHelperBuild: helperBuild, now: { clock.uptime })
     let defaults = UserDefaults(suiteName: "test-" + UUID().uuidString)!

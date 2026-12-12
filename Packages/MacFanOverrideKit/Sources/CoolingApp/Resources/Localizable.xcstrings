@@ -101,12 +101,12 @@
         }
       }
     },
-    "Open MacFanOverride. You can hand control back to macOS.": {
+    "%@ RPM. Control is returning to macOS.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Проверьте MacFanOverride. Управление можно вернуть macOS."
+            "value": "%@ RPM. Управление возвращается macOS."
           }
         }
       }

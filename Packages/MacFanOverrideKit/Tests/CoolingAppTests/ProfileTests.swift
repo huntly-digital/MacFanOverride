@@ -180,7 +180,7 @@ struct ProfileTests {
     /// Adaptive is accepted behind a running command, then dropped because the fans are still spinning up.
     @MainActor @Test func deletedPresetStopsDrivingWhenAdaptiveIsDroppedLater() async throws {
         let (model, channel, _, old) = try await drivingCustom()
-        await channel.holdStarting()
+        await channel.hold([0: 0, 1: 0])
         let edited = CoolingPreset(id: old.id, name: "Faster", rules: [.fixed(rpm: 3900), .fixed(rpm: 3900)])
         _ = try model.save(preset: edited, editing: old.id)
         try model.delete(preset: old.id)
