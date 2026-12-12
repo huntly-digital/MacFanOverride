@@ -9,11 +9,11 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private let driveReader: @Sendable () -> InternalDriveReading
     private let thermalReader: @Sendable () -> ThermalReadings
     private lazy var fans = HardwarePoller("fans", interval: 2, maxAge: 4, stale: .stale,
-                                           read: fanReader) { [weak self] in self?.showFans($0) }
+                                           read: fanReader) { [weak self] in self?.model.ingest(fans: $0) }
     private lazy var thermals = HardwarePoller("thermals", interval: 4, maxAge: 6, stale: .stale,
-                                              read: thermalReader) { [weak self] in self?.showThermals($0) }
+                                              read: thermalReader) { [weak self] in self?.model.ingest(thermals: $0) }
     private lazy var drivePoller = HardwarePoller("internal-drive", interval: 30, maxAge: 45, stale: .stale,
-                                                  read: driveReader) { [weak self] in self?.showDrive($0) }
+                                                  read: driveReader) { [weak self] in self?.model.ingest(drive: $0) }
     // Widget data, polled only while the window is open.
     private lazy var powerPoller = HardwarePoller("power", interval: 4, maxAge: 10, stale: PowerReading.none,
                                                   read: { PowerReading.readHardware() }) { [weak self] in self?.model.ingest(power: $0) }
@@ -28,7 +28,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private var cooling: CoolingCoordinator { model.cooling }
     private lazy var model: AppModel = makeModel()
 
-    private var renderedLanguage: AppLanguage?
     private var timer: Timer?
     private var fanSamples: [FanSample] { model.fans }
     var sensors: [SensorReading] { model.sensors }
@@ -36,6 +35,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private var details: MonitorWindow?
 
     private lazy var status = StatusMenu { [unowned self] in self.fanSamples.first?.actual }
+    private lazy var binder = StatusMenuBinder(model: model, menu: status, target: self)
     var statusItem: NSStatusItem? { status.item }
     var menu: NSMenu { status.menu }
 
@@ -63,26 +63,21 @@ final class Monitor: NSObject, NSApplicationDelegate {
         }
         status.onPopoverShow = { [weak self] in self?.cooling.refreshStatus() }
         syncDockMode()
-        configureStatusMenu()
         configureApplicationMenu()
-        renderedLanguage = prefs.language
-        // `revision` also moves for per-app stats, so react only to what the shell shows.
-        observe({ ShellPrefs($0) }) { [weak self] _ in self?.preferencesChanged() }
-        // Unit, layout or icon changes reach the menu bar through `revision`.
-        observe({ _ = $0.revision; return $0.menuBarReading }) { [weak self] _ in self?.updateIndicator() }
-        model.onCoolingChange = { [weak self] in
-            self?.markActiveProfile()
-            self?.updateIndicator()
+        model.ingest(fans: .waiting)
+        model.ingest(thermals: .waiting)
+        binder.onLanguageChange = { [weak self] in self?.configureApplicationMenu() }
+        binder.start()
+        binder.observe({ $0.prefs.showInDock }) { [weak self] _ in self?.syncDockMode() }
+        binder.observe({ $0.prefs.theme }) { [weak self] _ in
+            self?.details?.applyTheme()
+            self?.status.applyTheme()
         }
         cooling.onActivationFailure = { [weak self] in
             guard let self, self.details?.window?.isVisible != true else { return }
             self.showDetails()
         }
-        observe({ $0.qualifyPrompt }) { [weak self] in if $0 != nil { self?.askToQualify() } }
-        // A saved, renamed or deleted preset.
-        observe({ $0.presets.map { [$0.id, $0.displayName] } }) { [weak self] _ in self?.configureStatusMenu() }
-        showFans(.waiting)
-        showThermals(.waiting)
+        binder.observe({ $0.qualifyPrompt }) { [weak self] in if $0 != nil { self?.askToQualify() } }
 
         let notifications = NSWorkspace.shared.notificationCenter
         notifications.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
@@ -94,30 +89,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         poll()
         cooling.connectAtLaunch()
         if prefs.showInDock { showDetails() }
-    }
-
-    /// Calls `apply` whenever a value read from the model changes. A change is one-shot, so it re-arms itself.
-    private func observe<T: Equatable & Sendable>(_ read: @escaping @MainActor (AppModel) -> T,
-                                                  _ apply: @escaping @MainActor (T) -> Void) {
-        let last = read(model)
-        withObservationTracking { _ = read(model) } onChange: { [weak self] in
-            Task { @MainActor in
-                guard let self else { return }
-                let value = read(self.model)
-                if value != last { apply(value) }
-                self.observe(read, apply)
-            }
-        }
-    }
-
-    private func configureStatusMenu() {
-        status.rebuild(presets: model.presets, target: self)
-        refreshFanMenu()
-        markActiveProfile()
-    }
-
-    private func refreshFanMenu() {
-        status.showFans(fanSamples, note: model.fanNote)
     }
 
     private func configureApplicationMenu() {
@@ -200,17 +171,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         return true
     }
 
-    private func preferencesChanged() {
-        syncDockMode()
-        if renderedLanguage != prefs.language {
-            renderedLanguage = prefs.language
-            configureStatusMenu()
-            configureApplicationMenu()
-        }
-        details?.applyTheme()
-        status.applyTheme()
-    }
-
     @objc func openSettings() {
         let controller = mainController()
         model.draft = nil
@@ -237,10 +197,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
     func showStatusMenu() { status.showMenu() }
     func showStatusPopover() { if !status.isPopoverShown { status.togglePopover() } }
 
-    private func markActiveProfile() {
-        status.markProfiles(active: cooling.activeProfileID, starting: cooling.startingProfileID, startingNote: cooling.statusText)
-    }
-
     @objc func profileFromMenu(_ row: NSMenuItem) {
         guard let id = row.representedObject as? String else { return }
         if !model.select(profile: id) { showDetails() }
@@ -262,27 +218,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
         prompt.beginSheetModal(for: window) { [weak self] response in
             self?.model.confirmQualification(response == .alertFirstButtonReturn)
         }
-    }
-
-    private func updateIndicator() {
-        let reading = model.menuBarReading
-        status.show(reading, help: cooling.startingProfileID != nil ? reading.help + " · " + cooling.statusText : reading.help)
-    }
-
-    private func showFans(_ reading: FanReadings) {
-        guard model.ingest(fans: reading) else { return }
-        refreshFanMenu()
-        updateIndicator()
-    }
-
-    private func showDrive(_ reading: InternalDriveReading) {
-        model.ingest(drive: reading)
-        updateIndicator()
-    }
-
-    private func showThermals(_ reading: ThermalReadings) {
-        model.ingest(thermals: reading)
-        updateIndicator()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -317,16 +252,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
             heatPoller.poll()
         }
         model.tick(visible: details != nil || status.isPopoverShown)
-    }
-}
-
-/// The preferences the shell acts on: Dock mode, menus on a language change and theme.
-private struct ShellPrefs: Equatable, Sendable {
-    let language: AppLanguage
-    let showInDock: Bool
-    let theme: AppTheme
-    @MainActor init(_ model: AppModel) {
-        (language, showInDock, theme) = (model.prefs.language, model.prefs.showInDock, model.prefs.theme)
     }
 }
 

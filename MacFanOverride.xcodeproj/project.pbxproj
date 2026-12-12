@@ -44,6 +44,7 @@
 		E03000000000000000000209 /* Thermals.c in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000012 /* Thermals.c */; };
 		E03000000000000000000210 /* InternalDriveThermals.c in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000032 /* InternalDriveThermals.c */; };
 		E03000000000000000000300 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000A /* IOKit.framework */; };
+		C20000000000000000000A13 /* StatusMenuBinder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000A03 /* StatusMenuBinder.swift */; };
 		E03000000000000000000801 /* StatusMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000021 /* StatusMenu.swift */; };
 		E03000000000000000000804 /* FanRotor.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000022 /* FanRotor.swift */; };
 		E03000000000000000000805 /* StatusPopover.swift in Sources */ = {isa = PBXBuildFile; fileRef = E03000000000000000000023 /* StatusPopover.swift */; };
@@ -106,6 +107,7 @@
 		D03000000000000000000400 /* MacFanOverrideHelper */ = { isa = PBXFileReference; explicitFileType = compiled.mach-o.executable; includeInIndex = 0; path = MacFanOverrideHelper; sourceTree = BUILT_PRODUCTS_DIR; };
 		E03000000000000000000001 /* CoolingEngineChecks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoolingEngineChecks.swift; sourceTree = "<group>"; };
 		E03000000000000000000010 /* MacFanOverrideTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MacFanOverrideTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C20000000000000000000A03 /* StatusMenuBinder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusMenuBinder.swift; sourceTree = "<group>"; };
 		E03000000000000000000021 /* StatusMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusMenu.swift; sourceTree = "<group>"; };
 		E03000000000000000000022 /* FanRotor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanRotor.swift; sourceTree = "<group>"; };
 		E03000000000000000000023 /* StatusPopover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusPopover.swift; sourceTree = "<group>"; };
@@ -206,14 +208,23 @@
 				D03000000000000000000103 /* PresetEditor.swift */,
 				F10000000000000000000043 /* ScenariosView.swift */,
 				D03000000000000000000101 /* SettingsWindow.swift */,
-				E03000000000000000000021 /* StatusMenu.swift */,
-				E03000000000000000000023 /* StatusPopover.swift */,
 				C20000000000000000000040 /* Adapters */,
 				C20000000000000000000041 /* DesignSystem */,
+				C20000000000000000000042 /* MenuBar */,
 				C20000000000000000000054 /* Localization+App.swift */,
 				A10000000000000000000003 /* Resources */,
 			);
 			path = MacFanOverride;
+			sourceTree = "<group>";
+		};
+		C20000000000000000000042 /* MenuBar */ = {
+			isa = PBXGroup;
+			children = (
+				E03000000000000000000021 /* StatusMenu.swift */,
+				C20000000000000000000A03 /* StatusMenuBinder.swift */,
+				E03000000000000000000023 /* StatusPopover.swift */,
+			);
+			path = MenuBar;
 			sourceTree = "<group>";
 		};
 		C20000000000000000000041 /* DesignSystem */ = {
@@ -367,6 +378,7 @@
 			files = (
 				B10000000000000000000001 /* main.swift in Sources */,
 				E03000000000000000000801 /* StatusMenu.swift in Sources */,
+				C20000000000000000000A13 /* StatusMenuBinder.swift in Sources */,
 				E03000000000000000000804 /* FanRotor.swift in Sources */,
 				E03000000000000000000805 /* StatusPopover.swift in Sources */,
 				B10000000000000000000002 /* Monitor.swift in Sources */,

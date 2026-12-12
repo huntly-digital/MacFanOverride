@@ -70,7 +70,7 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
         MainActor.assumeIsolated { item?.button?.highlight(false) }
     }
 
-    func rebuild(presets: [CoolingPreset], target: Monitor) {
+    func rebuild(presets: [CoolingPreset], target: AnyObject) {
         menu.removeAllItems()
         fanItems.removeAll()
         menu.autoenablesItems = false

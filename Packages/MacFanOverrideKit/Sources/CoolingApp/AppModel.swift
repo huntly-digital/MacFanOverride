@@ -68,8 +68,6 @@ public final class AppModel {
         return f
     }()
     public var prefs: AppPreferences { _ = revision; return store }
-    /// Runs after the model has seen a coordinator change, which owns `cooling.onChange`.
-    @ObservationIgnored public var onCoolingChange: (() -> Void)?
     @ObservationIgnored var hotWarned = false
     /// The threshold `hotWarned` refers to: a new one re-arms the alert.
     @ObservationIgnored var armedWarnAbove: Int
@@ -93,10 +91,7 @@ public final class AppModel {
         (self.notifier, self.activity, self.clock, self.loginItem) = (notifier, activity, clock, loginItem)
         armedWarnAbove = prefs.warnAbove
         prefs.onChange = { [weak self] in self?.preferencesChanged() }
-        cooling.onChange = { [weak self] in
-            self?.coolingRevision += 1
-            self?.onCoolingChange?()
-        }
+        cooling.onChange = { [weak self] in self?.coolingRevision += 1 }
     }
 
     public var history: [Double] { cpuSamples.suffix(30).map(\.value) }

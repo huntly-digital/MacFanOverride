@@ -31,7 +31,7 @@ extension AppModel {
 
     private var needsAttention: Bool { activeID != selected.id || needsHelper }
     /// The coordinator is not observable; reading it here subscribes to `coolingRevision`.
-    private var observedCooling: CoolingCoordinator { _ = coolingRevision; return cooling }
+    public var observedCooling: CoolingCoordinator { _ = coolingRevision; return cooling }
 
     // MARK: Choosing
 

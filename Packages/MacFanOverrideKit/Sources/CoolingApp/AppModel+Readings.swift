@@ -2,7 +2,7 @@ import CoolingCore
 import Foundation
 
 extension AppModel {
-    /// Returns whether the reading differs from the last one, so the shell can skip repeat work.
+    /// Returns whether the reading differs from the last one.
     @discardableResult
     public func ingest(fans reading: FanReadings) -> Bool {
         guard fanReading != reading else { return false }
