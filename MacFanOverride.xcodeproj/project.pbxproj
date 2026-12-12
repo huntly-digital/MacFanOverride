@@ -7,7 +7,8 @@
 
 /* Begin PBXBuildFile section */
 		B10000000000000000000001 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000001 /* main.swift */; };
-		B10000000000000000000002 /* Monitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* Monitor.swift */; };
+		B10000000000000000000002 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* AppDelegate.swift */; };
+		C20000000000000000000078 /* ShellActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C20000000000000000000079 /* ShellActions.swift */; };
 		B10000000000000000000004 /* SmokeCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000004 /* SmokeCheck.swift */; };
 		B10000000000000000000005 /* ReadFans.c in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000005 /* ReadFans.c */; };
 		B10000000000000000000006 /* RotorTemplate.png in Resources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* RotorTemplate.png */; };
@@ -69,7 +70,8 @@
 
 /* Begin PBXFileReference section */
 		F10000000000000000000001 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
-		F10000000000000000000002 /* Monitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Monitor.swift; sourceTree = "<group>"; };
+		F10000000000000000000002 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		C20000000000000000000079 /* ShellActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellActions.swift; sourceTree = "<group>"; };
 		F10000000000000000000004 /* SmokeCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmokeCheck.swift; sourceTree = "<group>"; };
 		F10000000000000000000005 /* ReadFans.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = ReadFans.c; sourceTree = "<group>"; };
 		F10000000000000000000006 /* ReadFans.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ReadFans.h; sourceTree = "<group>"; };
@@ -195,26 +197,69 @@
 		A10000000000000000000020 /* MacFanOverride */ = {
 			isa = PBXGroup;
 			children = (
-				F10000000000000000000001 /* main.swift */,
-				F10000000000000000000002 /* Monitor.swift */,
-				F10000000000000000000004 /* SmokeCheck.swift */,
-				F10000000000000000000041 /* SystemStats.swift */,
-				C20000000000000000000073 /* AppModel+SwiftUI.swift */,
-				F10000000000000000000010 /* HardwarePoller.swift */,
-				F10000000000000000000042 /* Dashboard.swift */,
-				F10000000000000000000017 /* DesignKit.swift */,
-				E03000000000000000000022 /* FanRotor.swift */,
-				F10000000000000000000016 /* MonitorWindow.swift */,
-				D03000000000000000000103 /* PresetEditor.swift */,
-				F10000000000000000000043 /* ScenariosView.swift */,
-				D03000000000000000000101 /* SettingsWindow.swift */,
+				C20000000000000000000043 /* App */,
+				C20000000000000000000044 /* Features */,
 				C20000000000000000000040 /* Adapters */,
 				C20000000000000000000041 /* DesignSystem */,
 				C20000000000000000000042 /* MenuBar */,
-				C20000000000000000000054 /* Localization+App.swift */,
 				A10000000000000000000003 /* Resources */,
 			);
 			path = MacFanOverride;
+			sourceTree = "<group>";
+		};
+		C20000000000000000000043 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000002 /* AppDelegate.swift */,
+				F10000000000000000000001 /* main.swift */,
+				C20000000000000000000079 /* ShellActions.swift */,
+				F10000000000000000000004 /* SmokeCheck.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		C20000000000000000000044 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				C20000000000000000000045 /* Dashboard */,
+				C20000000000000000000046 /* Scenarios */,
+				C20000000000000000000047 /* Editor */,
+				C20000000000000000000048 /* Settings */,
+				F10000000000000000000016 /* MonitorWindow.swift */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		C20000000000000000000045 /* Dashboard */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000042 /* Dashboard.swift */,
+			);
+			path = Dashboard;
+			sourceTree = "<group>";
+		};
+		C20000000000000000000046 /* Scenarios */ = {
+			isa = PBXGroup;
+			children = (
+				F10000000000000000000043 /* ScenariosView.swift */,
+			);
+			path = Scenarios;
+			sourceTree = "<group>";
+		};
+		C20000000000000000000047 /* Editor */ = {
+			isa = PBXGroup;
+			children = (
+				D03000000000000000000103 /* PresetEditor.swift */,
+			);
+			path = Editor;
+			sourceTree = "<group>";
+		};
+		C20000000000000000000048 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				D03000000000000000000101 /* SettingsWindow.swift */,
+			);
+			path = Settings;
 			sourceTree = "<group>";
 		};
 		C20000000000000000000042 /* MenuBar */ = {
@@ -230,6 +275,9 @@
 		C20000000000000000000041 /* DesignSystem */ = {
 			isa = PBXGroup;
 			children = (
+				F10000000000000000000017 /* DesignKit.swift */,
+				E03000000000000000000022 /* FanRotor.swift */,
+				C20000000000000000000073 /* AppModel+SwiftUI.swift */,
 				C20000000000000000000053 /* StatusIcon+Image.swift */,
 			);
 			path = DesignSystem;
@@ -245,6 +293,9 @@
 				C20000000000000000000A01 /* LivePorts.swift */,
 				C20000000000000000000055 /* CoolingCoordinator+Live.swift */,
 				C20000000000000000000056 /* HelperStatus+SMAppService.swift */,
+				F10000000000000000000010 /* HardwarePoller.swift */,
+				F10000000000000000000041 /* SystemStats.swift */,
+				C20000000000000000000054 /* Localization+App.swift */,
 			);
 			path = Adapters;
 			sourceTree = "<group>";
@@ -381,8 +432,9 @@
 				C20000000000000000000A13 /* StatusMenuBinder.swift in Sources */,
 				E03000000000000000000804 /* FanRotor.swift in Sources */,
 				E03000000000000000000805 /* StatusPopover.swift in Sources */,
-				B10000000000000000000002 /* Monitor.swift in Sources */,
+				B10000000000000000000002 /* AppDelegate.swift in Sources */,
 				B10000000000000000000004 /* SmokeCheck.swift in Sources */,
+				C20000000000000000000078 /* ShellActions.swift in Sources */,
 				B10000000000000000000010 /* HardwarePoller.swift in Sources */,
 				B10000000000000000000017 /* DesignKit.swift in Sources */,
 				B10000000000000000000041 /* SystemStats.swift in Sources */,

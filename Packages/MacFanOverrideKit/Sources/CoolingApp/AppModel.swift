@@ -79,9 +79,6 @@ public final class AppModel {
     @ObservationIgnored var tuneTask: Task<Void, Never>?
     @ObservationIgnored var boostTask: Task<Void, Never>?
     @ObservationIgnored var wakeTask: Task<Void, Never>?
-    @ObservationIgnored public var onAbout: () -> Void = {}
-    @ObservationIgnored public var onOpenWindow: () -> Void = {}
-    @ObservationIgnored public var onOpenSettings: () -> Void = {}
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
     /// `store` reads the same defaults as `prefs`.

@@ -1,7 +1,8 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// Foundation-only core of MacFanOverride: models, decisions and the app <-> helper contract.
+// Foundation-only core of MacFanOverride: models, decisions and the app <-> helper contract (CoolingCore,
+// CoolingContract), plus CoolingApp: the observable AppModel and its ports.
 // Platform code (IOKit, AppKit, ServiceManagement) stays in the app as adapters; SwiftLint's
 // core_platform_import rule keeps it out of here.
 let package = Package(

@@ -59,16 +59,16 @@ if arguments.elementsEqual(["--telemetry"]) {
 MainActor.assumeIsolated {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
-    let monitor: Monitor
+    let monitor: AppDelegate
 #if DEBUG
     let thermal = arguments.elementsEqual(["--smoke-thermal"])
     if thermal || arguments.elementsEqual(["--smoke-stall"]) {
         let smoke = SmokeCheck(thermal: thermal)
-        monitor = Monitor(reader: { smoke.read() }, thermalReader: { smoke.readThermals() }, driveReader: { .absent },
+        monitor = AppDelegate(reader: { smoke.read() }, thermalReader: { smoke.readThermals() }, driveReader: { .absent },
                           preferences: smoke.preferences)
         smoke.schedule(for: monitor)
     } else {
-        monitor = Monitor()
+        monitor = AppDelegate()
         // Opens the menu bar popover after launch, for visual checks.
         if arguments.elementsEqual(["--show-popover"]) {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { MainActor.assumeIsolated { monitor.showStatusPopover() } }
@@ -82,7 +82,7 @@ MainActor.assumeIsolated {
         }
     }
 #else
-    monitor = Monitor()
+    monitor = AppDelegate()
 #endif
     app.delegate = monitor
     withExtendedLifetime(monitor) { app.run() }

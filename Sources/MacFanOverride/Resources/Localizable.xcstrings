@@ -138,26 +138,6 @@
     "2×": {
       "shouldTranslate": false
     },
-    "A dash means the reading is unavailable": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Прочерк означает, что показание недоступно"
-          }
-        }
-      }
-    },
-    "A fan stopped responding": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Вентилятор не отвечает"
-          }
-        }
-      }
-    },
     "About MacFanOverride": {
       "localizations": {
         "ru": {
@@ -348,16 +328,6 @@
         }
       }
     },
-    "Auto will use %@ for %@": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto запомнит «%@» для %@"
-          }
-        }
-      }
-    },
     "Auto-activate": {
       "localizations": {
         "ru": {
@@ -484,16 +454,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "CPU P-ядра"
-          }
-        }
-      }
-    },
-    "CPU at %@": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CPU %@"
           }
         }
       }
@@ -644,16 +604,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Сейчас"
-          }
-        }
-      }
-    },
-    "Custom %lld": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Свой %lld"
           }
         }
       }
@@ -991,16 +941,6 @@
         }
       }
     },
-    "Gaming": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Игры"
-          }
-        }
-      }
-    },
     "General": {
       "localizations": {
         "ru": {
@@ -1037,16 +977,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Скрыть MacFanOverride"
-          }
-        }
-      }
-    },
-    "High temperature": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Высокая температура"
           }
         }
       }
@@ -1624,16 +1554,6 @@
         }
       }
     },
-    "Open MacFanOverride. You can hand control back to macOS.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверьте MacFanOverride. Управление можно вернуть macOS."
-          }
-        }
-      }
-    },
     "PROFILES": {
       "localizations": {
         "ru": {
@@ -1740,16 +1660,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Название пресета"
-          }
-        }
-      }
-    },
-    "Preset switched on": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пресет включён автоматически"
           }
         }
       }
@@ -2374,26 +2284,6 @@
         }
       }
     },
-    "Temperature readings are stale · waiting for sensors": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Температуры устарели · ожидание датчиков"
-          }
-        }
-      }
-    },
-    "Temperature readings were unavailable": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Не удалось прочитать температуру"
-          }
-        }
-      }
-    },
     "Temperature sensor": {
       "localizations": {
         "ru": {
@@ -2542,16 +2432,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Настроить сценарии…"
-          }
-        }
-      }
-    },
-    "Tune stopped: CPU at %lld°": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Подбор остановлен: CPU %lld°"
           }
         }
       }

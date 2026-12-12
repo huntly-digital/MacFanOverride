@@ -74,7 +74,7 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
         menu.removeAllItems()
         fanItems.removeAll()
         menu.autoenablesItems = false
-        menu.addItem(withTitle: L("Show MacFanOverride"), action: #selector(Monitor.showDetails), keyEquivalent: "").target = target
+        menu.addItem(withTitle: L("Show MacFanOverride"), action: #selector(AppDelegate.showDetails), keyEquivalent: "").target = target
         menu.addItem(.separator())
         menu.addItem(.sectionHeader(title: L("Available fans")))
         fanPlaceholder.isEnabled = false
@@ -82,12 +82,12 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
         menu.addItem(.separator())
         menu.addItem(.sectionHeader(title: L("Profiles")))
         for preset in presets {
-            let row = menu.addItem(withTitle: preset.displayName, action: #selector(Monitor.profileFromMenu(_:)), keyEquivalent: "")
+            let row = menu.addItem(withTitle: preset.displayName, action: #selector(AppDelegate.profileFromMenu(_:)), keyEquivalent: "")
             row.target = target
             row.representedObject = preset.id
         }
         menu.addItem(.separator())
-        menu.addItem(withTitle: L("Settings…"), action: #selector(Monitor.openSettings), keyEquivalent: ",").target = target
+        menu.addItem(withTitle: L("Settings…"), action: #selector(AppDelegate.openSettings), keyEquivalent: ",").target = target
         menu.addItem(withTitle: L("Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
     }
 

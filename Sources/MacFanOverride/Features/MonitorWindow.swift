@@ -7,7 +7,7 @@ import CoolingCore
 final class MonitorWindow: NSWindowController, NSWindowDelegate {
     var onClose: (() -> Void)?
 
-    init(model: AppModel) {
+    init(model: AppModel, shell: ShellActions) {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 920, height: 600),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                          backing: .buffered, defer: false)
@@ -16,7 +16,7 @@ final class MonitorWindow: NSWindowController, NSWindowDelegate {
         w.titlebarAppearsTransparent = true
         w.contentMinSize = NSSize(width: 920, height: 600)
         w.isReleasedWhenClosed = false
-        let host = NSHostingView(rootView: RootView().environment(model))
+        let host = NSHostingView(rootView: RootView().environment(model).environment(\.shell, shell))
         host.sizingOptions = [.minSize] // keep the saved frame instead of the SwiftUI ideal size
         w.contentView = host
         super.init(window: w)

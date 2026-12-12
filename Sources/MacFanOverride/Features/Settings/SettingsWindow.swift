@@ -4,6 +4,7 @@ import CoolingCore
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.shell) private var shell
     @State private var askReset = false
     @State private var resetDone = false
 
@@ -30,7 +31,7 @@ struct SettingsView: View {
                         group(.alerts, top: 14) { alerts }
                         HStack(spacing: 4) {
                             Text("MacFanOverride \(version) · " + L("Settings save instantly"))
-                            Button(L("About…"), action: model.onAbout).buttonStyle(.plain).foregroundStyle(model.accent)
+                            Button(L("About…"), action: shell.about).buttonStyle(.plain).foregroundStyle(model.accent)
                         }
                         .font(.ui(11.5)).foregroundStyle(Tone.text3).padding(.top, 12).padding(.horizontal, 4)
                     }

@@ -6,6 +6,7 @@ import CoolingCore
 /// a short CPU history, profiles, a timed boost and the app commands.
 struct StatusPopover: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.shell) private var shell
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -18,8 +19,8 @@ struct StatusPopover: View {
             boost
             Rectangle().fill(Tone.separator).frame(height: 1).padding(.horizontal, 4).padding(.top, 2)
             VStack(spacing: 0) {
-                command(L("Open MacFanOverride"), "⌘O", key: "o", action: model.onOpenWindow)
-                command(L("Settings…"), "⌘,", key: ",", action: model.onOpenSettings)
+                command(L("Open MacFanOverride"), "⌘O", key: "o", action: shell.openWindow)
+                command(L("Settings…"), "⌘,", key: ",", action: shell.openSettings)
                 command(L("Quit"), "⌘Q", key: "q") { NSApp.terminate(nil) }
             }
         }

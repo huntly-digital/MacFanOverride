@@ -4,7 +4,7 @@ import SwiftUI
 import CoolingCore
 
 @MainActor
-final class Monitor: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate {
     private let fanReader: @Sendable () -> FanReadings
     private let driveReader: @Sendable () -> InternalDriveReading
     private let thermalReader: @Sendable () -> ThermalReadings
@@ -57,7 +57,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
         model.refreshNotificationPermission(ask: true)
         status.install()
         status.makePopoverContent = { [unowned self] in
-            let host = NSHostingController(rootView: StatusPopover().environment(self.model))
+            let host = NSHostingController(rootView: StatusPopover().environment(self.model).environment(\.shell, self.shell))
             host.sizingOptions = .preferredContentSize
             return host
         }
@@ -138,21 +138,23 @@ final class Monitor: NSObject, NSApplicationDelegate {
     private func makeModel() -> AppModel {
         let model = AppModel(prefs: prefs, store: store, cooling: CoolingCoordinator(), notifier: notifier,
                              activity: activity, clock: LiveClock(), loginItem: loginItem)
-        model.onAbout = { [weak self] in self?.showAbout() }
-        model.onOpenWindow = { [weak self] in
-            self?.status.closePopover()
-            self?.showDetails()
-        }
-        model.onOpenSettings = { [weak self] in
-            self?.status.closePopover()
-            self?.openSettings()
-        }
         return model
     }
 
+    private lazy var shell = ShellActions(
+        about: { [weak self] in self?.showAbout() },
+        openWindow: { [weak self] in
+            self?.status.closePopover()
+            self?.showDetails()
+        },
+        openSettings: { [weak self] in
+            self?.status.closePopover()
+            self?.openSettings()
+        })
+
     private func mainController() -> MonitorWindow {
         if let details { return details }
-        let controller = MonitorWindow(model: model)
+        let controller = MonitorWindow(model: model, shell: shell)
         controller.onClose = { [weak self] in self?.details = nil }
         details = controller
         return controller
@@ -256,7 +258,7 @@ final class Monitor: NSObject, NSApplicationDelegate {
 }
 
 #if DEBUG
-extension Monitor {
+extension AppDelegate {
     /// Writes the main window's content per theme and screen as PNGs, for visual checks; restores the theme after.
     func saveSnapshots(to dir: URL) async {
         showDetails()

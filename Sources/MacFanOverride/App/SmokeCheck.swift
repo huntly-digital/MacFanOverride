@@ -72,7 +72,7 @@ final class SmokeCheck: @unchecked Sendable {
                         SensorReading(id: "QB02", label: "Датчик B", celsius: b)], Date())
     }
 
-    @MainActor func schedule(for monitor: Monitor) {
+    @MainActor func schedule(for monitor: AppDelegate) {
         let stopped = FanSample(actual: 0, minimum: 1100, maximum: 5000)
         let missing = FanSample(actual: nil, minimum: nil, maximum: nil)
         precondition(FanReadings.values([stopped, missing]).title(previousCount: 0) == "0 / — RPM")
@@ -104,7 +104,7 @@ final class SmokeCheck: @unchecked Sendable {
         return (fanReads, thermalReads)
     }
 
-    @MainActor private func openMenu(_ monitor: Monitor) {
+    @MainActor private func openMenu(_ monitor: AppDelegate) {
         menuObserver = NotificationCenter.default.addObserver(
             forName: NSMenu.didBeginTrackingNotification, object: monitor.menu, queue: .main
         ) { [weak self] _ in
@@ -117,7 +117,7 @@ final class SmokeCheck: @unchecked Sendable {
         monitor.showStatusMenu()
     }
 
-    @MainActor private func rootFailure(_ monitor: Monitor) -> String? {
+    @MainActor private func rootFailure(_ monitor: AppDelegate) -> String? {
         let items = monitor.menu.items.filter { !$0.isHidden }
         let smart = CoolingPreset.smartPresets(fans: [], goal: .balanced)
         let presets: [CoolingPreset] = [smart.adaptive, .system, smart.silent, .turbo, customProfile]
@@ -143,7 +143,7 @@ final class SmokeCheck: @unchecked Sendable {
         return nil
     }
 
-    @MainActor private func fanRowsFailure(_ monitor: Monitor, rpmTitle: String, stale: Bool = false) -> String? {
+    @MainActor private func fanRowsFailure(_ monitor: AppDelegate, rpmTitle: String, stale: Bool = false) -> String? {
         let rows = monitor.menu.items.filter { $0.submenu != nil && !$0.isHidden }
         let speeds = rpmTitle.components(separatedBy: " RPM")[0].components(separatedBy: " / ")
         guard speeds.count == 2, rows.count == speeds.count else { return "expected both fans: \(rpmTitle)" }
@@ -173,7 +173,7 @@ final class SmokeCheck: @unchecked Sendable {
         return failure == nil
     }
 
-    @MainActor private func select(_ id: String, in monitor: Monitor) {
+    @MainActor private func select(_ id: String, in monitor: AppDelegate) {
         var layout = AppPreferences.shared.statusLayout
         layout.fan = id == "rpm" ? .all : .none
         layout.sensorID = id == "rpm" ? nil : id
@@ -187,7 +187,7 @@ final class SmokeCheck: @unchecked Sendable {
         title.filter { !$0.isWhitespace }
     }
 
-    @MainActor private func checkFan(_ monitor: Monitor, title: String) {
+    @MainActor private func checkFan(_ monitor: AppDelegate, title: String) {
         let reads = counts()
         switch phase {
         case 0:
@@ -208,7 +208,7 @@ final class SmokeCheck: @unchecked Sendable {
         }
     }
 
-    @MainActor private func checkThermal(_ monitor: Monitor, title: String) {
+    @MainActor private func checkThermal(_ monitor: AppDelegate, title: String) {
         let a = monitor.sensors.first { $0.id == "QA01" }?.celsius
         let b = monitor.sensors.first { $0.id == "QB02" }?.celsius
         if a == 91 || b == 92 { fail("pre-wake result displayed") }
