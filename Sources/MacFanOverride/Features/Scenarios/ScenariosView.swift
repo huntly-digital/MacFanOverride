@@ -185,7 +185,7 @@ private struct AutoPane: View {
                         Image(systemName: "arrow.right").font(.ui(11, .semibold)).foregroundStyle(Tone.text2)
                         Picker(L("Scenario for \(category.title)"), selection: Binding(
                             get: { model.prefs.autoMap[category.rawValue] ?? AutoCategory.defaultMap[category.rawValue] ?? "efficient" },
-                            set: { value in var map = model.prefs.autoMap; map[category.rawValue] = value; model.pref(\.autoMap).wrappedValue = map })) {
+                            set: { value in var map = model.prefs.autoMap; map[category.rawValue] = value; model.prefs.autoMap = map })) {
                             ForEach(model.scenarios) { Text($0.displayName).tag($0.id) }
                         }
                         .labelsHidden().frame(width: 130)
@@ -203,7 +203,7 @@ private struct AutoPane: View {
                         .font(.ui(11)).foregroundStyle(Tone.text2)
                 }
                 Spacer()
-                SwitchToggle(isOn: model.pref(\.learnPerApp), label: L("Learn from my overrides"))
+                SwitchToggle(isOn: Bindable(model.prefs).learnPerApp, label: L("Learn from my overrides"))
             }
             .padding(.horizontal, 14).frame(minHeight: 44)
             .card()

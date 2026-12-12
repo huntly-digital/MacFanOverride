@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 public enum AppLanguage: String, CaseIterable, Sendable {
     case system, russian = "ru", english = "en"
@@ -56,6 +57,8 @@ public struct MenuBarReading: Equatable, Sendable {
     }
 }
 
+/// Values live in `defaults`, so each accessor reports its own reads and writes to Observation.
+@Observable
 public final class AppPreferences {
     // Replace at startup when using an isolated defaults suite.
     private static let sharedLock = NSLock()
@@ -67,7 +70,7 @@ public final class AppPreferences {
     }
 
     private let defaults: UserDefaults
-    public var onChange: (() -> Void)?
+    @ObservationIgnored public var onChange: (() -> Void)?
 
     private var savedLayout: StatusLayout
     private var savedTheme: AppTheme
@@ -111,15 +114,20 @@ public final class AppPreferences {
         static let alertFan = "alertFanFailure"
     }
 
-    private func set<T: Equatable>(_ value: T, _ key: String, current: T) {
-        guard value != current else { return }
-        defaults.set(value, forKey: key)
+    private func tracked<T>(_ path: KeyPath<AppPreferences, T>, _ value: T) -> T {
+        access(keyPath: path)
+        return value
+    }
+
+    private func set<T: Equatable>(_ path: KeyPath<AppPreferences, T>, _ value: T, _ key: String) {
+        guard value != self[keyPath: path] else { return }
+        withMutation(keyPath: path) { defaults.set(value, forKey: key) }
         onChange?()
     }
 
-    private func setJSON<T: Encodable & Equatable>(_ value: T, _ key: String, current: T) {
-        guard value != current, let data = try? JSONEncoder().encode(value) else { return }
-        defaults.set(data, forKey: key)
+    private func setJSON<T: Encodable & Equatable>(_ path: KeyPath<AppPreferences, T>, _ value: T, _ key: String) {
+        guard value != self[keyPath: path], let data = try? JSONEncoder().encode(value) else { return }
+        withMutation(keyPath: path) { defaults.set(data, forKey: key) }
         onChange?()
     }
 
@@ -129,16 +137,16 @@ public final class AppPreferences {
 
     public static let accents = ["#0A84FF", "#5E5CE6", "#30B0C7", "#30D158", "#FF9F0A"]
     public var accentHex: String {
-        get { defaults.string(forKey: Key.accent).flatMap { Self.accents.contains($0) ? $0 : nil } ?? Self.accents[0] }
-        set { set(newValue, Key.accent, current: accentHex) }
+        get { tracked(\.accentHex, defaults.string(forKey: Key.accent).flatMap { Self.accents.contains($0) ? $0 : nil } ?? Self.accents[0]) }
+        set { set(\.accentHex, newValue, Key.accent) }
     }
     public var menuBarPercent: Bool {
-        get { defaults.bool(forKey: Key.percent) }
-        set { set(newValue, Key.percent, current: menuBarPercent) }
+        get { tracked(\.menuBarPercent, defaults.bool(forKey: Key.percent)) }
+        set { set(\.menuBarPercent, newValue, Key.percent) }
     }
     public var menuBarProfile: Bool {
-        get { defaults.bool(forKey: Key.profile) }
-        set { set(newValue, Key.profile, current: menuBarProfile) }
+        get { tracked(\.menuBarProfile, defaults.bool(forKey: Key.profile)) }
+        set { set(\.menuBarProfile, newValue, Key.profile) }
     }
     public var theme: AppTheme {
         get { savedTheme }
@@ -152,89 +160,87 @@ public final class AppPreferences {
     /// Built-in scenarios first, then the user's; a missing built-in is restored with its defaults.
     public var scenarios: [Scenario] {
         get {
+            access(keyPath: \.scenarios)
             let saved: [Scenario] = json(Key.scenarios, [])
             let builtIn = Scenario.defaults.map { d in saved.first { $0.id == d.id } ?? d }
             return builtIn + saved.filter { !$0.isBuiltIn }
         }
-        set { setJSON(newValue, Key.scenarios, current: scenarios) }
+        set { setJSON(\.scenarios, newValue, Key.scenarios) }
     }
     /// "auto" or a scenario ID.
     public var scenarioID: String {
-        get { defaults.string(forKey: Key.scenarioID).flatMap { id in id == Scenario.autoID || scenarios.contains { $0.id == id } ? id : nil } ?? Scenario.autoID }
-        set { set(newValue, Key.scenarioID, current: scenarioID) }
+        get { tracked(\.scenarioID, defaults.string(forKey: Key.scenarioID).flatMap { id in id == Scenario.autoID || scenarios.contains { $0.id == id } ? id : nil } ?? Scenario.autoID) }
+        set { set(\.scenarioID, newValue, Key.scenarioID) }
     }
     /// Auto's choice per activity, keyed by `AutoCategory.rawValue`.
     public var autoMap: [String: String] {
-        get { json(Key.autoMap, AutoCategory.defaultMap) }
-        set { setJSON(newValue, Key.autoMap, current: autoMap) }
+        get { tracked(\.autoMap, json(Key.autoMap, AutoCategory.defaultMap)) }
+        set { setJSON(\.autoMap, newValue, Key.autoMap) }
     }
     /// Scenario Auto uses for an app bundle ID, learned from manual switches.
     public var appScenarios: [String: String] {
-        get { json(Key.appScenarios, [:]) }
-        set { setJSON(newValue, Key.appScenarios, current: appScenarios) }
+        get { tracked(\.appScenarios, json(Key.appScenarios, [:])) }
+        set { setJSON(\.appScenarios, newValue, Key.appScenarios) }
     }
     public var dashboard: [WidgetSlot] {
         get {
+            access(keyPath: \.dashboard)
             // Kinds are decoded by name so a board saved with a since-removed widget (fan speed) keeps the rest.
             struct Stored: Decodable { let kind: String; let span: Int }
             guard let data = defaults.data(forKey: Key.dashboard),
                   let stored = try? JSONDecoder().decode([Stored].self, from: data) else { return WidgetSlot.defaultBoard }
             return stored.compactMap { slot in WidgetKind(rawValue: slot.kind).map { WidgetSlot(kind: $0, span: slot.span) } }
         }
-        set { setJSON(newValue, Key.dashboard, current: dashboard) }
+        set { setJSON(\.dashboard, newValue, Key.dashboard) }
     }
     public var lookAheadMinutes: Int {
-        get { min(5, max(1, defaults.object(forKey: Key.lookAhead) as? Int ?? 3)) }
-        set { set(min(5, max(1, newValue)), Key.lookAhead, current: lookAheadMinutes) }
+        get { tracked(\.lookAheadMinutes, min(5, max(1, defaults.object(forKey: Key.lookAhead) as? Int ?? 3))) }
+        set { set(\.lookAheadMinutes, min(5, max(1, newValue)), Key.lookAhead) }
     }
     public var learnPerApp: Bool {
-        get { defaults.object(forKey: Key.perApp) as? Bool ?? true }
-        set { set(newValue, Key.perApp, current: learnPerApp) }
+        get { tracked(\.learnPerApp, defaults.object(forKey: Key.perApp) as? Bool ?? true) }
+        set { set(\.learnPerApp, newValue, Key.perApp) }
     }
     /// Observed peaks per app bundle ID. Stays on this Mac.
     public var appStats: [String: AppStat] {
-        get { json(Key.appStats, [:]) }
-        // Written every few seconds while learning, so it does not notify observers.
-        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.appStats) }
+        get { tracked(\.appStats, json(Key.appStats, [:])) }
+        // Written every few seconds while learning, so it skips `onChange`.
+        set { withMutation(keyPath: \.appStats) { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.appStats) } }
     }
     public var warnAbove: Int {
-        get { min(100, max(70, defaults.object(forKey: Key.warnAbove) as? Int ?? 92)) }
-        set { set(min(100, max(70, newValue)), Key.warnAbove, current: warnAbove) }
+        get { tracked(\.warnAbove, min(100, max(70, defaults.object(forKey: Key.warnAbove) as? Int ?? 92))) }
+        set { set(\.warnAbove, min(100, max(70, newValue)), Key.warnAbove) }
     }
     public var alertAutoSwitch: Bool {
-        get { defaults.object(forKey: Key.alertSwitch) as? Bool ?? true }
-        set { set(newValue, Key.alertSwitch, current: alertAutoSwitch) }
+        get { tracked(\.alertAutoSwitch, defaults.object(forKey: Key.alertSwitch) as? Bool ?? true) }
+        set { set(\.alertAutoSwitch, newValue, Key.alertSwitch) }
     }
     public var alertFanFailure: Bool {
-        get { defaults.object(forKey: Key.alertFan) as? Bool ?? true }
-        set { set(newValue, Key.alertFan, current: alertFanFailure) }
+        get { tracked(\.alertFanFailure, defaults.object(forKey: Key.alertFan) as? Bool ?? true) }
+        set { set(\.alertFanFailure, newValue, Key.alertFan) }
     }
 
     public var language: AppLanguage {
-        get { defaults.string(forKey: Key.language).flatMap(AppLanguage.init(rawValue:)) ?? .system }
+        get { tracked(\.language, defaults.string(forKey: Key.language).flatMap(AppLanguage.init(rawValue:)) ?? .system) }
         set {
             guard language != newValue else { return }
-            defaults.set(newValue.rawValue, forKey: Key.language)
+            withMutation(keyPath: \.language) { defaults.set(newValue.rawValue, forKey: Key.language) }
             onChange?()
         }
     }
 
     public var unit: TemperatureUnit {
-        get { defaults.string(forKey: Key.unit).flatMap(TemperatureUnit.init(rawValue:)) ?? .celsius }
+        get { tracked(\.unit, defaults.string(forKey: Key.unit).flatMap(TemperatureUnit.init(rawValue:)) ?? .celsius) }
         set {
             guard unit != newValue else { return }
-            defaults.set(newValue.rawValue, forKey: Key.unit)
+            withMutation(keyPath: \.unit) { defaults.set(newValue.rawValue, forKey: Key.unit) }
             onChange?()
         }
     }
 
     public var preciseTemperatures: Bool {
-        get { defaults.object(forKey: Key.precise) as? Bool ?? true }
-        set {
-            guard preciseTemperatures != newValue else { return }
-            defaults.set(newValue, forKey: Key.precise)
-            onChange?()
-        }
+        get { tracked(\.preciseTemperatures, defaults.object(forKey: Key.precise) as? Bool ?? true) }
+        set { set(\.preciseTemperatures, newValue, Key.precise) }
     }
 
     public var statusLayout: StatusLayout {
@@ -250,12 +256,8 @@ public final class AppPreferences {
     }
 
     public var showInDock: Bool {
-        get { defaults.object(forKey: Key.dock) as? Bool ?? true }
-        set {
-            guard showInDock != newValue else { return }
-            defaults.set(newValue, forKey: Key.dock)
-            onChange?()
-        }
+        get { tracked(\.showInDock, defaults.object(forKey: Key.dock) as? Bool ?? true) }
+        set { set(\.showInDock, newValue, Key.dock) }
     }
 
     public func menuBarReading(fans: [FanSample], sensors: [SensorReading], trend: String?, profile: String? = nil) -> MenuBarReading {

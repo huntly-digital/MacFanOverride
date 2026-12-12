@@ -125,7 +125,7 @@ private struct Sidebar: View {
                 Spacer()
                 ForEach(AppTheme.allCases, id: \.self) { theme in
                     let on = model.prefs.theme == theme
-                    Button { model.pref(\.theme).wrappedValue = theme } label: {
+                    Button { model.prefs.theme = theme } label: {
                         Circle().fill(Tone.swatch(theme)).frame(width: 16, height: 16)
                             .overlay(Circle().strokeBorder(theme.isLight ? Color(hex: "#BDBDC4") : .white.opacity(0.25)))
                             .padding(2)

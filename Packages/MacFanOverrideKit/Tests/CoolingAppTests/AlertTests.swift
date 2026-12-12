@@ -1,6 +1,7 @@
 import CoolingApp
 import CoolingCore
 import Foundation
+import Observation
 import Testing
 
 struct AlertTests {
@@ -70,20 +71,24 @@ struct AlertTests {
 
     @MainActor @Test func learningCountsFourSecondsForTheFrontApp() {
         let (model, _, _, activity, _) = makeModel()
-        model.setPref(\.learnPerApp, true)
+        model.prefs.learnPerApp = true
         activity.frontmost = FrontApp(id: "com.x", name: "X")
-        let before = model.revision
+        let notified = Locked(false)
+        withObservationTracking { _ = model.prefs.appStats } onChange: { notified.withLock { $0 = true } }
         model.ingest(thermals: cpu(60))
         model.ingest(thermals: cpu(70))
         model.ingest(thermals: cpu(65))
         #expect(model.prefs.appStats["com.x"] == AppStat(name: "X", peak: 70, seconds: 12))
-        #expect(model.revision == before + 3) // appStats writes skip onChange, so each sample bumps once
+        #expect(notified.value)
     }
 
     @MainActor @Test func modelOwnsPreferenceChangeHook() {
         let (model, _, _, _, _) = makeModel()
-        let before = model.revision
-        model.prefs.unit = .fahrenheit
-        #expect(model.revision > before)
+        model.prefs.statusLayout = StatusLayout(icon: .color, fan: .none, sensorID: "cpu.average", showsTrend: true, showTenths: false)
+        model.ingest(thermals: cpu(50))
+        model.ingest(thermals: cpu(60))
+        #expect(model.menuTrend == "↑")
+        model.prefs.statusLayout.showsTrend = false
+        #expect(model.menuTrend == nil)
     }
 }

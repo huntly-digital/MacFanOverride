@@ -32,19 +32,18 @@ extension AppModel {
 
     /// The status layout or language may have changed: restart the trend arrow and redraw the notes.
     func preferencesChanged() {
-        if armedWarnAbove != store.warnAbove {
-            armedWarnAbove = store.warnAbove
+        if armedWarnAbove != prefs.warnAbove {
+            armedWarnAbove = prefs.warnAbove
             hotWarned = false
             refreshNotificationPermission(ask: true)
         }
-        let layout = store.statusLayout
+        let layout = prefs.statusLayout
         if !layout.showsTrend || layout.sensorID != trendSensorID {
             trendSensorID = layout.showsTrend ? layout.sensorID : nil
             previousTemperature = sensors.first { $0.id == trendSensorID }?.celsius
             menuTrend = nil
         }
         render(lastThermalReading, isSample: false)
-        revision += 1
     }
 
     public var menuBarReading: MenuBarReading {
@@ -74,13 +73,13 @@ extension AppModel {
         var shown = boardSensors
         if let driveSensor { shown.append(driveSensor) }
         if sensors != shown { sensors = shown }
-        if isSample, let id = store.statusLayout.sensorID, id != "ssd.internal" {
+        if isSample, let id = prefs.statusLayout.sensorID, id != "ssd.internal" {
             recordTemperature(boardSensors.first { $0.id == id }?.celsius, sensorID: id)
         }
     }
 
     private func recordTemperature(_ value: Double?, sensorID: String?) {
-        guard store.statusLayout.showsTrend, let sensorID, sensorID == store.statusLayout.sensorID else { return }
+        guard prefs.statusLayout.showsTrend, let sensorID, sensorID == prefs.statusLayout.sensorID else { return }
         menuTrend = nil
         if let value, let previousTemperature, trendSensorID == sensorID {
             let change = value - previousTemperature

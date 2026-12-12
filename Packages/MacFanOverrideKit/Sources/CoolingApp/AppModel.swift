@@ -34,8 +34,6 @@ public final class AppModel {
     public internal(set) var toast: String?
     public var draft: EditorDraft?
     public var editingID: String?
-    /// Bumped on every preference write; reading `prefs` subscribes a view to it.
-    public internal(set) var revision = 0
     public internal(set) var launchAtLogin = false
     public internal(set) var notificationsBlocked = false
     /// Between `willSleep()` and `didWake()`; the shell does not poll then.
@@ -50,7 +48,7 @@ public final class AppModel {
     /// "↑" or "↓" after the menu-bar sensor moved 2° or more since the last sample.
     public internal(set) var menuTrend: String?
 
-    @ObservationIgnored let store: AppPreferences
+    public let prefs: AppPreferences
     @ObservationIgnored let presetStore: PresetStore
     @ObservationIgnored public let cooling: CoolingCoordinator
     @ObservationIgnored let notifier: Notifier
@@ -67,7 +65,6 @@ public final class AppModel {
         f.dateFormat = "HH:mm:ss"
         return f
     }()
-    public var prefs: AppPreferences { _ = revision; return store }
     @ObservationIgnored var hotWarned = false
     /// The threshold `hotWarned` refers to: a new one re-arms the alert.
     @ObservationIgnored var armedWarnAbove: Int
@@ -83,7 +80,7 @@ public final class AppModel {
     /// `store` reads the same defaults as `prefs`.
     public init(prefs: AppPreferences, store: PresetStore, cooling: CoolingCoordinator, notifier: Notifier,
                 activity: ActivitySource, clock: AppClock, loginItem: LoginItem) {
-        (self.store, presetStore, self.cooling) = (prefs, store, cooling)
+        (self.prefs, presetStore, self.cooling) = (prefs, store, cooling)
         (self.notifier, self.activity, self.clock, self.loginItem) = (notifier, activity, clock, loginItem)
         armedWarnAbove = prefs.warnAbove
         prefs.onChange = { [weak self] in self?.preferencesChanged() }
@@ -115,7 +112,7 @@ public final class AppModel {
         var list = scenarios
         guard let index = list.firstIndex(where: { $0.id == id }) else { return }
         change(&list[index])
-        setPref(\.scenarios, list)
+        prefs.scenarios = list
     }
 
     public func addScenario() {
@@ -125,13 +122,13 @@ public final class AppModel {
         let new = Scenario(id: "c" + UUID().uuidString.prefix(8), name: L("Custom \(number)"), priority: 50,
                            target: d.target, ceiling: d.ceiling)
         list.append(new)
-        setPref(\.scenarios, list)
+        prefs.scenarios = list
         scenarioCard = new.id
     }
 
     public func deleteScenario(_ id: String) {
         guard scenario(id)?.isBuiltIn == false else { return }
-        setPref(\.scenarios, scenarios.filter { $0.id != id })
+        prefs.scenarios = scenarios.filter { $0.id != id }
         if prefs.scenarioID == id { choose(scenario: Scenario.autoID) }
         scenarioCard = Scenario.autoID
     }
@@ -139,9 +136,7 @@ public final class AppModel {
     // MARK: Dashboard board
 
     public func setBoard(_ change: (inout [WidgetSlot]) -> Void) {
-        var board = prefs.dashboard
-        change(&board)
-        setPref(\.dashboard, board)
+        change(&prefs.dashboard)
     }
 
     public func showToast(_ text: String) {
@@ -171,11 +166,5 @@ public final class AppModel {
         draft = nil
         editingID = nil
         screen = .dashboard
-    }
-
-    /// Writes a preference and bumps `revision` so views reading `prefs` refresh.
-    public func setPref<T>(_ key: ReferenceWritableKeyPath<AppPreferences, T>, _ value: T) {
-        store[keyPath: key] = value
-        revision += 1
     }
 }

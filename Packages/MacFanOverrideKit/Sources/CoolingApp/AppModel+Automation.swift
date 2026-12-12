@@ -12,22 +12,21 @@ extension AppModel {
 
     /// A manual scenario pick; while Auto was on, Auto learns it for the app in use.
     public func choose(scenario id: String) {
-        let wasAuto = store.scenarioID == Scenario.autoID
-        if wasAuto, id != Scenario.autoID, store.learnPerApp, let app = activity.lastApp {
-            var learned = store.appScenarios
+        let wasAuto = prefs.scenarioID == Scenario.autoID
+        if wasAuto, id != Scenario.autoID, prefs.learnPerApp, let app = activity.lastApp {
+            var learned = prefs.appScenarios
             learned[app.id] = id
-            store.appScenarios = learned
+            prefs.appScenarios = learned
             showToast(L("Auto will use \(scenarioName(id)) for \(app.name)"))
         }
-        store.scenarioID = id
+        prefs.scenarioID = id
         if boost { select(profile: CoolingPreset.adaptiveID) }
         shaped = nil
     }
 
     public func resetLearning() {
-        store.appStats = [:]
-        store.appScenarios = [:]
-        revision += 1
+        prefs.appStats = [:]
+        prefs.appScenarios = [:]
     }
 
     private func checkTriggers() {
@@ -35,8 +34,8 @@ extension AppModel {
         guard now - lastTriggerCheck >= 10 else { return }
         lastTriggerCheck = now
         let current = activity.activity()
-        (autoScenarioID, autoReason) = current.resolve(scenarios: store.scenarios, autoMap: store.autoMap,
-                                                       learned: store.learnPerApp ? store.appScenarios : nil)
+        (autoScenarioID, autoReason) = current.resolve(scenarios: prefs.scenarios, autoMap: prefs.autoMap,
+                                                       learned: prefs.learnPerApp ? prefs.appScenarios : nil)
         let match = presetStore.custom.first { preset in
             preset.options.triggers.contains { trigger in
                 switch trigger {
@@ -57,7 +56,7 @@ extension AppModel {
         // Not possible yet: keep the decision open, so the next check makes it again unless the person chooses meanwhile.
         guard canApply(id) else { triggers.waitingID = match?.id; return }
         triggers = next
-        guard select(profile: id, automatic: true), case .activate = decision, store.alertAutoSwitch else { return }
+        guard select(profile: id, automatic: true), case .activate = decision, prefs.alertAutoSwitch else { return }
         notifier.post(title: L("Preset switched on"), body: selected.displayName)
     }
 }

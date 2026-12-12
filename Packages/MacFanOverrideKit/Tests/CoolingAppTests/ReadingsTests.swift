@@ -23,7 +23,7 @@ struct ReadingsTests {
 
     @MainActor @Test func trendArrowNeedsTwoDegrees() {
         let (model, _, _, _, _) = makeModel()
-        model.setPref(\.statusLayout, StatusLayout(icon: .color, fan: .none, sensorID: "cpu.average", showsTrend: true, showTenths: false))
+        model.prefs.statusLayout = StatusLayout(icon: .color, fan: .none, sensorID: "cpu.average", showsTrend: true, showTenths: false)
         model.ingest(thermals: cpu(50))
         model.ingest(thermals: cpu(51))
         #expect(model.menuTrend == nil)

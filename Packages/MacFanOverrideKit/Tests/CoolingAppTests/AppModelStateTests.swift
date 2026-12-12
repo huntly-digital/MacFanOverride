@@ -1,14 +1,18 @@
 import CoolingApp
 import CoolingCore
 import Foundation
+import Observation
 import Testing
 
 struct AppModelStateTests {
-    @MainActor @Test func setPrefWritesThroughAndBumpsRevision() {
+    @MainActor @Test func preferenceWriteReachesOnlyItsReaders() {
         let (model, _, _, _, _) = makeModel()
-        // appStats writes skip onChange, so only `setPref` bumps.
-        model.setPref(\.appStats, ["x": AppStat(name: "X", peak: 50, seconds: 4)])
-        #expect(model.prefs.appStats["x"]?.seconds == 4 && model.revision == 1)
+        let unit = Locked(false), warnAbove = Locked(false), menuBar = Locked(false)
+        withObservationTracking { _ = model.prefs.unit } onChange: { unit.withLock { $0 = true } }
+        withObservationTracking { _ = model.prefs.warnAbove } onChange: { warnAbove.withLock { $0 = true } }
+        withObservationTracking { _ = model.menuBarReading } onChange: { menuBar.withLock { $0 = true } }
+        model.prefs.unit = .fahrenheit
+        #expect(model.prefs.unit == .fahrenheit && unit.value && menuBar.value && !warnAbove.value)
     }
 
     @MainActor @Test func addScenarioAppendsANumberedCustomScenario() {

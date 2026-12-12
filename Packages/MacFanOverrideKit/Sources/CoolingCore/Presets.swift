@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 public struct CurvePoint: Codable, Equatable, Sendable {
     public var celsius: Double
@@ -309,6 +310,7 @@ public enum PresetError: LocalizedError, Sendable {
 }
 
 @MainActor
+@Observable
 public final class PresetStore {
     private struct Archive: Codable {
         let version: Int
@@ -324,7 +326,10 @@ public final class PresetStore {
         [.system, .turbo] + custom
     }
 
-    public var custom: [CoolingPreset] { (try? load()) ?? [] }
+    public var custom: [CoolingPreset] {
+        access(keyPath: \.custom)
+        return (try? load()) ?? []
+    }
 
     private func load() throws -> [CoolingPreset] {
         // Versions before 0.3 had no preset library.
@@ -347,7 +352,7 @@ public final class PresetStore {
 
     private func write(_ items: [CoolingPreset]) throws {
         let data = try JSONEncoder().encode(Archive(version: 1, presets: items))
-        defaults.set(data, forKey: key)
+        withMutation(keyPath: \.custom) { defaults.set(data, forKey: key) }
     }
 
     @discardableResult

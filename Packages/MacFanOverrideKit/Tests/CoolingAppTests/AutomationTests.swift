@@ -1,6 +1,7 @@
 import CoolingApp
 import CoolingCore
 import Foundation
+import Observation
 import Testing
 
 struct AutomationTests {
@@ -30,7 +31,7 @@ struct AutomationTests {
         model.ingest(thermals: cpu(60))
         let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil).preset
         model.select(profile: CoolingPreset.adaptiveID)
-        model.setPref(\.alertAutoSwitch, true)
+        model.prefs.alertAutoSwitch = true
         activity.current = Activity(appID: "com.apple.dt.Xcode", running: ["com.apple.dt.Xcode"])
         await clock.advance(by: 10)
         model.tick(visible: false)
@@ -44,7 +45,7 @@ struct AutomationTests {
         // As at launch: System Auto, no reply from the helper, no readings.
         model.select(profile: CoolingPreset.system.id)
         model.ingest(fans: .stale)
-        model.setPref(\.alertAutoSwitch, true)
+        model.prefs.alertAutoSwitch = true
         activity.current = xcodeOpen
         model.tick(visible: false)
         #expect(model.selectedID == CoolingPreset.system.id && notifier.posts.isEmpty)
@@ -69,7 +70,7 @@ struct AutomationTests {
         let (model, _, notifier, activity, clock) = makeModel()
         model.ingest(fans: twoFans)
         let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil).preset
-        model.setPref(\.alertAutoSwitch, true)
+        model.prefs.alertAutoSwitch = true
         model.select(profile: CoolingPreset.system.id)
         activity.current = xcodeOpen
         model.tick(visible: false) // no helper reply yet, so the trigger waits
@@ -98,7 +99,7 @@ struct AutomationTests {
         await connect(model)
         let xcode = try model.save(preset: customPreset(triggers: [.xcode]), editing: nil).preset
         if let preset { _ = try model.save(preset: preset, editing: nil) } else { model.select(profile: CoolingPreset.adaptiveID) }
-        model.setPref(\.alertAutoSwitch, true)
+        model.prefs.alertAutoSwitch = true
         activity.current = xcodeOpen
         model.tick(visible: false)
         await waitUntil { model.activeID == xcode.id }
@@ -145,8 +146,8 @@ struct AutomationTests {
 
     @MainActor @Test func manualScenarioChoiceUnderAutoIsLearned() {
         let (model, _, _, activity, _) = makeModel()
-        model.setPref(\.learnPerApp, true)
-        model.setPref(\.scenarioID, Scenario.autoID)
+        model.prefs.learnPerApp = true
+        model.prefs.scenarioID = Scenario.autoID
         activity.lastApp = FrontApp(id: "com.x", name: "X")
         model.choose(scenario: "silent")
         #expect(model.prefs.appScenarios["com.x"] == "silent")
@@ -166,11 +167,12 @@ struct AutomationTests {
 
     @MainActor @Test func resetLearningClearsStats() {
         let (model, _, _, _, _) = makeModel()
-        model.setPref(\.appScenarios, ["com.x": "silent"])
-        model.setPref(\.appStats, ["com.x": AppStat(name: "X", peak: 50, seconds: 4)])
-        let before = model.revision
+        model.prefs.appScenarios = ["com.x": "silent"]
+        model.prefs.appStats = ["com.x": AppStat(name: "X", peak: 50, seconds: 4)]
+        let notified = Locked(false)
+        withObservationTracking { _ = model.prefs.appStats } onChange: { notified.withLock { $0 = true } }
         model.resetLearning()
-        #expect(model.prefs.appScenarios.isEmpty && model.prefs.appStats.isEmpty && model.revision > before)
+        #expect(model.prefs.appScenarios.isEmpty && model.prefs.appStats.isEmpty && notified.value)
     }
 
     @MainActor @Test func scenarioShapesLiveTargets() async {

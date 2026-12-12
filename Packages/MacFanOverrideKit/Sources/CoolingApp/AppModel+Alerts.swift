@@ -24,27 +24,26 @@ extension AppModel {
         samples.removeAll { now - $0.time > 180 }
         cpuSamples = samples
         if let slope = temperatureSlopePerMinute(samples.filter { now - $0.time <= 60 }) { trendPerMinute = slope }
-        if store.learnPerApp, let app = activity.frontmost {
+        if prefs.learnPerApp, let app = activity.frontmost {
             let id = app.id
-            var stats = store.appStats
+            var stats = prefs.appStats
             var stat = stats[id] ?? AppStat(name: app.name, peak: value, seconds: 0)
             stat.peak = max(stat.peak, value)
             stat.seconds += 4
             stats[id] = stat
-            store.appStats = stats
-            revision += 1 // appStats writes skip onChange; keep the settings list fresh
+            prefs.appStats = stats
         }
-        if value >= Double(store.warnAbove), !hotWarned {
+        if value >= Double(prefs.warnAbove), !hotWarned {
             hotWarned = true
-            notifier.post(title: L("High temperature"), body: L("CPU at \(store.temperature(value))"))
-        } else if value < Double(store.warnAbove) - 5 {
+            notifier.post(title: L("High temperature"), body: L("CPU at \(prefs.temperature(value))"))
+        } else if value < Double(prefs.warnAbove) - 5 {
             hotWarned = false
         }
     }
 
     /// `readings` names each stalled fan with its speed and target.
     func warnAboutStall(_ readings: String) {
-        guard store.alertFanFailure else { return }
+        guard prefs.alertFanFailure else { return }
         notifier.post(title: L("A fan stopped responding"), body: L("\(readings) RPM. Control is returning to macOS."))
     }
 }

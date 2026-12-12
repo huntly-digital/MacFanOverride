@@ -8,6 +8,8 @@ struct SettingsView: View {
     @State private var askReset = false
     @State private var resetDone = false
 
+    private var prefs: Bindable<AppPreferences> { Bindable(model.prefs) }
+
     private enum Anchor: String, CaseIterable { case menuBar, ai, general, alerts }
 
     var body: some View {
@@ -96,7 +98,7 @@ struct SettingsView: View {
 
     // MARK: Menu bar
 
-    private var layout: Binding<StatusLayout> { model.pref(\.statusLayout) }
+    private var layout: Binding<StatusLayout> { prefs.statusLayout }
 
     @ViewBuilder private var menuBar: some View {
         HStack(spacing: 14) {
@@ -130,8 +132,8 @@ struct SettingsView: View {
                     layout.wrappedValue.sensorID = $0 ? (model.sensors.contains { $0.id == "cpu.average" } ? "cpu.average" : model.sensors.first?.id) : nil
                 }
                 showChip("RPM", model.prefs.statusLayout.fan != .none) { layout.wrappedValue.fan = $0 ? .all : .none }
-                showChip("%", model.prefs.menuBarPercent) { model.pref(\.menuBarPercent).wrappedValue = $0 }
-                showChip(L("Profile"), model.prefs.menuBarProfile) { model.pref(\.menuBarProfile).wrappedValue = $0 }
+                showChip("%", model.prefs.menuBarPercent) { model.prefs.menuBarPercent = $0 }
+                showChip(L("Profile"), model.prefs.menuBarProfile) { model.prefs.menuBarProfile = $0 }
             }
         }
         row(L("Temperature sensor")) {
@@ -162,9 +164,9 @@ struct SettingsView: View {
             }
             .buttonStyle(FlatButtonStyle(fill: Tone.card2, height: 26, padding: 10, radius: 6, font: .ui(12.5)))
         }
-        sliderRow(L("Look-ahead"), value: model.pref(\.lookAheadMinutes), range: 1...5,
+        sliderRow(L("Look-ahead"), value: prefs.lookAheadMinutes, range: 1...5,
                   text: "\(model.prefs.lookAheadMinutes) " + L("min"))
-        toggleRow(L("Learn from my overrides"), model.pref(\.learnPerApp))
+        toggleRow(L("Learn from my overrides"), prefs.learnPerApp)
         if model.prefs.learnPerApp {
             let stats = model.prefs.appStats.sorted { $0.value.seconds > $1.value.seconds }.prefix(6)
             if stats.isEmpty {
@@ -212,7 +214,7 @@ struct SettingsView: View {
             Spacer()
             Picker(L("Scenario for \(stat.name)"), selection: Binding(
                 get: { model.prefs.appScenarios[id] ?? "" },
-                set: { var map = model.prefs.appScenarios; map[id] = $0.isEmpty ? nil : $0; model.pref(\.appScenarios).wrappedValue = map })) {
+                set: { var map = model.prefs.appScenarios; map[id] = $0.isEmpty ? nil : $0; model.prefs.appScenarios = map })) {
                 Text(L("Let Auto decide")).tag("")
                 ForEach(model.scenarios) { Text($0.displayName).tag($0.id) }
             }
@@ -226,7 +228,7 @@ struct SettingsView: View {
 
     @ViewBuilder private var general: some View {
         row(L("App language"), first: true) {
-            Picker(L("App language"), selection: model.pref(\.language)) {
+            Picker(L("App language"), selection: prefs.language) {
                 Text(L("System")).tag(AppLanguage.system)
                 Text("English").tag(AppLanguage.english)
                 Text("Русский").tag(AppLanguage.russian)
@@ -234,18 +236,18 @@ struct SettingsView: View {
             .labelsHidden().frame(width: 160)
         }
         row(L("Temperature units")) {
-            Segmented(options: [(TemperatureUnit.celsius, "°C"), (.fahrenheit, "°F")], selection: model.pref(\.unit),
+            Segmented(options: [(TemperatureUnit.celsius, "°C"), (.fahrenheit, "°F")], selection: prefs.unit,
                       height: 28, well: Tone.window, label: L("Temperature units"))
         }
         row(L("Theme")) {
-            Segmented(options: AppTheme.allCases.map { ($0, $0.name) }, selection: model.pref(\.theme),
+            Segmented(options: AppTheme.allCases.map { ($0, $0.name) }, selection: prefs.theme,
                       height: 28, well: Tone.window, label: L("Theme"))
         }
         row(L("Accent color")) {
             HStack(spacing: 8) {
                 ForEach(AppPreferences.accents, id: \.self) { hex in
                     let on = model.prefs.accentHex == hex
-                    Button { model.pref(\.accentHex).wrappedValue = hex } label: {
+                    Button { model.prefs.accentHex = hex } label: {
                         Circle().fill(Color(hex: hex)).frame(width: 18, height: 18)
                             .padding(2).overlay(Circle().strokeBorder(on ? Tone.text : .clear, lineWidth: 2))
                     }
@@ -255,18 +257,18 @@ struct SettingsView: View {
                 }
             }
         }
-        toggleRow(L("Show tenths in the sensor table"), model.pref(\.preciseTemperatures))
+        toggleRow(L("Show tenths in the sensor table"), prefs.preciseTemperatures)
         toggleRow(L("Launch at login"), Binding(get: { model.launchAtLogin }, set: { model.setLaunchAtLogin($0) }))
-        toggleRow(L("Show app in Dock"), model.pref(\.showInDock))
+        toggleRow(L("Show app in Dock"), prefs.showInDock)
     }
 
     // MARK: Alerts
 
     @ViewBuilder private var alerts: some View {
-        sliderRow(L("Warn above"), value: model.pref(\.warnAbove), range: 70...100,
+        sliderRow(L("Warn above"), value: prefs.warnAbove, range: 70...100,
                   text: "\(model.prefs.warnAbove)°", first: true)
-        toggleRow(L("When a preset switches on automatically"), model.pref(\.alertAutoSwitch))
-        toggleRow(L("If a fan stops responding"), model.pref(\.alertFanFailure))
+        toggleRow(L("When a preset switches on automatically"), prefs.alertAutoSwitch)
+        toggleRow(L("If a fan stops responding"), prefs.alertFanFailure)
         if model.notificationsBlocked {
             row(L("Notifications are off for MacFanOverride in System Settings")) {
                 Button(L("Turn On")) {

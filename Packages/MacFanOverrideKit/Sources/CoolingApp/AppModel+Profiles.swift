@@ -4,7 +4,6 @@ import Foundation
 extension AppModel {
     /// Built-ins first, matching the sidebar; adaptive and silent follow the detected fans.
     public var presets: [CoolingPreset] {
-        _ = revision // saving or deleting a preset bumps it
         let smart = CoolingPreset.smartPresets(fans: fans, goal: .balanced)
         return [smart.adaptive, .system, smart.silent, .turbo] + presetStore.custom
     }
@@ -107,7 +106,6 @@ extension AppModel {
     /// `accepted` is what `select(profile:)` returned for the saved preset.
     public func save(preset: CoolingPreset, editing: String?) throws -> (preset: CoolingPreset, accepted: Bool) {
         let saved = try presetStore.save(preset, fans: fans, sensors: sensors)
-        revision += 1
         // Select first: the live session then carries the new targets. Refused, the old version must not keep driving.
         let accepted = select(profile: saved.id)
         if !accepted, let editing { cooling.retirePreset(editing) }
@@ -117,7 +115,6 @@ extension AppModel {
     public func delete(preset id: String) throws {
         guard let preset = presetStore.custom.first(where: { $0.id == id }) else { throw PresetError.deleted }
         try presetStore.delete(preset)
-        revision += 1
         if boostReturnID == id { boostReturnID = CoolingPreset.adaptiveID }
         // Adaptive takes over the live session; the session ends only when Adaptive is refused.
         if selectedID != id || !select(profile: CoolingPreset.adaptiveID) { cooling.retirePreset(id) }
