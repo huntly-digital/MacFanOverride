@@ -38,6 +38,8 @@ public final class AppModel {
     public var revision = 0
     public var launchAtLogin = false
     public var notificationsBlocked = false
+    /// Between `willSleep()` and `didWake()`; the shell does not poll then.
+    public internal(set) var asleep = false
 
     /// Last fan reading, as delivered; `fans` is what it shows.
     public internal(set) var fanReading: FanReadings?
@@ -78,6 +80,7 @@ public final class AppModel {
     var tuneRPM: Int?
     @ObservationIgnored var tuneTask: Task<Void, Never>?
     @ObservationIgnored var boostTask: Task<Void, Never>?
+    @ObservationIgnored var wakeTask: Task<Void, Never>?
     @ObservationIgnored public var onAbout: () -> Void = {}
     @ObservationIgnored public var onOpenWindow: () -> Void = {}
     @ObservationIgnored public var onOpenSettings: () -> Void = {}

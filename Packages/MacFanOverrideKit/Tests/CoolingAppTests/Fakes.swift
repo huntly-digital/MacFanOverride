@@ -21,7 +21,8 @@ actor ScriptedChannel: CoolingChannel {
 
     func rejectApplies() { rejecting = true }
 
-    private var live: (targets: [Int?], lease: String)?
+    /// The helper ends the session when the connection drops, so `disconnect` clears it too.
+    private let live = Locked<(targets: [Int?], lease: String)?>(nil)
 
     private func reply(_ state: String, targets: [Int?]? = nil, lease: String? = nil, issue: CoolingIssue? = nil) -> CoolingReply {
         let wanted = targets ?? Array(repeating: nil, count: fanCount)
@@ -34,7 +35,7 @@ actor ScriptedChannel: CoolingChannel {
 
     /// Echoes the live session (as the helper does), or automatic when there is none.
     private func current() -> CoolingReply {
-        guard let live else { return reply("automatic") }
+        guard let live = live.value else { return reply("automatic") }
         return reply("confirmed", targets: live.targets, lease: live.lease)
     }
 
@@ -46,16 +47,19 @@ actor ScriptedChannel: CoolingChannel {
     func apply(_ targets: [Int?], lease: String?) async throws -> CoolingReply {
         applied.append(targets)
         if rejecting { return reply("rejected", issue: .targetRejected) }
-        live = (targets, "L")
+        live.withLock { $0 = (targets, "L") }
         return current()
     }
     func heartbeat(lease: String) async throws -> CoolingReply { current() }
     func release(lease: String) async throws -> CoolingReply {
         releases += 1
-        live = nil
+        live.withLock { $0 = nil }
         return reply("automatic")
     }
-    nonisolated func disconnect() { disconnectCount.withLock { $0 += 1 } }
+    nonisolated func disconnect() {
+        disconnectCount.withLock { $0 += 1 }
+        live.withLock { $0 = nil }
+    }
 }
 
 /// Minimal lock box; the test target avoids `Synchronization` availability fuss.

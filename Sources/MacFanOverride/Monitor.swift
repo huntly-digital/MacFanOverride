@@ -30,8 +30,6 @@ final class Monitor: NSObject, NSApplicationDelegate {
 
     private var renderedLanguage: AppLanguage?
     private var timer: Timer?
-    private var asleep = false
-    private var wakeTask: Task<Void, Never>?
     private var fanSamples: [FanSample] { model.fans }
     var sensors: [SensorReading] { model.sensors }
     var sampledAt: String? { model.sampledAt }
@@ -288,48 +286,29 @@ final class Monitor: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        cooling.disconnect()
+        model.willTerminate()
         timer?.invalidate()
         status.stop()
         NSWorkspace.shared.notificationCenter.removeObserver(self)
     }
 
     @objc private func willSleep() {
-        asleep = true
-        wakeTask?.cancel()
-        model.cancelTune()
-        cooling.stopForSleep()
+        model.willSleep()
         fans.invalidate()
         thermals.invalidate()
         drivePoller.invalidate()
     }
 
     @objc private func didWake() {
-        asleep = false
+        model.didWake()
         fans.invalidate()
         thermals.invalidate()
         drivePoller.invalidate()
         poll()
-        resumeProfileAfterWake()
-    }
-
-    /// The helper hands the fans to macOS before sleep. After wake, bring the chosen profile back
-    /// once the sensors have fresh readings, so sleep doesn't silently switch the user to System Auto.
-    private func resumeProfileAfterWake() {
-        wakeTask?.cancel()
-        let resume = model.selectedID
-        guard resume != CoolingPreset.system.id else { return }
-        wakeTask = Task { [weak self] in
-            // shortcut: fixed 5 s settle for fresh readings; switch to a "readings fresh" signal if wake reapply misfires.
-            try? await Task.sleep(for: .seconds(5))
-            guard !Task.isCancelled, let self, !self.asleep, self.model.selectedID == resume,
-                  self.cooling.activeProfileID != resume, self.cooling.startingProfileID == nil else { return }
-            self.model.select(profile: resume, automatic: true, keepBoost: true)
-        }
     }
 
     @objc private func poll() {
-        guard !asleep else { return }
+        guard !model.asleep else { return }
         fans.poll()
         thermals.poll()
         drivePoller.poll()
