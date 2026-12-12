@@ -19,7 +19,7 @@ final class SmokeCheck: @unchecked Sendable {
     @MainActor private var initialTitle = ""
     @MainActor private var beforeWakeTitle = ""
     @MainActor private var menuObserver: NSObjectProtocol?
-    /// What the deadline reports while a title is awaited.
+    /// What the deadline reports while a title or a row is awaited.
     @MainActor private var awaited: String?
 
     init(thermal: Bool) {
@@ -117,7 +117,7 @@ final class SmokeCheck: @unchecked Sendable {
         monitor.showStatusMenu()
     }
 
-    @MainActor private func verifyRoot(_ monitor: Monitor) {
+    @MainActor private func rootFailure(_ monitor: Monitor) -> String? {
         let items = monitor.menu.items.filter { !$0.isHidden }
         let smart = CoolingPreset.smartPresets(fans: [], goal: .balanced)
         let presets: [CoolingPreset] = [smart.adaptive, .system, smart.silent, .turbo, customProfile]
@@ -128,46 +128,49 @@ final class SmokeCheck: @unchecked Sendable {
               items[5].isSeparatorItem, items[6].title == "Профили",
               items[7 + presets.count].isSeparatorItem,
               items.filter({ $0.submenu != nil }).count == 2 else {
-            fail("unexpected menu: \(items.map(\.title))")
+            return "unexpected menu: \(items.map(\.title))"
         }
         for (row, profile) in zip(items.dropFirst(7), presets) {
             guard row.representedObject as? String == profile.id, row.title == profile.displayName,
                   row.target === monitor, row.isEnabled, row.action == NSSelectorFromString("profileFromMenu:"),
-                  monitor.responds(to: row.action) else { fail("inaccessible profile: \(profile.id)") }
+                  monitor.responds(to: row.action) else { return "inaccessible profile: \(profile.id)" }
         }
         let settings = items[8 + presets.count]
         let quit = items[9 + presets.count]
         guard settings.keyEquivalent == ",", settings.target === monitor, settings.action == NSSelectorFromString("openSettings"),
               quit.keyEquivalent == "q", quit.target === NSApp, quit.action == #selector(NSApplication.terminate(_:))
-        else { fail("missing settings or quit") }
+        else { return "missing settings or quit" }
+        return nil
     }
 
-    @MainActor private func verifyFanRows(_ monitor: Monitor, rpmTitle: String, stale: Bool = false) {
+    @MainActor private func fanRowsFailure(_ monitor: Monitor, rpmTitle: String, stale: Bool = false) -> String? {
         let rows = monitor.menu.items.filter { $0.submenu != nil && !$0.isHidden }
         let speeds = rpmTitle.components(separatedBy: " RPM")[0].components(separatedBy: " / ")
-        guard speeds.count == 2, rows.count == speeds.count else { fail("expected both fans: \(rpmTitle)") }
+        guard speeds.count == 2, rows.count == speeds.count else { return "expected both fans: \(rpmTitle)" }
         for (index, row) in rows.enumerated() {
             guard row.title.hasPrefix(FanSample.displayName(index: index)), row.title.hasSuffix(speeds[index] + " RPM"),
                   let details = row.submenu?.items, details.count == 3,
                   details.allSatisfy({ !$0.isEnabled && $0.action == nil }),
                   details[0].title.hasPrefix("Сейчас"), details[0].title.hasSuffix(speeds[index] + " RPM"),
                   details[1].title.hasPrefix("Минимум"), details[2].title.hasPrefix("Максимум")
-            else { fail("invalid fan menu: \(row.title)") }
+            else { return "invalid fan menu: \(row.title)" }
             if stale {
-                guard details.allSatisfy({ $0.title.hasSuffix("— RPM") }) else { fail("stale fan details") }
+                guard details.allSatisfy({ $0.title.hasSuffix("— RPM") }) else { return "stale fan details" }
             } else if thermal {
                 let minimum = index == 0 ? 1100 : 1300
                 let maximum = index == 0 ? 5000 : 5500
                 guard details[1].title.hasSuffix("\(minimum) RPM"), details[2].title.hasSuffix("\(maximum) RPM")
-                else { fail("unexpected fan bounds: \(row.title)") }
+                else { return "unexpected fan bounds: \(row.title)" }
             }
         }
+        return nil
     }
 
-    /// The menu-bar title follows a change one main-actor turn later, so a later tick checks it.
-    @MainActor private func arrived(_ shown: Bool, orFail details: String) -> Bool {
-        awaited = shown ? nil : details
-        return shown
+    /// The title and the menu rows each follow a change in their own main-actor turn, so later ticks
+    /// check again until `failure` is nil; the deadline reports it.
+    @MainActor private func arrived(_ failure: String?) -> Bool {
+        awaited = failure
+        return failure == nil
     }
 
     @MainActor private func select(_ id: String, in monitor: Monitor) {
@@ -189,15 +192,14 @@ final class SmokeCheck: @unchecked Sendable {
         switch phase {
         case 0:
             guard title.range(of: #"^\d+ / \d+ RPM$"#, options: .regularExpression) != nil else { return }
-            verifyRoot(monitor)
-            verifyFanRows(monitor, rpmTitle: title)
+            guard arrived(rootFailure(monitor) ?? fanRowsFailure(monitor, rpmTitle: title)) else { return }
             initialTitle = title
             phase = 1
         case 1:
             let liveTemperature = monitor.sensors.first { $0.id == "QA01" }?.celsius
             guard title == "— / — RPM", reads.thermals >= 2, let liveTemperature, liveTemperature >= 42 else { return }
             guard reads.fans == 2 else { fail("overlapping fan reads: \(reads.fans)") }
-            verifyFanRows(monitor, rpmTitle: title, stale: true)
+            guard arrived(fanRowsFailure(monitor, rpmTitle: title, stale: true)) else { return }
             phase = 2
             openMenu(monitor)
         default:
@@ -213,25 +215,24 @@ final class SmokeCheck: @unchecked Sendable {
         switch phase {
         case 0:
             guard title.hasPrefix("0 / "), a == 40.6, b == 49, monitor.sampledAt != nil else { return }
-            verifyRoot(monitor)
-            verifyFanRows(monitor, rpmTitle: title)
+            guard arrived(rootFailure(monitor) ?? fanRowsFailure(monitor, rpmTitle: title)) else { return }
             initialTitle = title
             select("QA01", in: monitor)
             phase = 1
         case 1:
-            guard arrived(temperatureTitle(title) == "41°C", orFail: "40.6 °C did not round to 41 °C") else { return }
+            guard arrived(temperatureTitle(title) == "41°C" ? nil : "40.6 °C did not round to 41 °C") else { return }
             phase = 2
         case 2:
             guard a == nil, b == 51, monitor.sampledAt != nil else { return }
-            guard arrived(["—°C", "—"].contains(temperatureTitle(title)), orFail: "missing channel indicator: \(title)") else { return }
+            guard arrived(["—°C", "—"].contains(temperatureTitle(title)) ? nil : "missing channel indicator: \(title)") else { return }
             select("QB02", in: monitor)
             phase = 3
         case 3:
-            guard arrived(temperatureTitle(title) == "51°C", orFail: "second channel selection") else { return }
+            guard arrived(temperatureTitle(title) == "51°C" ? nil : "second channel selection") else { return }
             select("rpm", in: monitor)
             phase = 4
         case 4:
-            guard arrived(title.hasPrefix("0 / "), orFail: "fan did not update during temperature mode") else { return }
+            guard arrived(title.hasPrefix("0 / ") ? nil : "fan did not update during temperature mode") else { return }
             guard title != initialTitle else { fail("fan did not update during temperature mode") }
             beforeWakeTitle = title
             phase = 5
@@ -242,7 +243,7 @@ final class SmokeCheck: @unchecked Sendable {
             select("QB02", in: monitor)
             phase = 6
         case 6:
-            guard arrived(["—°C", "—"].contains(temperatureTitle(title)), orFail: "stale indicator: \(title)") else { return }
+            guard arrived(["—°C", "—"].contains(temperatureTitle(title)) ? nil : "stale indicator: \(title)") else { return }
             phase = 7
             openMenu(monitor)
         case 7:
@@ -262,7 +263,7 @@ final class SmokeCheck: @unchecked Sendable {
             select("rpm", in: monitor)
             phase = 10
         default:
-            guard arrived(title.hasPrefix("0 / "), orFail: "RPM restoration") else { return }
+            guard arrived(title.hasPrefix("0 / ") ? nil : "RPM restoration") else { return }
             finish("profiles=system,turbo,custom settings_indicator=ok rounded_temperature=ok preferences=ok partial_channel=ok zero_rpm=ok stale=ok fan_progress=ok wake_generation=ok recovered=43/52")
         }
     }
