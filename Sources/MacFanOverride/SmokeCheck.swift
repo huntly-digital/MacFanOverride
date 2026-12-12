@@ -19,6 +19,8 @@ final class SmokeCheck: @unchecked Sendable {
     @MainActor private var initialTitle = ""
     @MainActor private var beforeWakeTitle = ""
     @MainActor private var menuObserver: NSObjectProtocol?
+    /// What the deadline reports while a title is awaited.
+    @MainActor private var awaited: String?
 
     init(thermal: Bool) {
         self.thermal = thermal
@@ -84,7 +86,7 @@ final class SmokeCheck: @unchecked Sendable {
             MainActor.assumeIsolated {
                 let title = monitor.statusItem?.button?.title ?? ""
                 if ProcessInfo.processInfo.systemUptime - start > 42 {
-                    self.fail("deadline; status=\(title); menu=\(monitor.menu.items.map(\.title)); sensors=\(monitor.sensors)")
+                    self.fail("\(self.awaited.map { $0 + "; " } ?? "")deadline; status=\(title); menu=\(monitor.menu.items.map(\.title)); sensors=\(monitor.sensors)")
                 }
                 if self.thermal {
                     self.checkThermal(monitor, title: title)
@@ -162,7 +164,13 @@ final class SmokeCheck: @unchecked Sendable {
         }
     }
 
-    @MainActor private func select(_ id: String, in monitor: Monitor) -> String {
+    /// The menu-bar title follows a change one main-actor turn later, so a later tick checks it.
+    @MainActor private func arrived(_ shown: Bool, orFail details: String) -> Bool {
+        awaited = shown ? nil : details
+        return shown
+    }
+
+    @MainActor private func select(_ id: String, in monitor: Monitor) {
         var layout = AppPreferences.shared.statusLayout
         layout.fan = id == "rpm" ? .all : .none
         layout.sensorID = id == "rpm" ? nil : id
@@ -170,7 +178,6 @@ final class SmokeCheck: @unchecked Sendable {
         guard AppPreferences(defaults: preferences).statusLayout == layout else {
             fail("status layout did not persist in isolated preferences")
         }
-        return monitor.statusItem?.button?.title ?? ""
     }
 
     private func temperatureTitle(_ title: String) -> String {
@@ -209,38 +216,53 @@ final class SmokeCheck: @unchecked Sendable {
             verifyRoot(monitor)
             verifyFanRows(monitor, rpmTitle: title)
             initialTitle = title
-            guard temperatureTitle(select("QA01", in: monitor)) == "41°C" else { fail("40.6 °C did not round to 41 °C") }
+            select("QA01", in: monitor)
             phase = 1
         case 1:
-            guard a == nil, b == 51, monitor.sampledAt != nil else { return }
-            guard ["—°C", "—"].contains(temperatureTitle(title)) else { fail("missing channel indicator: \(title)") }
-            guard temperatureTitle(select("QB02", in: monitor)) == "51°C" else { fail("second channel selection") }
-            beforeWakeTitle = select("rpm", in: monitor)
-            guard beforeWakeTitle.hasPrefix("0 / "), beforeWakeTitle != initialTitle else { fail("fan did not update during temperature mode") }
+            guard arrived(temperatureTitle(title) == "41°C", orFail: "40.6 °C did not round to 41 °C") else { return }
             phase = 2
         case 2:
+            guard a == nil, b == 51, monitor.sampledAt != nil else { return }
+            guard arrived(["—°C", "—"].contains(temperatureTitle(title)), orFail: "missing channel indicator: \(title)") else { return }
+            select("QB02", in: monitor)
+            phase = 3
+        case 3:
+            guard arrived(temperatureTitle(title) == "51°C", orFail: "second channel selection") else { return }
+            select("rpm", in: monitor)
+            phase = 4
+        case 4:
+            guard arrived(title.hasPrefix("0 / "), orFail: "fan did not update during temperature mode") else { return }
+            guard title != initialTitle else { fail("fan did not update during temperature mode") }
+            beforeWakeTitle = title
+            phase = 5
+        case 5:
             guard counts().thermals >= 3, a == nil, b == nil, monitor.sampledAt == nil,
                   title.hasPrefix("0 / "), title != beforeWakeTitle else { return }
             guard counts().thermals == 3 else { fail("overlapping thermal reads") }
-            let stale = select("QB02", in: monitor)
-            guard ["—°C", "—"].contains(temperatureTitle(stale)) else { fail("stale indicator: \(stale)") }
-            phase = 3
+            select("QB02", in: monitor)
+            phase = 6
+        case 6:
+            guard arrived(["—°C", "—"].contains(temperatureTitle(title)), orFail: "stale indicator: \(title)") else { return }
+            phase = 7
             openMenu(monitor)
-        case 3:
+        case 7:
             guard menuOpened else { return }
-            phase = 4
+            phase = 8
             let workspace = NSWorkspace.shared
             workspace.notificationCenter.post(name: NSWorkspace.willSleepNotification, object: workspace)
             workspace.notificationCenter.post(name: NSWorkspace.didWakeNotification, object: workspace)
             delayed.signal()
-        case 4:
+        case 8:
             guard counts().thermals >= 4 else { return }
             guard a == nil, b == nil, monitor.sampledAt == nil else { fail("late result restored during wake") }
-            phase = 5
+            phase = 9
             recovery.signal()
-        default:
+        case 9:
             guard a == 43, b == 52, temperatureTitle(title) == "52°C", monitor.sampledAt != nil else { return }
-            guard select("rpm", in: monitor).hasPrefix("0 / ") else { fail("RPM restoration") }
+            select("rpm", in: monitor)
+            phase = 10
+        default:
+            guard arrived(title.hasPrefix("0 / "), orFail: "RPM restoration") else { return }
             finish("profiles=system,turbo,custom settings_indicator=ok rounded_temperature=ok preferences=ok partial_channel=ok zero_rpm=ok stale=ok fan_progress=ok wake_generation=ok recovered=43/52")
         }
     }
