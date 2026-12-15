@@ -269,14 +269,16 @@ extension AppDelegate {
         let original = prefs.theme
         for theme in AppTheme.allCases {
             prefs.theme = theme
-            for screen in [AppModel.Screen.dashboard, .scenarios, .settings] {
+            let shots: [(AppModel.Screen, SettingsTab?)] = [(.dashboard, nil), (.scenarios, nil)] + SettingsTab.allCases.map { (.settings, $0) }
+            for (screen, tab) in shots {
                 model.screen = screen
+                if let tab { UserDefaults.standard.set(tab.rawValue, forKey: "settingsTab") }
                 try? await Task.sleep(for: .seconds(1.5))
                 guard let view = details?.window?.contentView,
                       let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { continue }
                 view.cacheDisplay(in: view.bounds, to: rep)
                 try? rep.representation(using: .png, properties: [:])?
-                    .write(to: dir.appending(path: "\(theme.rawValue)-\(screen).png"))
+                    .write(to: dir.appending(path: "\(theme.rawValue)-\(screen)\(tab.map { "-\($0.rawValue)" } ?? "").png"))
             }
         }
         prefs.theme = original

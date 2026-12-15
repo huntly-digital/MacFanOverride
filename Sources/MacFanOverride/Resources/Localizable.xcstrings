@@ -358,6 +358,16 @@
         }
       }
     },
+    "Appearance": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вид"
+          }
+        }
+      }
+    },
     "Applied to %@": {
       "localizations": {
         "ru": {
@@ -384,6 +394,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Применить к «%@»"
+          }
+        }
+      }
+    },
+    "Apps": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приложения"
           }
         }
       }
@@ -1221,6 +1241,16 @@
         }
       }
     },
+    "Language and units": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Язык и единицы"
+          }
+        }
+      }
+    },
     "Launch at login": {
       "localizations": {
         "ru": {
@@ -1630,6 +1660,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ничего не покидает этот Mac"
+          }
+        }
+      }
+    },
+    "Notifications": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Уведомления"
           }
         }
       }
@@ -2410,6 +2450,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Темп."
+          }
+        }
+      }
+    },
+    "Temperature": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Температура"
           }
         }
       }
