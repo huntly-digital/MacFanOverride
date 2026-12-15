@@ -182,19 +182,31 @@ public struct Scenario: Codable, Equatable, Identifiable, Sendable {
         return (Int((88 - Double(p) * 0.32).rounded()), ceiling, p < 35 ? .calm : p < 70 ? .normal : .fast)
     }
 
-    public func params(limits: ClosedRange<Int>) -> ScenarioParams {
+    /// Degrees added to the user's Adaptive target. Built-ins are fixed; custom ones follow the slider.
+    public var targetOffset: Double {
+        switch id {
+        case "gaming": return -5
+        case "build": return -3
+        case "efficient": return 0
+        case "silent": return 6
+        default: return Double(50 - priority) / 50 * 8
+        }
+    }
+
+    public func params(limits: ClosedRange<Int>, base: Double) -> ScenarioParams {
+        let target = Int(min(76, manual ? Double(self.target) : base + targetOffset).rounded())
         if manual {
             return ScenarioParams(target: target, ceiling: min(limits.upperBound, max(limits.lowerBound + 1, ceiling)),
                                   response: response, preCool: preCool)
         }
         let d = Self.fromPriority(priority, limits: limits)
-        return ScenarioParams(target: d.target, ceiling: d.ceiling, response: d.response, preCool: preCool)
+        return ScenarioParams(target: target, ceiling: d.ceiling, response: d.response, preCool: preCool)
     }
 
     /// Copies the slider's values into the fine-tune fields before a manual edit.
-    public mutating func makeManual(limits: ClosedRange<Int>) {
+    public mutating func makeManual(limits: ClosedRange<Int>, base: Double) {
         guard !manual else { return }
-        let p = params(limits: limits)
+        let p = params(limits: limits, base: base)
         target = p.target
         ceiling = p.ceiling
         response = p.response
@@ -241,9 +253,15 @@ public struct Activity: Equatable, Sendable {
     public var onBattery = false
     public var night = false
     public var microphone = false
+    /// Internal battery charge in percent; nil on a Mac without one.
+    public var batteryPercent: Int?
+
+    public var isGame: Bool { gameInFront || appID == Self.steam }
 
     public init(appID: String? = nil, appName: String? = nil, running: Set<String> = [], gameInFront: Bool = false,
-                fullScreen: Bool = false, onBattery: Bool = false, night: Bool = false, microphone: Bool = false) {
+                fullScreen: Bool = false, onBattery: Bool = false, night: Bool = false, microphone: Bool = false,
+                batteryPercent: Int? = nil) {
+        self.batteryPercent = batteryPercent
         (self.appID, self.appName, self.running, self.gameInFront) = (appID, appName, running, gameInFront)
         (self.fullScreen, self.onBattery, self.night, self.microphone) = (fullScreen, onBattery, night, microphone)
     }
@@ -258,7 +276,7 @@ public struct Activity: Equatable, Sendable {
         case .battery: return onBattery
         case .fullScreen: return fullScreen
         case .microphone: return microphone
-        case .steam: return running.contains(Self.steam)
+        case .steam: return appID == Self.steam
         case .xcode: return running.contains("com.apple.dt.Xcode")
         case .docker: return running.contains("com.docker.docker")
         case .blender: return running.contains("org.blenderfoundation.blender")
@@ -268,7 +286,7 @@ public struct Activity: Equatable, Sendable {
 
     /// First matching activity in the order the design lists them, with a reason for the UI.
     public var category: (AutoCategory, String) {
-        if gameInFront || appID == Self.steam { return (.games, L("\(appName ?? L("A game")) is in front")) }
+        if isGame { return (.games, L("\(appName ?? L("A game")) is in front")) }
         if let dev = Self.devApps.first(where: { running.contains($0.key) }) {
             return (.dev, L("\(dev.value) is running"))
         }

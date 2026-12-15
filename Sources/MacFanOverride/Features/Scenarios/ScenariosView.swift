@@ -218,7 +218,7 @@ private struct PriorityCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let params = scenario.params(limits: model.limits)
+        let params = scenario.params(limits: model.limits, base: Double(model.prefs.adaptiveTarget))
         panel {
             HStack(alignment: .firstTextBaseline) {
                 Text(L("What matters more?")).font(.ui(12.5, .semibold))
@@ -267,7 +267,7 @@ private struct FineTuneCard: View {
 
     var body: some View {
         let limits = model.limits
-        let params = scenario.params(limits: limits)
+        let params = scenario.params(limits: limits, base: Double(model.prefs.adaptiveTarget))
         VStack(alignment: .leading, spacing: 0) {
             Button { withAnimation(.snappy(duration: 0.2)) { open.toggle() } } label: {
                 HStack(spacing: 8) {
@@ -318,8 +318,8 @@ private struct FineTuneCard: View {
     }
 
     private func manual(_ change: @escaping (inout Scenario) -> Void) {
-        let limits = model.limits
-        model.updateScenario(scenario.id) { s in s.makeManual(limits: limits); change(&s); s.tuned = false }
+        let limits = model.limits, base = Double(model.prefs.adaptiveTarget)
+        model.updateScenario(scenario.id) { s in s.makeManual(limits: limits, base: base); change(&s); s.tuned = false }
     }
 
     private func slider(_ label: String, _ range: ClosedRange<Double>, step: Double, value: Binding<Double>, text: String) -> some View {

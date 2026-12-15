@@ -761,7 +761,7 @@ extension AppModel {
 
     func scenarioSummary(_ id: String) -> String {
         if id == Scenario.autoID { return L("Now ") + scenarioName(autoScenarioID) }
-        guard let p = scenario(id)?.params(limits: limits) else { return "" }
+        guard let p = scenario(id)?.params(limits: limits, base: Double(prefs.adaptiveTarget)) else { return "" }
         return L("holds \(p.target)° · ≤ \(groupedRPM(p.ceiling)) rpm")
     }
 

@@ -101,7 +101,7 @@ public final class AppModel {
     public var resolvedScenarioID: String { prefs.scenarioID == Scenario.autoID ? autoScenarioID : prefs.scenarioID }
     public func scenario(_ id: String) -> Scenario? { scenarios.first { $0.id == id } }
     public func scenarioName(_ id: String) -> String { scenario(id)?.displayName ?? Scenario.displayName(id) ?? id }
-    public var activeParams: ScenarioParams? { scenario(resolvedScenarioID)?.params(limits: limits) }
+    public var activeParams: ScenarioParams? { scenario(resolvedScenarioID)?.params(limits: limits, base: Double(prefs.adaptiveTarget)) }
     /// "Auto · Efficient" or "Gaming".
     public var scenarioLabel: String {
         let name = scenarioName(resolvedScenarioID)

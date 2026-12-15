@@ -19,7 +19,19 @@ extension Activity {
         let source = IOPSCopyPowerSourcesInfo()?.takeRetainedValue()
         a.onBattery = source.flatMap { IOPSGetProvidingPowerSourceType($0)?.takeUnretainedValue() as String? } == kIOPSBatteryPowerValue
         a.microphone = microphoneInUse()
+        a.batteryPercent = source.flatMap(batteryPercent)
         return a
+    }
+
+    private static func batteryPercent(_ source: CFTypeRef) -> Int? {
+        let list = IOPSCopyPowerSourcesList(source)?.takeRetainedValue() as? [CFTypeRef] ?? []
+        for item in list {
+            guard let d = IOPSGetPowerSourceDescription(source, item)?.takeUnretainedValue() as? [String: Any],
+                  d[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
+                  let now = d[kIOPSCurrentCapacityKey] as? Int, let max = d[kIOPSMaxCapacityKey] as? Int, max > 0 else { continue }
+            return Swift.min(100, now * 100 / max)
+        }
+        return nil
     }
 
     /// A normal-layer window of the app that is as large as a screen. Window bounds need no screen-recording permission.

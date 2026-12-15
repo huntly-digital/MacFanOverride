@@ -108,6 +108,10 @@ public final class AppPreferences {
         static let dashboard = "dashboard"
         static let lookAhead = "adaptiveLookAhead"
         static let perApp = "learnPerApp"
+        static let adaptiveTarget = "adaptiveTarget"
+        static let forecast = "forecastEnabled"
+        static let lowBattery = "lowBatteryThreshold"
+        static let lowPower = "lowPowerOnLowBattery"
         static let appStats = "appStats"
         static let warnAbove = "warnAbove"
         static let alertSwitch = "alertAutoSwitch"
@@ -200,6 +204,22 @@ public final class AppPreferences {
     public var learnPerApp: Bool {
         get { tracked(\.learnPerApp, defaults.object(forKey: Key.perApp) as? Bool ?? true) }
         set { set(\.learnPerApp, newValue, Key.perApp) }
+    }
+    public var adaptiveTarget: Int {
+        get { tracked(\.adaptiveTarget, min(76, max(60, defaults.object(forKey: Key.adaptiveTarget) as? Int ?? 70))) }
+        set { set(\.adaptiveTarget, min(76, max(60, newValue)), Key.adaptiveTarget) }
+    }
+    public var forecastEnabled: Bool {
+        get { tracked(\.forecastEnabled, defaults.object(forKey: Key.forecast) as? Bool ?? true) }
+        set { set(\.forecastEnabled, newValue, Key.forecast) }
+    }
+    public var lowBatteryThreshold: Int {
+        get { tracked(\.lowBatteryThreshold, min(40, max(15, defaults.object(forKey: Key.lowBattery) as? Int ?? 25))) }
+        set { set(\.lowBatteryThreshold, min(40, max(15, newValue)), Key.lowBattery) }
+    }
+    public var lowPowerOnLowBattery: Bool {
+        get { tracked(\.lowPowerOnLowBattery, defaults.object(forKey: Key.lowPower) as? Bool ?? false) }
+        set { set(\.lowPowerOnLowBattery, newValue, Key.lowPower) }
     }
     /// Observed peaks per app bundle ID. Stays on this Mac.
     public var appStats: [String: AppStat] {

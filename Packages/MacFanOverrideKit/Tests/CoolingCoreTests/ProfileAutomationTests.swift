@@ -54,11 +54,11 @@ struct ScenarioTests {
 
     @Test func manualValuesStartFromTheSlider() {
         var s = Scenario.defaults[2]
-        let before = s.params(limits: limits)
-        s.makeManual(limits: limits)
-        #expect(s.manual && s.params(limits: limits) == before)
+        let before = s.params(limits: limits, base: 70)
+        s.makeManual(limits: limits, base: 70)
+        #expect(s.manual && s.params(limits: limits, base: 70) == before)
         s.ceiling = 9999
-        #expect(s.params(limits: limits).ceiling == 5349)
+        #expect(s.params(limits: limits, base: 70).ceiling == 5349)
     }
 
     @Test func sweetSpotIsTheQuietestSpeedNearTheCoolest() {
