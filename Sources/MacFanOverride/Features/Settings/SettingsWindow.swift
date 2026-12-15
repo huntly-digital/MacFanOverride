@@ -170,9 +170,9 @@ struct SettingsView: View {
         if model.prefs.forecastEnabled {
             sliderRow(L("Look-ahead"), value: prefs.lookAheadMinutes, range: 1...5,
                       text: "\(model.prefs.lookAheadMinutes) " + L("min"))
-        }
-        row(L("Forecast accuracy")) {
-            Text(model.forecastAccuracyText).font(.ui(12.5)).foregroundStyle(Tone.text2)
+            row(L("Forecast accuracy")) {
+                Text(model.forecastAccuracyText).font(.ui(12.5)).foregroundStyle(Tone.text2)
+            }
         }
         sliderRow(L("Low battery threshold"), value: prefs.lowBatteryThreshold, range: 15...40,
                   text: "\(model.prefs.lowBatteryThreshold) %")

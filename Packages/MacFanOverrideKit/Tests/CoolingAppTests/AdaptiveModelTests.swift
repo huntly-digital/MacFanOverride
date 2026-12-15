@@ -1,6 +1,7 @@
 import CoolingApp
 import CoolingCore
 import Foundation
+import Observation
 import Testing
 
 struct AdaptiveModelTests {
@@ -113,5 +114,128 @@ struct AdaptiveModelTests {
         let applied = await channel.applied
         // Re-applied for the wish alone: the targets are the ones already sent.
         #expect(applied.count > before && applied.last == targets)
+    }
+
+    /// Commits up to `n` control ticks; a tick is skipped while a helper request is in flight.
+    @MainActor private func ticks(_ model: AppModel, _ n: Int) async {
+        for _ in 0..<n {
+            model.tick(visible: true)
+            try? await Task.sleep(nanoseconds: 2_000_000)
+        }
+    }
+
+    /// Adaptive in control at 69 °C with a 10 → 40 W load jump committed.
+    @MainActor private func jumped() async -> (AppModel, ManualClock) {
+        let (model, _, _, _, clock) = makeModel()
+        model.ingest(fans: twoFans)
+        model.ingest(thermals: cpu(69))
+        await connect(model)
+        model.select(profile: CoolingPreset.adaptiveID)
+        await waitUntil { model.activeID == CoolingPreset.adaptiveID }
+        model.ingest(power: PowerReading(system: 10))
+        model.ingest(power: PowerReading(system: 40))
+        await tick(model) { model.adaptiveStage == .loadJump }
+        #expect(model.adaptiveStage == .loadJump)
+        // 11 s later the 10 W sample is gone: no new jump, the old floor is still fading.
+        await clock.advance(by: 11)
+        model.ingest(power: PowerReading(system: 40))
+        return (model, clock)
+    }
+
+    @MainActor @Test func wakeResetsController() async {
+        let (model, clock) = await jumped()
+        model.willSleep()
+        model.didWake()
+        await connect(model)
+        await waitUntil { clock.pendingSleepers == 1 }
+        await clock.advance(by: 5)
+        await waitUntil { model.activeID == CoolingPreset.adaptiveID }
+        await tick(model) { model.adaptiveStage == .hold }
+        #expect(model.adaptiveStage == .hold)
+    }
+
+    @MainActor @Test func switchingBackToAdaptiveResetsController() async {
+        let (model, _) = await jumped()
+        model.select(profile: CoolingPreset.system.id)
+        await waitUntil { model.activeID == CoolingPreset.system.id }
+        model.select(profile: CoolingPreset.adaptiveID)
+        await waitUntil { model.activeID == CoolingPreset.adaptiveID }
+        await tick(model) { model.adaptiveStage == .hold }
+        #expect(model.adaptiveStage == .hold)
+    }
+
+    @MainActor @Test func reselectingAdaptiveKeepsController() async {
+        let (model, _) = await jumped()
+        model.select(profile: CoolingPreset.adaptiveID)
+        await ticks(model, 10)
+        #expect(model.adaptiveStage == .loadJump)
+    }
+
+    @MainActor @Test func forecastOffIsNotScored() async {
+        let (model, _, _, _, clock) = makeModel()
+        model.prefs.forecastEnabled = false
+        model.ingest(fans: twoFans)
+        model.ingest(thermals: cpu(65))
+        await connect(model)
+        model.select(profile: CoolingPreset.adaptiveID)
+        await waitUntil { model.activeID == CoolingPreset.adaptiveID }
+        for _ in 0..<30 {
+            await clock.advance(by: 1)
+            await ticks(model, 2)
+        }
+        #expect(model.forecastError == nil)
+    }
+
+    @MainActor @Test func forecastSettingChangeResetsAccuracy() async {
+        let (model, _, _, _, clock) = makeModel()
+        model.prefs.lookAheadMinutes = 1
+        model.ingest(fans: twoFans)
+        model.ingest(thermals: cpu(65))
+        await connect(model)
+        model.select(profile: CoolingPreset.adaptiveID)
+        await waitUntil { model.activeID == CoolingPreset.adaptiveID }
+        await ticks(model, 60)
+        await clock.advance(by: 61)
+        await ticks(model, 5)
+        #expect(model.forecastError != nil)
+        model.prefs.lookAheadMinutes = 2
+        #expect(model.forecastError == nil)
+    }
+
+    @MainActor @Test func wattsPolledOnlyWhileAdaptiveIsInControl() async {
+        let (model, _, _, _, _) = makeModel()
+        model.ingest(fans: twoFans)
+        model.ingest(thermals: cpu(65))
+        model.select(profile: CoolingPreset.adaptiveID)
+        #expect(model.isAdaptive && !model.needsSystemWatts)
+        await connect(model)
+        model.select(profile: CoolingPreset.adaptiveID)
+        await waitUntil { model.activeID == CoolingPreset.adaptiveID }
+        #expect(model.needsSystemWatts)
+    }
+
+    @MainActor @Test func unchangedWishIsNotRewritten() async {
+        let (model, _) = await driving(65)
+        await ticks(model, 3)
+        let notified = Locked(false)
+        withObservationTracking { _ = model.wantsLowPower } onChange: { notified.withLock { $0 = true } }
+        await ticks(model, 10)
+        #expect(!notified.value)
+    }
+
+    @MainActor @Test func gameBoostRespondsFast() async {
+        let game = Activity(appID: "com.example.game", appName: "Game", gameInFront: true)
+        let (model, _, _, fake, _) = makeModel()
+        model.prefs.autoMap = ["games": "efficient", "dev": "build", "quiet": "silent", "other": "efficient"]
+        fake.current = game
+        model.ingest(fans: twoFans)
+        model.ingest(thermals: cpu(72))
+        await connect(model)
+        model.select(profile: CoolingPreset.adaptiveID)
+        await waitUntil { model.activeID == CoolingPreset.adaptiveID }
+        #expect(model.resolvedScenarioID == "efficient")
+        // Efficient answers with normal gain (2250 RPM at 72 °C); a game uses the fast one.
+        await tick(model) { model.adaptiveStage == .game && model.targets == [2788, 2788] }
+        #expect(model.targets == [2788, 2788])
     }
 }

@@ -45,6 +45,8 @@ extension AppModel {
         }
         if !automatic { triggers.manualChoice() }
         if tune != nil, id != selectedID { cancelTune() }
+        // A fresh Adaptive session starts from a clean controller; re-selecting it keeps the state.
+        if id == CoolingPreset.adaptiveID, id != selectedID { controller = AdaptiveController() }
         selectedID = id
         shaped = nil
         wantsLowPower = false
@@ -133,7 +135,7 @@ extension AppModel {
         if current.id == CoolingPreset.adaptiveID {
             if let rpm = tuneRPM {
                 // A sweet-spot run holds every fan at one step speed.
-                if commit { (stage, wantsLowPower) = (nil, false) }
+                if commit { commitStage(nil, lowPower: false) }
                 return fans.map { fan in fan.actual == nil ? nil : min(fan.maximum ?? rpm, max(fan.minimum ?? rpm, rpm)) }
             }
             return adaptiveTargets(for: current, commit: commit)
@@ -156,14 +158,14 @@ extension AppModel {
     /// The built-in Adaptive: the multi-signal controller on the CPU temperature, clamped to each fan's own range.
     private func adaptiveTargets(for preset: CoolingPreset, commit: Bool) -> [Int?] {
         guard let celsius = cpu, celsius.isFinite, celsius > 0, celsius <= 125 else {
-            if commit { (stage, wantsLowPower) = (nil, false) }
+            if commit { commitStage(nil, lowPower: false) }
             return fans.map { _ in nil }
         }
         let now = clock.uptime
         let params = activeParams
         let lookAhead = !prefs.forecastEnabled ? 0 : params?.preCool == false ? 0.5 : Double(prefs.lookAheadMinutes)
         let recent = wattSamples.filter { $0.time >= now - 10 }.map(\.value)
-        let inputs = AdaptiveInputs(
+        var inputs = AdaptiveInputs(
             now: now, celsius: celsius, target: Double(params?.target ?? prefs.adaptiveTarget),
             trendPerMinute: trendPerMinute, lookAheadMinutes: lookAhead, forecastWeight: forecast.weight,
             watts: power.system, wattsBaseline: recent.min(),
@@ -171,6 +173,7 @@ extension AppModel {
             onBattery: lastActivity.onBattery, batteryPercent: lastActivity.batteryPercent,
             lowBatteryThreshold: prefs.lowBatteryThreshold, lowPowerAllowed: prefs.lowPowerOnLowBattery,
             scenarioCeiling: params?.ceiling ?? limits.upperBound, gain: params?.response.gain ?? 1)
+        if inputs.game { inputs.gain = max(inputs.gain, ScenarioResponse.fast.gain) }
         let (output, next) = controller.evaluate(inputs, limits: limits)
         var warmer = inputs
         warmer.celsius += Double(preset.options.hysteresis)
@@ -188,10 +191,19 @@ extension AppModel {
         let result = shape(raw: perFan(output.rpm), hot: perFan(hotRPM), for: preset, options: options, commit: commit)
         if commit {
             controller = next
-            (stage, wantsLowPower) = (output.stage, output.lowPower)
-            let ahead = max(-15, min(15, trendPerMinute * lookAhead))
-            forecast.tick(now: now, actual: celsius, predicted: celsius + ahead, at: now + lookAhead * 60)
+            commitStage(output.stage, lowPower: output.lowPower)
+            // Under a minute of look-ahead there is no forecast worth scoring.
+            if lookAhead >= 1 {
+                let ahead = max(-15, min(15, trendPerMinute * lookAhead))
+                forecast.tick(now: now, actual: celsius, predicted: celsius + ahead, at: now + lookAhead * 60)
+            }
         }
         return result
+    }
+
+    /// Writes only changes, so views observing these don't redraw every tick.
+    private func commitStage(_ new: AdaptiveStage?, lowPower: Bool) {
+        if stage != new { stage = new }
+        if wantsLowPower != lowPower { wantsLowPower = lowPower }
     }
 }

@@ -75,6 +75,8 @@ public final class AppModel {
     /// Built-in Adaptive's controller and forecast scoring; both advance only on a control tick.
     @ObservationIgnored var controller = AdaptiveController()
     var forecast = ForecastTracker()
+    /// Forecast settings the tracker's scores belong to; a change starts it over.
+    @ObservationIgnored var forecastSettings: (enabled: Bool, minutes: Int)
     /// Last committed stage; `adaptiveStage` hides it once Adaptive is not in control.
     var stage: AdaptiveStage?
     /// Last committed `AdaptiveOutput.lowPower`.
@@ -95,6 +97,7 @@ public final class AppModel {
         (self.prefs, presetStore, self.cooling) = (prefs, store, cooling)
         (self.notifier, self.activity, self.clock, self.loginItem) = (notifier, activity, clock, loginItem)
         armedWarnAbove = prefs.warnAbove
+        forecastSettings = (prefs.forecastEnabled, prefs.lookAheadMinutes)
         prefs.onChange = { [weak self] in self?.preferencesChanged() }
         cooling.onChange = { [weak self] in self?.coolingRevision += 1 }
         cooling.onFanStall = { [weak self] in self?.warnAboutStall($0) }
@@ -106,7 +109,7 @@ public final class AppModel {
     public var limits: ClosedRange<Int> { fanLimits(fans) }
     public var isAdaptive: Bool { selectedID == CoolingPreset.adaptiveID }
     /// The shell polls system watts with the window closed only while this is true.
-    public var needsSystemWatts: Bool { isAdaptive }
+    public var needsSystemWatts: Bool { activeID == CoolingPreset.adaptiveID }
     public var adaptiveStage: AdaptiveStage? { activeID == CoolingPreset.adaptiveID ? stage : nil }
     public var forecastError: Double? { forecast.meanError }
 

@@ -42,6 +42,10 @@ extension AppModel {
             hotWarned = false
             refreshNotificationPermission(ask: true)
         }
+        if forecastSettings != (prefs.forecastEnabled, prefs.lookAheadMinutes) {
+            forecastSettings = (prefs.forecastEnabled, prefs.lookAheadMinutes)
+            forecast = ForecastTracker()
+        }
         let layout = prefs.statusLayout
         if !layout.showsTrend || layout.sensorID != trendSensorID {
             trendSensorID = layout.showsTrend ? layout.sensorID : nil
