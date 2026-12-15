@@ -17,6 +17,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // Widget data, polled only while the window is open.
     private lazy var powerPoller = HardwarePoller("power", interval: 4, maxAge: 10, stale: PowerReading.none,
                                                   read: { PowerReading.readHardware() }) { [weak self] in self?.model.ingest(power: $0) }
+    /// System watts only, for Adaptive's load-jump detection while the window is closed.
+    private lazy var systemPowerPoller = HardwarePoller("systemPower", interval: 2, maxAge: 4, stale: PowerReading.none,
+                                                        read: { PowerReading.readSystemOnly() }) { [weak self] in self?.model.ingest(power: $0) }
     private let heatSampler = HeatSampler()
     private lazy var heatPoller = HardwarePoller("heat", interval: 4, maxAge: 10, stale: [HeatSource](),
                                                  read: { [heatSampler] in heatSampler.read() }) { [weak self] in self?.model.ingest(heat: $0) }
@@ -251,6 +254,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if details?.window?.isVisible == true {
             powerPoller.poll()
             heatPoller.poll()
+        } else if model.needsSystemWatts {
+            systemPowerPoller.poll()
         }
         model.tick(visible: details != nil || status.isPopoverShown)
     }

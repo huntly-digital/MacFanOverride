@@ -14,6 +14,9 @@ extension AppModel {
     /// once the sensors have fresh readings, so sleep doesn't silently switch the user to System Auto.
     public func didWake() {
         asleep = false
+        // Forecasts and watts from before sleep say nothing about the Mac after it.
+        forecast = ForecastTracker()
+        wattSamples = []
         wakeTask?.cancel()
         wakeTask = Task { [weak self, clock] in
             // Read here, not before the Task: the profile may be switched right after this call.

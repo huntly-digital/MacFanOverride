@@ -34,8 +34,11 @@ extension AppModel {
         guard now - lastTriggerCheck >= 10 else { return }
         lastTriggerCheck = now
         let current = activity.activity()
-        (autoScenarioID, autoReason) = current.resolve(scenarios: prefs.scenarios, autoMap: prefs.autoMap,
-                                                       learned: prefs.learnPerApp ? prefs.appScenarios : nil)
+        let learned = prefs.learnPerApp ? prefs.appScenarios : nil
+        (autoScenarioID, autoReason) = current.resolve(scenarios: prefs.scenarios, autoMap: prefs.autoMap, learned: learned)
+        lastActivity = current
+        // A game the person taught Auto a scenario for gets that scenario, not the boost.
+        gameBoost = current.isGame && current.appID.flatMap { learned?[$0] } == nil
         let match = presetStore.custom.first { preset in
             preset.options.triggers.contains { trigger in
                 switch trigger {

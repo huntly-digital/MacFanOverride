@@ -27,7 +27,12 @@ extension AppModel {
         render(lastThermalReading, isSample: false)
     }
 
-    public func ingest(power reading: PowerReading) { power = reading }
+    public func ingest(power reading: PowerReading) {
+        power = reading
+        let now = clock.uptime
+        wattSamples.removeAll { $0.time < now - 10 }
+        if let watts = reading.system { wattSamples.append((now, watts)) }
+    }
     public func ingest(heat sources: [HeatSource]) { heat = sources }
 
     /// The status layout or language may have changed: restart the trend arrow and redraw the notes.

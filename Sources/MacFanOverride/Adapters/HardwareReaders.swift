@@ -56,4 +56,9 @@ extension PowerReading {
         let system = FMReadSystemWatts(), gpu = FMReadGPUWatts()
         return PowerReading(system: system.isFinite ? system : nil, gpu: gpu.isFinite ? gpu : nil)
     }
+
+    static func readSystemOnly() -> PowerReading {
+        let system = FMReadSystemWatts()
+        return PowerReading(system: system.isFinite ? system : nil)
+    }
 }

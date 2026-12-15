@@ -72,6 +72,18 @@ public final class AppModel {
     @ObservationIgnored var lastTriggerCheck = -Double.infinity
     @ObservationIgnored var shaped: (id: String, targets: [Int?])?
     var tuneRPM: Int?
+    /// Built-in Adaptive's controller and forecast scoring; both advance only on a control tick.
+    @ObservationIgnored var controller = AdaptiveController()
+    var forecast = ForecastTracker()
+    /// Last committed stage; `adaptiveStage` hides it once Adaptive is not in control.
+    var stage: AdaptiveStage?
+    /// Last committed `AdaptiveOutput.lowPower`.
+    public internal(set) var wantsLowPower = false
+    /// Read every 10 s by `checkTriggers`.
+    @ObservationIgnored var lastActivity = Activity()
+    @ObservationIgnored var gameBoost = false
+    /// System watts of the last 10 s.
+    @ObservationIgnored var wattSamples: [(time: Double, value: Double)] = []
     @ObservationIgnored var tuneTask: Task<Void, Never>?
     @ObservationIgnored var boostTask: Task<Void, Never>?
     @ObservationIgnored var wakeTask: Task<Void, Never>?
@@ -93,6 +105,10 @@ public final class AppModel {
     public var cpu: Double? { sensors.first { $0.id == "cpu.average" }?.celsius ?? sensors.first { $0.celsius != nil }?.celsius }
     public var limits: ClosedRange<Int> { fanLimits(fans) }
     public var isAdaptive: Bool { selectedID == CoolingPreset.adaptiveID }
+    /// The shell polls system watts with the window closed only while this is true.
+    public var needsSystemWatts: Bool { isAdaptive }
+    public var adaptiveStage: AdaptiveStage? { activeID == CoolingPreset.adaptiveID ? stage : nil }
+    public var forecastError: Double? { forecast.meanError }
 
     // MARK: Scenarios
 

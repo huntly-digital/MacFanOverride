@@ -47,6 +47,7 @@ extension AppModel {
         if tune != nil, id != selectedID { cancelTune() }
         selectedID = id
         shaped = nil
+        wantsLowPower = false
         return cooling.activate(preset) { [weak self] in
             self?.liveTargets(for: preset, commit: true) ?? []
         }
@@ -126,27 +127,69 @@ extension AppModel {
     func liveTargets(for preset: CoolingPreset, commit: Bool) -> [Int?] {
         // A deleted preset has no targets, so a session it still holds goes back to macOS on the next tick.
         guard let current = presets.first(where: { $0.id == preset.id }) else { return [] }
-        var context = CoolingContext(trendPerMinute: trendPerMinute, lookAheadMinutes: Double(prefs.lookAheadMinutes))
+        let context = CoolingContext(trendPerMinute: trendPerMinute, lookAheadMinutes: Double(prefs.lookAheadMinutes))
         if current.id == CoolingPreset.adaptiveID {
             if let rpm = tuneRPM {
                 // A sweet-spot run holds every fan at one step speed.
+                if commit { (stage, wantsLowPower) = (nil, false) }
                 return fans.map { fan in fan.actual == nil ? nil : min(fan.maximum ?? rpm, max(fan.minimum ?? rpm, rpm)) }
             }
-            if let params = activeParams {
-                context.setpoint = Double(params.target)
-                context.ceiling = params.ceiling
-                context.gain = params.response.gain
-                if !params.preCool { context.lookAheadMinutes = 0.5 }
-            }
+            return adaptiveTargets(for: current, commit: commit)
         }
         let raw = current.targets(fans: fans, sensors: sensors, context: context)
         guard current.id != CoolingPreset.turbo.id else { return raw }
         let h = Double(current.options.hysteresis)
         let warmer = sensors.map { SensorReading(id: $0.id, label: $0.label, celsius: $0.celsius.map { $0 + h }) }
         let hot = current.targets(fans: fans, sensors: warmer, context: context)
-        let last = shaped?.id == current.id ? shaped?.targets ?? [] : []
-        let result = current.options.shaped(raw: raw, hot: hot, last: last)
-        if commit { shaped = (current.id, result) }
+        return shape(raw: raw, hot: hot, for: current, options: current.options, commit: commit)
+    }
+
+    private func shape(raw: [Int?], hot: [Int?], for preset: CoolingPreset, options: PresetOptions, commit: Bool) -> [Int?] {
+        let last = shaped?.id == preset.id ? shaped?.targets ?? [] : []
+        let result = options.shaped(raw: raw, hot: hot, last: last)
+        if commit { shaped = (preset.id, result) }
+        return result
+    }
+
+    /// The built-in Adaptive: the multi-signal controller on the CPU temperature, clamped to each fan's own range.
+    private func adaptiveTargets(for preset: CoolingPreset, commit: Bool) -> [Int?] {
+        guard let celsius = cpu, celsius.isFinite, celsius > 0, celsius <= 125 else {
+            if commit { (stage, wantsLowPower) = (nil, false) }
+            return fans.map { _ in nil }
+        }
+        let now = clock.uptime
+        let params = activeParams
+        let lookAhead = !prefs.forecastEnabled ? 0 : params?.preCool == false ? 0.5 : Double(prefs.lookAheadMinutes)
+        let recent = wattSamples.filter { $0.time >= now - 10 }.map(\.value)
+        let inputs = AdaptiveInputs(
+            now: now, celsius: celsius, target: Double(params?.target ?? prefs.adaptiveTarget),
+            trendPerMinute: trendPerMinute, lookAheadMinutes: lookAhead, forecastWeight: forecast.weight,
+            watts: power.system, wattsBaseline: recent.min(),
+            game: gameBoost && prefs.scenarioID == Scenario.autoID,
+            onBattery: lastActivity.onBattery, batteryPercent: lastActivity.batteryPercent,
+            lowBatteryThreshold: prefs.lowBatteryThreshold, lowPowerAllowed: prefs.lowPowerOnLowBattery,
+            scenarioCeiling: params?.ceiling ?? limits.upperBound, gain: params?.response.gain ?? 1)
+        let (output, next) = controller.evaluate(inputs, limits: limits)
+        var warmer = inputs
+        warmer.celsius += Double(preset.options.hysteresis)
+        let hotRPM = controller.evaluate(warmer, limits: limits).output.rpm
+        // Maximum means each fan's own maximum, also when the fans' common range is narrower.
+        func perFan(_ rpm: Int) -> [Int?] {
+            fans.map { fan in
+                guard let actual = fan.actual, actual >= 0, let low = fan.minimum, let high = fan.maximum,
+                      low >= 0, low < high else { return nil }
+                return rpm >= limits.upperBound ? high : min(high, max(low, rpm))
+            }
+        }
+        var options = preset.options
+        if output.quickRamp { options.ramp = .quick }
+        let result = shape(raw: perFan(output.rpm), hot: perFan(hotRPM), for: preset, options: options, commit: commit)
+        if commit {
+            controller = next
+            (stage, wantsLowPower) = (output.stage, output.lowPower)
+            let ahead = max(-15, min(15, trendPerMinute * lookAhead))
+            forecast.tick(now: now, actual: celsius, predicted: celsius + ahead, at: now + lookAhead * 60)
+        }
         return result
     }
 }
