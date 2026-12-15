@@ -185,11 +185,11 @@ public struct Scenario: Codable, Equatable, Identifiable, Sendable {
     /// Degrees added to the user's Adaptive target. Built-ins are fixed; custom ones follow the slider.
     public var targetOffset: Double {
         switch id {
-        case "gaming": return -5
+        case "gaming": return -9
         case "build": return -3
         case "efficient": return 0
         case "silent": return 6
-        default: return Double(50 - priority) / 50 * 8
+        default: return Double(50 - priority) / 50 * 14
         }
     }
 

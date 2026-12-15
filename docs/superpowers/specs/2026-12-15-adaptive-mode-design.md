@@ -71,8 +71,9 @@ Every control tick (2 s) Adaptive computes a fan target from these inputs.
 `target = settings target (default 70) + scenario offset`
 
 - Scenarios stop carrying their own absolute target; they shift the base:
-  Gaming −5, Build −3, Efficient 0, Quiet +6 (so Quiet still stays under the critical 80).
-  Custom scenarios map their priority slider to an offset the same way (priority 50 → 0, 100 → −8, 0 → +8).
+  Gaming −9, Build −3, Efficient 0, Quiet +6 (so Quiet still stays under the critical 80).
+  Custom scenarios map their priority slider to an offset the same way (priority 50 → 0, 100 → −14, 0 → +14,
+  so at the default 70: 100 → 56, 0 → 84 capped to 76).
   *Builder's call:* exact mapping, as long as built-ins land on the values above.
 - A scenario the user fine-tuned by hand (`manual == true`) keeps its absolute target.
 - The effective target is **capped at 76 °C** (whatever the setting, offset or fine-tuned value), so it always
@@ -92,8 +93,10 @@ presets decode exactly as before. *(Designer's call.)*
 
 1. **Hold.** Today's adaptive formula, with `setpoint = effective target`, plus the forecast term
    `trend × look-ahead × forecastWeight` (see Forecast) and a **load term**: when system watts rise sharply
-   (default: +30 % or more over ~10 s, above an idle floor) the fan floor jumps up at once, proportional to the
-   jump, before temperature follows. The floor decays over ~30 s once watts settle.
+   (default: +30 % or more over ~10 s, above an idle floor, and at least 8 W) the fan floor jumps up at once,
+   proportional to the jump and scaled by closeness to target (none at or below target − 10 °C, full at the
+   target), before temperature follows. A new jump never lowers a fading floor. The floor decays over ~30 s once
+   watts settle.
 2. **Push.** If temperature stays more than 3 °C above target for 60 s while the fans sit at the scenario
    ceiling, the ceiling lifts to the fans' maximum (on the adapter) or to 85 % of range (on battery).
 3. **Critical.** At **≥ 80 °C**, maximum speed immediately, regardless of ceiling, scenario or battery.
@@ -108,7 +111,7 @@ the up-ramp limit.
 
 "Game in front (or full-screen)" is its own controller input. While it is true **and the scenario came from
 Auto**, the controller applies the game boost: response *fast*, up-ramp *quick* (a per-tick override of the
-preset's stored ramp), load-term threshold halved so spikes are caught sooner; the Gaming scenario's −5 °C
+preset's stored ramp), load-term threshold halved so spikes are caught sooner; the Gaming scenario's −9 °C
 offset applies as usual. A scenario the user picked by hand, or one Auto learned for this app, wins and gets no
 boost, consistent with "a manual choice wins" elsewhere in the app. *(Designer's call.)* Steam merely running in the background no longer counts as a game by itself; Steam in front
 still does. *Builder's call:* whether to keep Steam as a scenario trigger at all, as long as a background

@@ -54,8 +54,9 @@ Adaptive holds a target temperature, 70 °C by default (change it in Settings, 6
 - **Load jump.** When power draw jumps, such as a build or a game starting, fans spin up before the temperature climbs and ease off over about 30 seconds.
 - **Push.** If the Mac stays more than 3 °C over the target for a minute with fans already at the ceiling, Adaptive pushes harder: maximum on the adapter, 85 % of the range on battery. It stops once the temperature is back at the target.
 - **80 °C means maximum.** At 80 °C the fans go to full speed whatever the scenario says, and stay there until the Mac cools to within 2 °C of the target (78 °C at most).
-- **Low battery.** At or below the threshold (25 % by default) on battery, fans are capped at 60 % of their range, except at 80 °C. Optionally Adaptive also turns on Low Power Mode while the Mac is above target, and turns it off again when you plug in or the battery recovers. It never overrides a change you make yourself.
-- **Games.** Under *Auto*, a game switches Adaptive to Gaming and uses a lower target, so the fans work harder before the Mac gets hot.
+- **Low battery.** At or below the threshold (25 % by default) on battery, fans are capped at 60 % of their range, except at 80 °C. Optionally (off by default) Adaptive also turns on Low Power Mode while the Mac is above target, and turns it off again when you plug in or the battery recovers. If you turn it off yourself, Adaptive leaves it off until the Mac has been on the adapter.
+- **Scenarios.** Each scenario shifts the target: Gaming 9 °C lower, Build 3 °C lower, Efficient unchanged, Quiet 6 °C higher. A custom scenario's priority slider shifts it by up to 14 °C either way. The target never goes above 76 °C.
+- **Games.** Under *Auto*, a game switches Adaptive to Gaming (61 °C at the default target) and responds faster, so the fans work harder before the Mac gets hot.
 
 **Safety**
 

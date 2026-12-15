@@ -11,11 +11,11 @@ struct ScenarioOffsetTests {
 
     @Test func builtInOffsets() {
         let targets = Scenario.defaults.map { $0.params(limits: limits, base: 70).target }
-        #expect(targets == [65, 67, 70, 76])
+        #expect(targets == [61, 67, 70, 76])
     }
 
     @Test func customOffsetFromPriority() {
-        #expect(custom(100).params(limits: limits, base: 70).target == 62)
+        #expect(custom(100).params(limits: limits, base: 70).target == 56)
         #expect(custom(0).params(limits: limits, base: 70).target == 76)
         #expect(custom(50).params(limits: limits, base: 70).target == 70)
     }
