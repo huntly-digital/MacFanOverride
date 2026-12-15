@@ -66,8 +66,11 @@ struct PmsetLowPowerSwitch: LowPowerSwitch {
         task.arguments = ["-b", "lowpowermode", on ? "1" : "0"]
         task.standardOutput = FileHandle.nullDevice
         task.standardError = FileHandle.nullDevice
+        let done = DispatchSemaphore(value: 0)
+        task.terminationHandler = { _ in done.signal() }
         do { try task.run() } catch { return false }
-        task.waitUntilExit()
+        // A hung pmset must not reach the 7 s watchdog; a failed revert keeps the flag and is retried.
+        guard done.wait(timeout: .now() + 2) == .success else { task.terminate(); return false }
         return task.terminationStatus == 0
     }
 }

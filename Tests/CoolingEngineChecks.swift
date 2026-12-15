@@ -38,6 +38,7 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
     func set(_ on: Bool) -> Bool {
         precondition(!on || lowPowerOwned) // the intent is durable before the switch turns on
         lowPowerSets.append(on); lowPowerOn = on
+        writes.append("lowPower:\(on)") // ordered against the fan writes
         return true
     }
     func loadLowPowerOwned() -> Bool { lowPowerOwned }
@@ -328,5 +329,31 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
         f.lowPowerOn = true; f.lowPowerOwned = true
         _ = try f.engine()
         #expect(!f.lowPowerOn && !f.lowPowerOwned)
+    }
+
+    /// Fans go back to macOS first: a slow pmset must not delay the handback.
+    @Test static func fansRestoreBeforeLowPowerRevert() throws {
+        let f = Fake(), e = try f.engine()
+        let token = apply(e, lowPower: true).lease!
+        seconds(3, e, f, token)
+        _ = e.release(sender: user, lease: token)
+        let revert = try #require(f.writes.lastIndex(of: "lowPower:false"))
+        #expect(f.writes[..<revert].contains("auto0") && f.writes[..<revert].contains("auto1"))
+        finishHandoff(e, f)
+    }
+
+    /// After a crash mid-session no pmset runs at launch; the first handback attempt comes before the revert.
+    @Test static func restartRevertsAfterFanHandback() throws {
+        let f = Fake(), e = try f.engine()
+        let token = apply(e, lowPower: true).lease!
+        seconds(3, e, f, token)
+        let relaunched = try f.engine()
+        #expect(f.lowPowerOn && f.lowPowerOwned)
+        let before = f.writes.count
+        relaunched.tick()
+        let after = Array(f.writes[before...])
+        let revert = try #require(after.firstIndex(of: "lowPower:false"))
+        #expect(after[..<revert].contains("auto0") && !f.lowPowerOn && !f.lowPowerOwned)
+        finishHandoff(relaunched, f)
     }
 }

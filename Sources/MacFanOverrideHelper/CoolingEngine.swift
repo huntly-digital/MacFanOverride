@@ -75,10 +75,7 @@ final class CoolingEngine {
 
     init(io: CoolingIO, journal: CoolingJournal, power: LowPowerSwitch, now: @escaping () -> TimeInterval) throws {
         self.io = io; self.journal = journal; self.power = power; self.now = now
-        // No session survives a restart, so Low Power Mode the helper turned on goes back off.
-        var owned = journal.loadLowPowerOwned()
-        if owned, power.set(false), (try? journal.saveLowPowerOwned(false)) != nil { owned = false }
-        lowPowerOwned = owned
+        lowPowerOwned = journal.loadLowPowerOwned()
         claims = try journal.load()
         guard claims.allSatisfy({ i, c in
             (0...1).contains(i) && i == c.original.index && [0, 3].contains(c.original.mode)
@@ -86,6 +83,8 @@ final class CoolingEngine {
         }), claims[0]?.global == nil || claims.count == 2 else {
             throw CoolingFailure.reason("The recovery journal is damaged.")
         }
+        // No session survives a restart. With fans still claimed, the first tick's abandon() reverts after the handback.
+        if claims.isEmpty { revertLowPower() }
     }
 
     private func reply(_ state: String, _ message: String, _ s: CoolingSnapshot? = nil,
@@ -441,11 +440,14 @@ final class CoolingEngine {
     func abandon() -> CoolingReply {
         let touched = claims.keys.sorted()
         client = nil; token = nil; desired = []; startDeadline = nil
-        revertLowPower() // every session end (release, failure, lease expiry, disconnect, sleep, SIGTERM) passes here
+        let result: CoolingReply
         do {
             try restore()
-            return reply("automatic", "macOS control is confirmed.", try? snapshot(), verified: touched)
-        } catch { return reply("recovery", error.localizedDescription, try? snapshot()) }
+            result = reply("automatic", "macOS control is confirmed.", try? snapshot(), verified: touched)
+        } catch { result = reply("recovery", error.localizedDescription, try? snapshot()) }
+        // Every session end (release, failure, lease expiry, disconnect, sleep, SIGTERM) passes here; fans go first.
+        revertLowPower()
+        return result
     }
 
     private func fail(_ error: Error, sender: UUID) -> CoolingReply {
