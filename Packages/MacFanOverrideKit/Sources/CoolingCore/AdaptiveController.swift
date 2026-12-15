@@ -101,15 +101,18 @@ public struct AdaptiveController: Equatable, Sendable {
         }
 
         // Load jump: raise a floor ahead of the temperature, fading over 30 s.
+        // None at or below target − 10, full at the target; a new jump never lowers a fading floor.
+        let fade = max(0, 1 - (i.now - s.floorAt) / 30)
+        var floor = lo + Int(Double(max(0, s.floorRPM - lo)) * fade)
         var jumped = false
         if let w = i.watts, let base = i.wattsBaseline {
             let jump = w / max(base, 8) - 1
-            if jump >= (i.game ? 0.15 : 0.3) {
-                s.floorRPM = at(min(1, jump) * 0.6); s.floorAt = i.now; jumped = true
+            let closeness = max(0, min(1, (i.celsius - target + 10) / 10))
+            let raised = at(min(1, jump) * 0.6 * closeness)
+            if jump >= (i.game ? 0.15 : 0.3), w - base >= 8, raised > lo {
+                floor = max(floor, raised); s.floorRPM = floor; s.floorAt = i.now; jumped = true
             }
         }
-        let fade = max(0, 1 - (i.now - s.floorAt) / 30)
-        let floor = lo + Int(Double(s.floorRPM - lo) * fade)
         let jumping = jumped || floor > lo
         if jumping { rpm = max(rpm, floor) }
 

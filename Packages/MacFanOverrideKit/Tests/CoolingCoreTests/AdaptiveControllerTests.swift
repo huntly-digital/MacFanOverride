@@ -82,9 +82,27 @@ private func eval(_ i: AdaptiveInputs, _ s: AdaptiveController = .init()) -> (ou
     #expect(later.rpm == hold.rpm)
 }
 
+@Test func coolMacIgnoresLoadJump() {
+    let o = eval(inputs(45, watts: 18, baseline: 7)).output
+    #expect(o.rpm == low)
+    #expect(o.stage == .hold)
+}
+
+@Test func smallLoadJumpNeedsAbsoluteRise() {
+    // +50 % but only 5 W: no floor.
+    #expect(eval(inputs(69, watts: 15, baseline: 10)).output.stage != .loadJump)
+}
+
+@Test func smallerJumpDoesNotLowerFadingFloor() {
+    let big = eval(inputs(69, watts: 40, baseline: 10))
+    let quiet = eval(inputs(69, now: 3, watts: 20, baseline: 20), big.next).output.rpm
+    let small = eval(inputs(69, now: 3, watts: 30, baseline: 20), big.next).output.rpm
+    #expect(small >= quiet)
+}
+
 @Test func gameHalvesJumpThreshold() {
-    #expect(eval(inputs(65, watts: 12, baseline: 10)).output.stage != .loadJump)
-    let g = eval(inputs(65, watts: 12, baseline: 10, game: true)).output
+    #expect(eval(inputs(65, watts: 50, baseline: 40)).output.stage != .loadJump)
+    let g = eval(inputs(65, watts: 50, baseline: 40, game: true)).output
     #expect(g.stage == .loadJump)
     #expect(g.quickRamp)
 }
