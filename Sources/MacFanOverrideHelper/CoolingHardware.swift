@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import IOKit.ps
 import CoolingContract
 
 struct MacCoolingIO: CoolingIO {
@@ -59,6 +60,12 @@ struct MacCoolingIO: CoolingIO {
 struct PmsetLowPowerSwitch: LowPowerSwitch {
     var isOn: Bool { ProcessInfo.processInfo.isLowPowerModeEnabled }
 
+    var onAdapter: Bool {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let source = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() else { return false }
+        return (source as String) == kIOPSACPowerValue
+    }
+
     // Fixed executable and arguments: nothing from the request reaches the command line.
     func set(_ on: Bool) -> Bool {
         let task = Process()
@@ -79,6 +86,7 @@ struct DiskCoolingJournal: CoolingJournal {
     private let dir = URL(fileURLWithPath: "/var/db/com.huntlydigital.mac-fan-override", isDirectory: true)
     private var file: URL { dir.appendingPathComponent("lease.json") }
     private var lowPowerFile: URL { dir.appendingPathComponent("lowpower") }
+    private var declinedFile: URL { dir.appendingPathComponent("lowpower-declined") }
 
     private func directory(create: Bool) throws -> Bool {
         var info = stat()
@@ -128,18 +136,23 @@ struct DiskCoolingJournal: CoolingJournal {
         guard fsync(fd) == 0 else { throw POSIXError(.EIO) }
     }
 
+    func loadLowPowerOwned() -> Bool { marker(lowPowerFile) }
+    func saveLowPowerOwned(_ owned: Bool) throws { try setMarker(lowPowerFile, owned) }
+    func loadLowPowerDeclined() -> Bool { marker(declinedFile) }
+    func saveLowPowerDeclined(_ declined: Bool) throws { try setMarker(declinedFile, declined) }
+
     // The marker's existence is the record; the directory is root-only, so nobody else can plant it.
-    func loadLowPowerOwned() -> Bool {
+    private func marker(_ file: URL) -> Bool {
         var info = stat()
-        return (try? directory(create: false)) == true && lstat(lowPowerFile.path, &info) == 0
+        return (try? directory(create: false)) == true && lstat(file.path, &info) == 0
     }
 
-    func saveLowPowerOwned(_ owned: Bool) throws {
-        guard try directory(create: owned) else { return }
-        if owned {
-            try Data().write(to: lowPowerFile, options: .atomic)
+    private func setMarker(_ file: URL, _ present: Bool) throws {
+        guard try directory(create: present) else { return }
+        if present {
+            try Data().write(to: file, options: .atomic)
         } else {
-            guard unlink(lowPowerFile.path) == 0 || errno == ENOENT else { throw POSIXError(.EIO) }
+            guard unlink(file.path) == 0 || errno == ENOENT else { throw POSIXError(.EIO) }
         }
         try syncDirectory()
     }

@@ -39,11 +39,16 @@ protocol CoolingJournal {
     /// Whether the helper turned Low Power Mode on and still owes turning it off.
     func loadLowPowerOwned() -> Bool
     func saveLowPowerOwned(_ owned: Bool) throws
+    /// Whether the user turned off Low Power Mode the helper had turned on; kept until the Mac is on the adapter.
+    func loadLowPowerDeclined() -> Bool
+    func saveLowPowerDeclined(_ declined: Bool) throws
 }
 
 /// macOS Low Power Mode on battery. The only system setting the helper changes besides the fans.
 protocol LowPowerSwitch {
     var isOn: Bool { get }
+    /// Read-only: whether the Mac draws from the power adapter.
+    var onAdapter: Bool { get }
     func set(_ on: Bool) -> Bool
 }
 
@@ -69,13 +74,13 @@ final class CoolingEngine {
     private var matches = 0
     private var sleeping = false
     private var lowPowerOwned: Bool
-    // shortcut: suppression is forgotten on helper restart, upgrade to the journal if users report it
-    private var lowPowerDeclined = false
+    private var lowPowerDeclined: Bool
     private var lastFailure: (owner: UUID, token: String, text: String, issue: CoolingIssue?, targets: [Int?], actual: [Int?])?
 
     init(io: CoolingIO, journal: CoolingJournal, power: LowPowerSwitch, now: @escaping () -> TimeInterval) throws {
         self.io = io; self.journal = journal; self.power = power; self.now = now
         lowPowerOwned = journal.loadLowPowerOwned()
+        lowPowerDeclined = journal.loadLowPowerDeclined()
         claims = try journal.load()
         guard claims.allSatisfy({ i, c in
             (0...1).contains(i) && i == c.original.index && [0, 3].contains(c.original.mode)
@@ -232,15 +237,27 @@ final class CoolingEngine {
 
     // Turns Low Power Mode on only when it is off and nobody declined it; never touches the user's own.
     private func updateLowPower(_ wanted: Bool) {
-        guard wanted else { lowPowerDeclined = false; revertLowPower(); return }
+        clearDeclineOnAdapter()
+        guard wanted else { revertLowPower(); return }
         if lowPowerOwned {
             // Off by hand while ours: write the battery profile off too, so the flag can be dropped without a leftover.
-            if !power.isOn { revertLowPower(); lowPowerDeclined = true }
+            if !power.isOn {
+                revertLowPower()
+                lowPowerDeclined = true
+                try? journal.saveLowPowerDeclined(true) // unsaved, it still holds until the helper restarts
+            }
             return
         }
         guard !lowPowerDeclined, !power.isOn, (try? journal.saveLowPowerOwned(true)) != nil else { return }
         lowPowerOwned = true
-        if !power.set(true) { revertLowPower() }
+        // A failed switch keeps the marker: the session end reverts, so this request runs pmset only once.
+        _ = power.set(true)
+    }
+
+    // The app's false wish has many causes; only the helper's own adapter reading ends a decline.
+    private func clearDeclineOnAdapter() {
+        guard lowPowerDeclined, power.onAdapter, (try? journal.saveLowPowerDeclined(false)) != nil else { return }
+        lowPowerDeclined = false
     }
 
     private func revertLowPower() {
@@ -330,7 +347,8 @@ final class CoolingEngine {
     }
 
     func tick() {
-        guard !claims.isEmpty else { return }
+        // Between sessions only: during one, applies check it, and nothing runs ahead of a fan handback.
+        guard !claims.isEmpty else { clearDeclineOnAdapter(); return }
         guard let sender = client else { _ = abandon(); return }
         guard now() < leaseDeadline else {
             _ = fail(CoolingFailure.control(.leaseExpired), sender: sender)

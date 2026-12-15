@@ -14,7 +14,8 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
     var modeDelay = 0.0, targetDelay = 0.0
     private var pending = [(at: Double, run: () -> Void)]()
     var writes = [String]()
-    var lowPowerOn = false, lowPowerOwned = false, lowPowerSets = [Bool]()
+    var lowPowerOn = false, lowPowerOwned = false, lowPowerDeclined = false, lowPowerSets = [Bool]()
+    var onAdapter = false, failLowPowerOn = false
     var checkpoints = [(records: [Int: CoolingClaim], fans: [CoolingFan], flag: Bool)]()
 
     func snapshot() throws -> CoolingSnapshot {
@@ -37,14 +38,21 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
     var isOn: Bool { lowPowerOn }
     func set(_ on: Bool) -> Bool {
         precondition(!on || lowPowerOwned) // the intent is durable before the switch turns on
-        lowPowerSets.append(on); lowPowerOn = on
+        lowPowerSets.append(on)
         writes.append("lowPower:\(on)") // ordered against the fan writes
+        if on && failLowPowerOn { return false }
+        lowPowerOn = on
         return true
     }
     func loadLowPowerOwned() -> Bool { lowPowerOwned }
     func saveLowPowerOwned(_ owned: Bool) throws {
         if failSave { throw CoolingFailure.reason("disk") }
         lowPowerOwned = owned
+    }
+    func loadLowPowerDeclined() -> Bool { lowPowerDeclined }
+    func saveLowPowerDeclined(_ declined: Bool) throws {
+        if failSave { throw CoolingFailure.reason("disk") }
+        lowPowerDeclined = declined
     }
     func update(_ i: Int, mode: Int? = nil, target: Int? = nil, actual: Int? = nil) {
         let f = fans[i]
@@ -309,19 +317,63 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
         #expect(f.lowPowerOn && f.lowPowerSets.isEmpty)
     }
 
-    @Test static func manualOffIsNotFought() throws {
+    /// Starts a session that turns Low Power Mode on, which the user then turns off by hand.
+    fileprivate static func declined() throws -> (Fake, CoolingEngine, String) {
         let f = Fake(), e = try f.engine()
         let token = apply(e, lowPower: true).lease!
         f.lowPowerOn = false // the user turns it off by hand
         _ = apply(e, 3000, 3000, token, lowPower: true)
-        #expect(!f.lowPowerOn && !f.lowPowerOwned)
+        #expect(!f.lowPowerOn && !f.lowPowerOwned && f.lowPowerDeclined)
+        return (f, e, token)
+    }
+
+    @Test static func manualOffIsNotFought() throws {
+        let (f, e, token) = try declined()
         _ = apply(e, 3000, 3000, token, lowPower: true)
         #expect(!f.lowPowerOn)
-        _ = apply(e, 3000, 3000, token, lowPower: false)
-        _ = apply(e, 3000, 3000, token, lowPower: true)
-        #expect(f.lowPowerOn && f.lowPowerOwned)
         handoff(e, f, token)
         #expect(!f.lowPowerOn && !f.lowPowerOwned)
+    }
+
+    /// The app sends a false wish for many reasons besides charging; only the adapter clears a decline.
+    @Test static func declineSurvivesFalseWish() throws {
+        let (f, e, token) = try declined()
+        _ = apply(e, 3000, 3000, token, lowPower: false)
+        _ = apply(e, 3000, 3000, token, lowPower: true)
+        #expect(!f.lowPowerOn && f.lowPowerDeclined)
+        handoff(e, f, token)
+    }
+
+    @Test static func declineSurvivesRestart() throws {
+        let (f, e, token) = try declined()
+        handoff(e, f, token)
+        let relaunched = try f.engine()
+        let next = apply(relaunched, lowPower: true).lease!
+        #expect(!f.lowPowerOn && f.lowPowerDeclined)
+        handoff(relaunched, f, next)
+    }
+
+    @Test static func declineClearsOnAdapter() throws {
+        let (f, e, token) = try declined()
+        handoff(e, f, token)
+        f.onAdapter = true
+        e.tick() // also with no session running
+        #expect(!f.lowPowerDeclined)
+        f.onAdapter = false
+        let next = apply(e, lowPower: true).lease!
+        #expect(f.lowPowerOn && f.lowPowerOwned)
+        handoff(e, f, next)
+        #expect(!f.lowPowerOn && !f.lowPowerOwned)
+    }
+
+    /// A failed pmset is not followed by a second one on the same request; the marker stays for the session end.
+    @Test static func failedSwitchOnRevertsAtSessionEnd() throws {
+        let f = Fake(), e = try f.engine()
+        f.failLowPowerOn = true
+        let token = apply(e, lowPower: true).lease!
+        #expect(f.lowPowerSets == [true] && f.lowPowerOwned)
+        handoff(e, f, token)
+        #expect(f.lowPowerSets == [true, false] && !f.lowPowerOwned)
     }
 
     @Test static func startupCleansUpAfterCrash() throws {
