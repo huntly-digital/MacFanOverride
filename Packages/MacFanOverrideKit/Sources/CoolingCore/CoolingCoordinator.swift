@@ -4,7 +4,7 @@ import Foundation
 public protocol CoolingChannel: AnyObject, Sendable {
     func status() async throws -> CoolingReply
     func qualify(fan: Int) async throws -> CoolingReply
-    func apply(_ targets: [Int?], lease: String?) async throws -> CoolingReply
+    func apply(_ targets: [Int?], lease: String?, lowPower: Bool) async throws -> CoolingReply
     func heartbeat(lease: String) async throws -> CoolingReply
     func release(lease: String) async throws -> CoolingReply
     func disconnect()
@@ -18,6 +18,7 @@ public final class CoolingCoordinator {
         let preset: CoolingPreset
         let targets: [Int?]
         let lease: String
+        let lowPower: Bool
     }
 
     private enum Intent {
@@ -27,7 +28,7 @@ public final class CoolingCoordinator {
 
     private enum Request {
         case status
-        case apply(CoolingPreset, [Int?], String?)
+        case apply(CoolingPreset, [Int?], String?, Bool)
         case heartbeat(Session)
         case release(String)
         case qualify(Int)
@@ -61,6 +62,8 @@ public final class CoolingCoordinator {
     private var attemptedUpdate = false
     private var updateError: LocalizedStringResource?
     public var onChange: (() -> Void)?
+    /// Low Power Mode wish sent with each apply; a change re-applies the live session.
+    public var lowPower = false
     public var onActivationFailure: (() -> Void)?
     /// Fans that had followed their targets stopped doing so and the helper ended the session, e.g. "F1 0 → 2900".
     public var onFanStall: ((String) -> Void)?
@@ -257,7 +260,7 @@ public final class CoolingCoordinator {
         }
         if pending != nil { return L("Waiting for the helper…") }
         switch running {
-        case .apply(let preset, _, _): return L("Applying profile · ") + preset.displayName
+        case .apply(let preset, _, _, _): return L("Applying profile · ") + preset.displayName
         case .release: return L("Returning control to macOS…")
         default: break
         }
@@ -434,7 +437,7 @@ public final class CoolingCoordinator {
                 return true
             }
             guard pairedControl || required.allSatisfy(reply.qualified.contains) else { qualificationNotice(); return false }
-            start(.apply(preset, targets, session?.lease), forUser: true)
+            start(.apply(preset, targets, session?.lease, lowPower), forUser: true)
         }
         return true
     }
@@ -455,8 +458,8 @@ public final class CoolingCoordinator {
             if !permitted(session.preset, targets) {
                 start(.release(session.lease))
                 notice = "Readings are stale. Handoff to macOS was requested."
-            } else if targets != session.targets && reply?.state != "starting" {
-                start(.apply(session.preset, targets, session.lease))
+            } else if (targets != session.targets || lowPower != session.lowPower) && reply?.state != "starting" {
+                start(.apply(session.preset, targets, session.lease, lowPower))
             } else {
                 start(.heartbeat(session))
             }
@@ -467,7 +470,7 @@ public final class CoolingCoordinator {
 
     public func retirePreset(_ id: String) {
         if case .activate(let preset, _) = pending, preset.id == id { pending = nil }
-        if case .apply(let preset, _, _) = running, preset.id == id { disconnect(); return }
+        if case .apply(let preset, _, _, _) = running, preset.id == id { disconnect(); return }
         if session?.preset.id == id { disconnect() }
     }
 
@@ -486,7 +489,8 @@ public final class CoolingCoordinator {
                 switch operation {
                 case .status: result = try await channel.status()
                 case .qualify(let index): result = try await channel.qualify(fan: index)
-                case .apply(_, let targets, let lease): result = try await channel.apply(targets, lease: lease)
+                case .apply(_, let targets, let lease, let lowPower):
+                    result = try await channel.apply(targets, lease: lease, lowPower: lowPower)
                 case .heartbeat(let s): result = try await channel.heartbeat(lease: s.lease)
                 case .release(let token): result = try await channel.release(lease: token)
                 }
@@ -509,7 +513,7 @@ public final class CoolingCoordinator {
                 var failed = false
                 if forUser && pending == nil {
                     switch operation {
-                    case .apply(let preset, _, _): failed = activeProfileID != preset.id && startingProfileID != preset.id
+                    case .apply(let preset, _, _, _): failed = activeProfileID != preset.id && startingProfileID != preset.id
                     case .release: failed = activeProfileID != CoolingPreset.system.id && result.state != "recovery"
                     case .status: failed = activeProfileID != CoolingPreset.system.id
                     default: break
@@ -632,9 +636,9 @@ public final class CoolingCoordinator {
         lastReadback = now()
         if result.state == "confirmed" || result.state == "starting" {
             let candidate: Session?
-            if case let .apply(preset, targets, oldToken) = operation {
+            if case let .apply(preset, targets, oldToken, lowPower) = operation {
                 if let token = result.lease, !token.isEmpty, oldToken == nil || oldToken == token {
-                    candidate = Session(preset: preset, targets: targets, lease: token)
+                    candidate = Session(preset: preset, targets: targets, lease: token, lowPower: lowPower)
                 } else { candidate = nil }
             } else { candidate = previous }
             if case .release = operation {
@@ -656,7 +660,7 @@ public final class CoolingCoordinator {
                     return
                 }
             }
-            if case .apply(let requested, _, _) = operation, let previous,
+            if case .apply(let requested, _, _, _) = operation, let previous,
                manualFans(requested).contains(where: waitingFans.contains), confirmed(previous, by: result) {
                 // The new profile could not start. The helper still confirms our existing lease and targets.
                 session = previous

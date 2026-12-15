@@ -48,6 +48,8 @@ extension AppModel {
         selectedID = id
         shaped = nil
         wantsLowPower = false
+        // A new profile's first apply must not carry Adaptive's last wish.
+        if id != CoolingPreset.adaptiveID { cooling.lowPower = false }
         return cooling.activate(preset) { [weak self] in
             self?.liveTargets(for: preset, commit: true) ?? []
         }

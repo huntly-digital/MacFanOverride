@@ -44,9 +44,11 @@ public struct CoolingRequest: Codable, Sendable {
     public let version: Int
     public let targets: [Int?]
     public let lease: String?
+    /// Low Power Mode wish; nil from an older app means no change wanted. An older helper ignores the key.
+    public let lowPower: Bool?
 
-    public init(version: Int, targets: [Int?], lease: String?) {
-        (self.version, self.targets, self.lease) = (version, targets, lease)
+    public init(version: Int, targets: [Int?], lease: String?, lowPower: Bool? = nil) {
+        (self.version, self.targets, self.lease, self.lowPower) = (version, targets, lease, lowPower)
     }
 }
 

@@ -30,6 +30,15 @@ import CoolingContract
     #expect(String(decoding: try encoder.encode(reply), as: UTF8.self) == expectedReply)
 }
 
+/// An older app sends no `lowPower`: the helper reads it as "no change wanted".
+@Test func requestWithoutLowPowerDecodes() throws {
+    let old = try JSONDecoder().decode(CoolingRequest.self, from: Data(#"{"lease":"L1","targets":[2000,null],"version":1}"#.utf8))
+    #expect(old.lowPower == nil && old.targets == [2000, nil])
+    let wish = CoolingRequest(version: 1, targets: [2000, 2000], lease: nil, lowPower: true)
+    let back = try JSONDecoder().decode(CoolingRequest.self, from: try JSONEncoder().encode(wish))
+    #expect(back.lowPower == true)
+}
+
 /// The helper puts this text into CoolingReply.message; diagnostics and `--helper-status` show it as is.
 @Test func failureTextForControlIssueIsAnEnglishSentence() {
     #expect(CoolingFailure.control(.leaseExpired).errorDescription == "The helper lost contact with the app.")

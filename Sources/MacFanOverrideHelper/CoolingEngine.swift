@@ -36,12 +36,21 @@ struct CoolingClaim: Codable {
 protocol CoolingJournal {
     func load() throws -> [Int: CoolingClaim]
     func save(_ records: [Int: CoolingClaim]) throws
+    /// Whether the helper turned Low Power Mode on and still owes turning it off.
+    func loadLowPowerOwned() -> Bool
+    func saveLowPowerOwned(_ owned: Bool) throws
+}
+
+/// macOS Low Power Mode on battery. The only system setting the helper changes besides the fans.
+protocol LowPowerSwitch {
+    var isOn: Bool { get }
+    func set(_ on: Bool) -> Bool
 }
 
 // All commands, timers, connection invalidations and sleep events use the daemon's
 // serial hardware queue. Its independent watchdog restarts a stalled helper.
 final class CoolingEngine {
-    private let io: CoolingIO, journal: CoolingJournal
+    private let io: CoolingIO, journal: CoolingJournal, power: LowPowerSwitch
     private let now: () -> TimeInterval
     private var claims: [Int: CoolingClaim]
     private var client: UUID?, token: String?
@@ -59,10 +68,17 @@ final class CoolingEngine {
     private var cleanSamples = 0
     private var matches = 0
     private var sleeping = false
+    private var lowPowerOwned: Bool
+    // shortcut: suppression is forgotten on helper restart, upgrade to the journal if users report it
+    private var lowPowerDeclined = false
     private var lastFailure: (owner: UUID, token: String, text: String, issue: CoolingIssue?, targets: [Int?], actual: [Int?])?
 
-    init(io: CoolingIO, journal: CoolingJournal, now: @escaping () -> TimeInterval) throws {
-        self.io = io; self.journal = journal; self.now = now
+    init(io: CoolingIO, journal: CoolingJournal, power: LowPowerSwitch, now: @escaping () -> TimeInterval) throws {
+        self.io = io; self.journal = journal; self.power = power; self.now = now
+        // No session survives a restart, so Low Power Mode the helper turned on goes back off.
+        var owned = journal.loadLowPowerOwned()
+        if owned, power.set(false), (try? journal.saveLowPowerOwned(false)) != nil { owned = false }
+        lowPowerOwned = owned
         claims = try journal.load()
         guard claims.allSatisfy({ i, c in
             (0...1).contains(i) && i == c.original.index && [0, 3].contains(c.original.mode)
@@ -210,8 +226,27 @@ final class CoolingEngine {
                 }
             }
             leaseDeadline = now() + 8
+            if let wish = r.lowPower { updateLowPower(wish) }
             return status(sender)
         } catch { return fail(error, sender: sender) }
+    }
+
+    // Turns Low Power Mode on only when it is off and nobody declined it; never touches the user's own.
+    private func updateLowPower(_ wanted: Bool) {
+        guard wanted else { lowPowerDeclined = false; revertLowPower(); return }
+        if lowPowerOwned {
+            // Off by hand while ours: write the battery profile off too, so the flag can be dropped without a leftover.
+            if !power.isOn { revertLowPower(); lowPowerDeclined = true }
+            return
+        }
+        guard !lowPowerDeclined, !power.isOn, (try? journal.saveLowPowerOwned(true)) != nil else { return }
+        lowPowerOwned = true
+        if !power.set(true) { revertLowPower() }
+    }
+
+    private func revertLowPower() {
+        guard lowPowerOwned, power.set(false), (try? journal.saveLowPowerOwned(false)) != nil else { return }
+        lowPowerOwned = false
     }
 
     private func begin(_ s: CoolingSnapshot, speeds: [Int], sender: UUID) throws {
@@ -406,6 +441,7 @@ final class CoolingEngine {
     func abandon() -> CoolingReply {
         let touched = claims.keys.sorted()
         client = nil; token = nil; desired = []; startDeadline = nil
+        revertLowPower() // every session end (release, failure, lease expiry, disconnect, sleep, SIGTERM) passes here
         do {
             try restore()
             return reply("automatic", "macOS control is confirmed.", try? snapshot(), verified: touched)

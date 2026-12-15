@@ -56,9 +56,26 @@ struct MacCoolingIO: CoolingIO {
     }
 }
 
+struct PmsetLowPowerSwitch: LowPowerSwitch {
+    var isOn: Bool { ProcessInfo.processInfo.isLowPowerModeEnabled }
+
+    // Fixed executable and arguments: nothing from the request reaches the command line.
+    func set(_ on: Bool) -> Bool {
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+        task.arguments = ["-b", "lowpowermode", on ? "1" : "0"]
+        task.standardOutput = FileHandle.nullDevice
+        task.standardError = FileHandle.nullDevice
+        do { try task.run() } catch { return false }
+        task.waitUntilExit()
+        return task.terminationStatus == 0
+    }
+}
+
 struct DiskCoolingJournal: CoolingJournal {
     private let dir = URL(fileURLWithPath: "/var/db/com.huntlydigital.mac-fan-override", isDirectory: true)
     private var file: URL { dir.appendingPathComponent("lease.json") }
+    private var lowPowerFile: URL { dir.appendingPathComponent("lowpower") }
 
     private func directory(create: Bool) throws -> Bool {
         var info = stat()
@@ -98,9 +115,29 @@ struct DiskCoolingJournal: CoolingJournal {
             defer { close(fd) }
             guard fsync(fd) == 0 else { throw POSIXError(.EIO) }
         }
+        try syncDirectory()
+    }
+
+    private func syncDirectory() throws {
         let fd = open(dir.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
         guard fd >= 0 else { throw POSIXError(.EIO) }
         defer { close(fd) }
         guard fsync(fd) == 0 else { throw POSIXError(.EIO) }
+    }
+
+    // The marker's existence is the record; the directory is root-only, so nobody else can plant it.
+    func loadLowPowerOwned() -> Bool {
+        var info = stat()
+        return (try? directory(create: false)) == true && lstat(lowPowerFile.path, &info) == 0
+    }
+
+    func saveLowPowerOwned(_ owned: Bool) throws {
+        guard try directory(create: owned) else { return }
+        if owned {
+            try Data().write(to: lowPowerFile, options: .atomic)
+        } else {
+            guard unlink(lowPowerFile.path) == 0 || errno == ENOENT else { throw POSIXError(.EIO) }
+        }
+        try syncDirectory()
     }
 }

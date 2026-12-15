@@ -22,6 +22,7 @@ actor ScriptedChannel: CoolingChannel {
     private var overheated = false
     private var held: [Int: Int] = [:]
     private(set) var applied: [[Int?]] = []
+    private(set) var lowPowers: [Bool] = []
     private(set) var releases = 0
     private let disconnectCount = Locked(0)
     nonisolated var disconnects: Int { disconnectCount.value }
@@ -79,8 +80,9 @@ actor ScriptedChannel: CoolingChannel {
         qualifyCalls.append(fan)
         return reply("automatic")
     }
-    func apply(_ targets: [Int?], lease: String?) async throws -> CoolingReply {
+    func apply(_ targets: [Int?], lease: String?, lowPower: Bool) async throws -> CoolingReply {
         applied.append(targets)
+        lowPowers.append(lowPower)
         if rejecting { return reply("rejected", issue: .targetRejected) }
         state.withLock { $0 = State(live: (targets, lease ?? UUID().uuidString, $0.live?.startingSince)) }
         return current()

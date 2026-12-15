@@ -2,7 +2,7 @@ import Foundation
 import Testing
 import CoolingContract
 
-private final class Fake: CoolingIO, CoolingJournal {
+private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
     var supportsPairedControl = true
     var fans = (0...1).map { CoolingFan(index: $0, mode: 3, target: 0, actual: 0, minimum: 1000, maximum: 4000) }
     var records = [Int: CoolingClaim]()
@@ -14,6 +14,7 @@ private final class Fake: CoolingIO, CoolingJournal {
     var modeDelay = 0.0, targetDelay = 0.0
     private var pending = [(at: Double, run: () -> Void)]()
     var writes = [String]()
+    var lowPowerOn = false, lowPowerOwned = false, lowPowerSets = [Bool]()
     var checkpoints = [(records: [Int: CoolingClaim], fans: [CoolingFan], flag: Bool)]()
 
     func snapshot() throws -> CoolingSnapshot {
@@ -32,6 +33,17 @@ private final class Fake: CoolingIO, CoolingJournal {
         if failSave { throw CoolingFailure.reason("disk") }
         records = next
         checkpoints.append((records, fans, diagnostic))
+    }
+    var isOn: Bool { lowPowerOn }
+    func set(_ on: Bool) -> Bool {
+        precondition(!on || lowPowerOwned) // the intent is durable before the switch turns on
+        lowPowerSets.append(on); lowPowerOn = on
+        return true
+    }
+    func loadLowPowerOwned() -> Bool { lowPowerOwned }
+    func saveLowPowerOwned(_ owned: Bool) throws {
+        if failSave { throw CoolingFailure.reason("disk") }
+        lowPowerOwned = owned
     }
     func update(_ i: Int, mode: Int? = nil, target: Int? = nil, actual: Int? = nil) {
         let f = fans[i]
@@ -71,14 +83,15 @@ private final class Fake: CoolingIO, CoolingJournal {
         sent("flag:\(enabled)")
         return enabled ? !enableRejected : !failClear
     }
-    func engine() throws -> CoolingEngine { try CoolingEngine(io: self, journal: self, now: { self.time }) }
+    func engine() throws -> CoolingEngine { try CoolingEngine(io: self, journal: self, power: self, now: { self.time }) }
 }
 
 // shortcut: assertions are still precondition, so a failure crashes the test run; move to #expect when touching a check.
 @Suite(.serialized) enum CoolingEngineChecks {
     static let user = UUID(), other = UUID()
-    static func apply(_ e: CoolingEngine, _ a: Int? = 3000, _ b: Int? = 3000, _ token: String? = nil) -> CoolingReply {
-        e.apply(.init(version: 1, targets: [a, b], lease: token), sender: user)
+    static func apply(_ e: CoolingEngine, _ a: Int? = 3000, _ b: Int? = 3000, _ token: String? = nil,
+                      lowPower: Bool? = nil) -> CoolingReply {
+        e.apply(.init(version: 1, targets: [a, b], lease: token, lowPower: lowPower), sender: user)
     }
     fileprivate static func seconds(_ count: Int, _ e: CoolingEngine, _ f: Fake, _ token: String) {
         for _ in 0..<count { f.time += 1; e.tick(); _ = e.heartbeat(sender: user, lease: token) }
@@ -266,4 +279,54 @@ private final class Fake: CoolingIO, CoolingJournal {
         print("PASS hot silicon allows only speeds at or above macOS, critical only maximum, missing sensors refuse")
     }
 
+    @Test static func lowPowerTurnsOnAndIsOwned() throws {
+        let f = Fake(), e = try f.engine()
+        let token = apply(e, lowPower: true).lease!
+        #expect(f.lowPowerOn && f.lowPowerOwned)
+        _ = apply(e, 3000, 3000, token) // an older app sends no wish: no change
+        #expect(f.lowPowerOn && f.lowPowerOwned)
+        handoff(e, f, token)
+        #expect(!f.lowPowerOn && !f.lowPowerOwned)
+    }
+
+    @Test static func leaseExpiryRevertsOwnedLowPower() throws {
+        let f = Fake(), e = try f.engine()
+        _ = apply(e, lowPower: true)
+        #expect(f.lowPowerOn)
+        f.time += 9; e.tick()
+        #expect(!f.lowPowerOn && !f.lowPowerOwned)
+        finishHandoff(e, f)
+    }
+
+    @Test static func notOwnedIsNeverReverted() throws {
+        let f = Fake(), e = try f.engine()
+        f.lowPowerOn = true // the user's own
+        let token = apply(e, lowPower: true).lease!
+        #expect(f.lowPowerOn && !f.lowPowerOwned)
+        _ = apply(e, 3000, 3000, token, lowPower: false)
+        handoff(e, f, token)
+        #expect(f.lowPowerOn && f.lowPowerSets.isEmpty)
+    }
+
+    @Test static func manualOffIsNotFought() throws {
+        let f = Fake(), e = try f.engine()
+        let token = apply(e, lowPower: true).lease!
+        f.lowPowerOn = false // the user turns it off by hand
+        _ = apply(e, 3000, 3000, token, lowPower: true)
+        #expect(!f.lowPowerOn && !f.lowPowerOwned)
+        _ = apply(e, 3000, 3000, token, lowPower: true)
+        #expect(!f.lowPowerOn)
+        _ = apply(e, 3000, 3000, token, lowPower: false)
+        _ = apply(e, 3000, 3000, token, lowPower: true)
+        #expect(f.lowPowerOn && f.lowPowerOwned)
+        handoff(e, f, token)
+        #expect(!f.lowPowerOn && !f.lowPowerOwned)
+    }
+
+    @Test static func startupCleansUpAfterCrash() throws {
+        let f = Fake()
+        f.lowPowerOn = true; f.lowPowerOwned = true
+        _ = try f.engine()
+        #expect(!f.lowPowerOn && !f.lowPowerOwned)
+    }
 }

@@ -6,6 +6,8 @@ extension AppModel {
     /// tells the coordinator whether anyone is looking.
     public func tick(visible: Bool) {
         checkTriggers()
+        // Only the built-in Adaptive's own applies carry the wish; it outlives a session otherwise.
+        cooling.lowPower = selectedID == CoolingPreset.adaptiveID && wantsLowPower
         cooling.tick(presetTargets: { liveTargets(for: $0, commit: true) }, visible: visible)
         coolingRevision += 1 // `activeID` expires by age without `cooling.onChange`
     }

@@ -90,4 +90,28 @@ struct AdaptiveModelTests {
         await tick(model) { !model.wantsLowPower }
         #expect(!model.wantsLowPower)
     }
+
+    @MainActor @Test func lowPowerChangeReapplies() async {
+        let (model, channel, _, activity, _) = makeModel()
+        activity.current = Activity(onBattery: true, batteryPercent: 20)
+        model.ingest(fans: twoFans)
+        model.ingest(thermals: cpu(72))
+        await connect(model)
+        model.select(profile: CoolingPreset.adaptiveID)
+        await waitUntil { model.activeID == CoolingPreset.adaptiveID }
+        model.choose(scenario: "efficient")
+        await tick(model) { model.activeID == CoolingPreset.adaptiveID }
+        let before = await channel.applied.count
+        let targets = await channel.applied.last
+        #expect(await channel.lowPowers.last == false)
+        model.prefs.lowPowerOnLowBattery = true
+        for _ in 0..<200 where await channel.lowPowers.last != true {
+            model.tick(visible: true)
+            try? await Task.sleep(nanoseconds: 5_000_000)
+        }
+        #expect(await channel.lowPowers.last == true)
+        let applied = await channel.applied
+        // Re-applied for the wish alone: the targets are the ones already sent.
+        #expect(applied.count > before && applied.last == targets)
+    }
 }

@@ -165,7 +165,8 @@ private func coolingPowerChanged(_ token: Int, _ sleeping: Bool) { powerService?
         guard geteuid() == 0 else { exit(77) }
         do {
             let requirement = try coolingPeerRequirement(identifier: coolingAppID)
-            let engine = try CoolingEngine(io: MacCoolingIO(), journal: DiskCoolingJournal(), now: monotonicSeconds)
+            let engine = try CoolingEngine(io: MacCoolingIO(), journal: DiskCoolingJournal(), power: PmsetLowPowerSwitch(),
+                                           now: monotonicSeconds)
             let delegate = CoolingService(engine: engine)
             powerService = delegate
             guard MFWatchPower(coolingPowerChanged) else { exit(69) }

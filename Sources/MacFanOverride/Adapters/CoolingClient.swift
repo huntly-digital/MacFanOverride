@@ -100,8 +100,8 @@ final class CoolingClient: Sendable {
     }
     func status() async throws -> CoolingReply { try await send { $0.status(withReply: $1) } }
     func qualify(fan: Int) async throws -> CoolingReply { try await send { $0.qualify(fan: fan, withReply: $1) } }
-    func apply(_ targets: [Int?], lease: String? = nil) async throws -> CoolingReply {
-        let request = try JSONEncoder().encode(CoolingRequest(version: 1, targets: targets, lease: lease))
+    func apply(_ targets: [Int?], lease: String? = nil, lowPower: Bool) async throws -> CoolingReply {
+        let request = try JSONEncoder().encode(CoolingRequest(version: 1, targets: targets, lease: lease, lowPower: lowPower))
         return try await send { $0.apply(request: request, withReply: $1) }
     }
     func heartbeat(lease: String) async throws -> CoolingReply { try await send { $0.heartbeat(lease: lease, withReply: $1) } }

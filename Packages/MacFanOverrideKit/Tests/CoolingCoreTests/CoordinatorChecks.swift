@@ -14,7 +14,7 @@ private actor FakeChannel: CoolingChannel {
     }
     func status() async throws -> CoolingReply { try await submit(.status) }
     func qualify(fan: Int) async throws -> CoolingReply { try await submit(.qualify(fan)) }
-    func apply(_ targets: [Int?], lease: String?) async throws -> CoolingReply { try await submit(.apply(targets, lease)) }
+    func apply(_ targets: [Int?], lease: String?, lowPower: Bool) async throws -> CoolingReply { try await submit(.apply(targets, lease)) }
     func heartbeat(lease: String) async throws -> CoolingReply { try await submit(.heartbeat(lease)) }
     func release(lease: String) async throws -> CoolingReply { try await submit(.release(lease)) }
     func expect(_ call: Call) async throws {
