@@ -120,3 +120,5 @@ xcuserdata
 !*.xcworkspace/contents.xcworkspacedata
 /*.gcno
 **/xcshareddata/WorkspaceSettings.xcsettings
+# Superpowers plan workspaces and brainstorm sessions
+.superpowers/
