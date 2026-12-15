@@ -214,7 +214,7 @@ private struct ProfileRow: View {
                 }
                 .buttonStyle(.plain).padding(.trailing, 3)
                 .help(L("Scenarios"))
-                .accessibilityLabel(L("Adaptive AI scenarios"))
+                .accessibilityLabel(L("Adaptive scenarios"))
             } else if !preset.isBuiltIn {
                 Button { model.edit(preset.id) } label: {
                     Image(systemName: "pencil").font(.ui(11.5, .semibold))

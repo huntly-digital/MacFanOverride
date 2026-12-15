@@ -188,12 +188,12 @@
         }
       }
     },
-    "Adaptive AI scenarios": {
+    "Adaptive scenarios": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Сценарии Adaptive AI"
+            "value": "Сценарии Adaptive"
           }
         }
       }
@@ -921,6 +921,26 @@
         }
       }
     },
+    "Forecast": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогноз"
+          }
+        }
+      }
+    },
+    "Forecast accuracy": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Точность прогноза"
+          }
+        }
+      }
+    },
     "Forecast keeps running so you can compare": {
       "localizations": {
         "ru": {
@@ -1141,6 +1161,16 @@
         }
       }
     },
+    "Learning…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Обучение…"
+          }
+        }
+      }
+    },
     "Left": {
       "localizations": {
         "ru": {
@@ -1187,6 +1217,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Прогноз вперёд"
+          }
+        }
+      }
+    },
+    "Low Power Mode on low battery": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Режим энергосбережения при низком заряде"
+          }
+        }
+      }
+    },
+    "Low battery threshold": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Порог низкого заряда"
           }
         }
       }
@@ -2254,6 +2304,16 @@
         }
       }
     },
+    "Target temperature": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Целевая температура"
+          }
+        }
+      }
+    },
     "Temp": {
       "localizations": {
         "ru": {
@@ -2476,12 +2536,12 @@
         }
       }
     },
-    "Until it is installed, macOS drives the fans and Adaptive AI only advises.": {
+    "Until it is installed, macOS drives the fans and Adaptive only advises.": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пока он не установлен, вентиляторами управляет macOS, а Adaptive AI только советует."
+            "value": "Пока он не установлен, вентиляторами управляет macOS, а Adaptive только советует."
           }
         }
       }
@@ -2751,6 +2811,16 @@
     },
     "±%lld°": {
       "shouldTranslate": false
+    },
+    "±%lld° over the last 30 min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "±%lld° за последние 30 мин"
+          }
+        }
+      }
     },
     "Русский": {
       "shouldTranslate": false

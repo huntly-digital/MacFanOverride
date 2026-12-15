@@ -2,7 +2,7 @@ import CoolingApp
 import SwiftUI
 import CoolingCore
 
-/// Adaptive AI scenarios: how much the controller trades noise for cooling (V3 design).
+/// Adaptive scenarios: how much the controller trades noise for cooling (V3 design).
 struct ScenariosView: View {
     @Environment(AppModel.self) private var model
 
@@ -20,7 +20,7 @@ struct ScenariosView: View {
                 .keyboardShortcut(.cancelAction)
                 .accessibilityLabel(L("Back to dashboard"))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L("Adaptive AI scenarios")).font(.ui(17, .bold)).accessibilityAddTraits(.isHeader)
+                    Text(L("Adaptive scenarios")).font(.ui(17, .bold)).accessibilityAddTraits(.isHeader)
                     Text(L("Each scenario sets how much the AI trades noise for cooling."))
                         .font(.ui(11.5)).foregroundStyle(Tone.text2)
                 }

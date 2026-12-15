@@ -114,3 +114,17 @@ private func eval(_ i: AdaptiveInputs, _ s: AdaptiveController = .init()) -> (ou
     #expect(eval(inputs(68, trend: 3, lookAhead: 3, weight: 0)).output.rpm == flat)
     #expect(eval(inputs(68, trend: 3, lookAhead: 3, weight: 1)).output.rpm > flat)
 }
+
+@Test func stageTextIsLocalized() {
+    // Text follows the app language (a shared setting), so only check it is produced.
+    for stage in [AdaptiveStage.hold, .loadJump, .game, .push, .critical, .lowBattery] {
+        #expect(!stage.text(target: 70, celsius: 81).isEmpty)
+    }
+    // The catalog translates each stage line (an untranslated key would come back unchanged).
+    #expect(localizedString("Load jump: spinning up early", bundle: coreBundle, russian: true) != "Load jump: spinning up early")
+    #expect(localizedString("Game: cooling hard", bundle: coreBundle, russian: true) != "Game: cooling hard")
+    #expect(localizedString("Low battery: fans capped", bundle: coreBundle, russian: true) != "Low battery: fans capped")
+    let n = 70
+    #expect(localizedString("Pushing harder to reach \(n)°", bundle: coreBundle, russian: true) == "Нажимаем сильнее, чтобы дойти до 70°")
+    #expect(localizedString("Critical \(n)°: maximum", bundle: coreBundle, russian: true) == "Критично, 70°: максимум")
+}

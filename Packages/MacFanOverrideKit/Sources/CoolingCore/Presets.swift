@@ -38,7 +38,7 @@ public struct CoolingContext: Sendable {
     public var lookAheadMinutes: Double = 3
     public var setpointOffset: Double = 0
     public var ceiling: Int?
-    /// Replaces the goal's setpoint, for Adaptive AI scenarios.
+    /// Replaces the goal's setpoint, for Adaptive scenarios.
     public var setpoint: Double?
     /// RPM-per-degree multiplier (scenario response).
     public var gain: Double = 1
@@ -238,7 +238,7 @@ public struct CoolingPreset: Codable, Equatable, Sendable {
                             CurvePoint(celsius: 90, rpm: quietCap), CurvePoint(celsius: 100, rpm: quietCap)]
         let sensor = "cpu.average"
         let ceiling = goal == .quiet ? low + Int(span * 0.45) : high
-        let adaptive = Self(id: adaptiveID, name: "Adaptive AI",
+        let adaptive = Self(id: adaptiveID, name: "Adaptive",
                             rules: Array(repeating: .adaptive(sensorID: sensor, goal: goal, ceiling: ceiling), count: 2),
                             linkedFans: true, options: { var o = PresetOptions(); o.icon = "sparkle"; o.slowSpinDown = true; return o }())
         let silent = Self(id: silentID, name: "Silent",
@@ -251,7 +251,7 @@ public struct CoolingPreset: Codable, Equatable, Sendable {
         switch id {
         case Self.system.id: return L("System Auto")
         case Self.turbo.id: return L("Turbo")
-        case Self.adaptiveID: return "Adaptive AI"
+        case Self.adaptiveID: return "Adaptive"
         case Self.silentID: return L("Silent")
         default: return name
         }
@@ -365,7 +365,7 @@ public final class PresetStore {
         func normalized(_ text: String) -> String {
             text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
         }
-        let names = ["Системный авто", "Авто", "System Auto", "Auto", "Турбо", "Turbo", "Adaptive AI", "Тихий", "Silent"] +
+        let names = ["Системный авто", "Авто", "System Auto", "Auto", "Турбо", "Turbo", "Adaptive", "Adaptive AI", "Тихий", "Silent"] +
             items.filter { $0.id != preset.id }.map(\.name)
         guard !names.contains(where: { normalized($0) == normalized(name) }) else { throw PresetError.duplicate }
         guard !fans.isEmpty, preset.rules.count == fans.count else { throw PresetError.fans }

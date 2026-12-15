@@ -8,7 +8,7 @@ MacFanOverride is a native macOS menu bar app that shows every temperature senso
 
 [Install with Homebrew](#install-with-homebrew) · [Build from source](#build-from-source) · [Features](#features) · [Tech specs](#tech-specs) · [Contributing](#contributing) · [License](#license)
 
-<p align="center"><img src="docs/assets/screens/dashboard.png" alt="MacFanOverride dashboard: Turbo profile with both fans at full speed, CPU core average, Adaptive AI forecast and sensor readings" width="760"></p>
+<p align="center"><img src="docs/assets/screens/dashboard.png" alt="MacFanOverride dashboard: Turbo profile with both fans at full speed, CPU core average, Adaptive forecast and sensor readings" width="760"></p>
 
 ---
 
@@ -41,9 +41,21 @@ MacFanOverride has three goals:
 - **Turbo** – both fans at maximum.
 - **Fixed RPM** – one speed for all fans (*Together*) or a different speed per fan (*Separate*).
 - **Temperature curve** – choose a sensor and two points (°C → RPM), drawn live in the editor.
-- **Adaptive** – holds a temperature goal (*Quiet* 72 °C, *Balanced* 65 °C, *Cool* 56 °C) with a speed ceiling, and reacts to the temperature trend before it peaks.
+- **Adaptive** – holds a temperature target and reacts before the temperature does. See [How Adaptive works](#how-adaptive-works).
 - **Triggers** – switch a preset on automatically while Xcode is open, at night (22:00–08:00) or on battery, and return to the previous profile afterwards. A manual choice always wins.
 - A profile is marked active only after the controller confirms the target RPM on every fan.
+
+### How Adaptive works
+
+Adaptive holds a target temperature, 70 °C by default (change it in Settings, 60–76 °C). It does more than follow the temperature:
+
+- **Signals.** CPU temperature and its trend, system power draw, whether a game is running, adapter or battery, and the battery level. The temperature forecast counts only as much as it has been right lately.
+- **Hold.** Fans follow the target at the speed the chosen scenario allows. On the adapter that ceiling is a little higher than on battery.
+- **Load jump.** When power draw jumps, such as a build or a game starting, fans spin up before the temperature climbs and ease off over about 30 seconds.
+- **Push.** If the Mac stays more than 3 °C over the target for a minute with fans already at the ceiling, Adaptive pushes harder: maximum on the adapter, 85 % of the range on battery. It stops once the temperature is back at the target.
+- **80 °C means maximum.** At 80 °C the fans go to full speed whatever the scenario says, and stay there until the Mac cools to within 2 °C of the target (78 °C at most).
+- **Low battery.** At or below the threshold (25 % by default) on battery, fans are capped at 60 % of their range, except at 80 °C. Optionally Adaptive also turns on Low Power Mode while the Mac is above target, and turns it off again when you plug in or the battery recovers. It never overrides a change you make yourself.
+- **Games.** Under *Auto*, a game switches Adaptive to Gaming and uses a lower target, so the fans work harder before the Mac gets hot.
 
 **Safety**
 

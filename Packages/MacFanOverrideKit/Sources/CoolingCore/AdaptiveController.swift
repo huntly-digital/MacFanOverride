@@ -32,7 +32,21 @@ public struct AdaptiveInputs: Equatable, Sendable {
     }
 }
 
-public enum AdaptiveStage: String, Sendable { case hold, loadJump, game, push, critical, lowBattery }
+public enum AdaptiveStage: String, Sendable {
+    case hold, loadJump, game, push, critical, lowBattery
+
+    /// The line shown under the scenario label.
+    public func text(target: Int, celsius: Int) -> String {
+        switch self {
+        case .hold: return L("Holding \(target)°")
+        case .loadJump: return L("Load jump: spinning up early")
+        case .game: return L("Game: cooling hard")
+        case .push: return L("Pushing harder to reach \(target)°")
+        case .critical: return L("Critical \(celsius)°: maximum")
+        case .lowBattery: return L("Low battery: fans capped")
+        }
+    }
+}
 
 public struct AdaptiveOutput: Equatable, Sendable {
     public var rpm: Int

@@ -613,6 +613,16 @@
         }
       }
     },
+    "Critical %lld°: maximum": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Критично, %lld°: максимум"
+          }
+        }
+      }
+    },
     "Drives": {
       "localizations": {
         "ru": {
@@ -833,6 +843,16 @@
         }
       }
     },
+    "Game: cooling hard": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Игра: усиленное охлаждение"
+          }
+        }
+      }
+    },
     "Games and full-screen apps": {
       "localizations": {
         "ru": {
@@ -889,6 +909,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Помощник недоступен"
+          }
+        }
+      }
+    },
+    "Holding %lld°": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Держим %lld°"
           }
         }
       }
@@ -950,6 +980,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Светлая"
+          }
+        }
+      }
+    },
+    "Load jump: spinning up early": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скачок нагрузки: вентиляторы разгоняются заранее"
+          }
+        }
+      }
+    },
+    "Low battery: fans capped": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Низкий заряд: обороты ограничены"
           }
         }
       }
@@ -1164,6 +1214,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Профиль"
+          }
+        }
+      }
+    },
+    "Pushing harder to reach %lld°": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нажимаем сильнее, чтобы дойти до %lld°"
           }
         }
       }

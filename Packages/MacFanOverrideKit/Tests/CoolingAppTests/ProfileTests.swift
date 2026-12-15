@@ -198,7 +198,7 @@ struct ProfileTests {
         await waitUntil { model.activeID == CoolingPreset.turbo.id && clock.pendingSleepers == 1 }
         try model.delete(preset: old.id)
         #expect(model.boost && model.activeID == CoolingPreset.turbo.id)
-        #expect(model.boostReturnName == "Adaptive AI")
+        #expect(model.boostReturnName == "Adaptive")
         if stopped { model.toggleBoost() } else { await clock.advance(by: 5 * 60) }
         await waitUntil { model.activeID == CoolingPreset.adaptiveID }
         #expect(model.activeID == CoolingPreset.adaptiveID && model.selectedID == CoolingPreset.adaptiveID && !model.boost)

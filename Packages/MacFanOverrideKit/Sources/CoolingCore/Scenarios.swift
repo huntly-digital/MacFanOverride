@@ -14,7 +14,7 @@ public enum AppTheme: String, CaseIterable, Codable, Sendable {
     public var isLight: Bool { self == .light }
 }
 
-// MARK: - Scenarios (Adaptive AI, V3 design)
+// MARK: - Scenarios (Adaptive, V3 design)
 
 public enum ScenarioResponse: String, Codable, CaseIterable, Sendable {
     case calm, normal, fast

@@ -17,7 +17,7 @@ struct PresetEditorView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     titleRow(draft)
                     Segmented(options: [(EditorDraft.Mode.curve, L("Temperature curve")),
-                                        (.fixed, L("Fixed speed")), (.ai, "Adaptive AI")],
+                                        (.fixed, L("Fixed speed")), (.ai, "Adaptive")],
                               selection: draft.mode, stretch: true, fontSize: 12.5, label: L("Mode"))
                     HStack(spacing: 0) {
                         Group {

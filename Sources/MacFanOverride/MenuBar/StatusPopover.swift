@@ -2,7 +2,7 @@ import CoolingApp
 import SwiftUI
 import CoolingCore
 
-/// Menu bar popover from the V2 design: temperature, both fans, Adaptive AI status,
+/// Menu bar popover from the V2 design: temperature, both fans, Adaptive status,
 /// a short CPU history, profiles, a timed boost and the app commands.
 struct StatusPopover: View {
     @Environment(AppModel.self) private var model
@@ -71,6 +71,9 @@ struct StatusPopover: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.ui(12.5, .semibold)).lineLimit(1).truncationMode(.tail)
                 Text(subtitle).font(.ui(11.5)).foregroundStyle(Tone.text2).lineLimit(1).truncationMode(.tail)
+                if let stage = model.stageText {
+                    Text(stage).font(.ui(11.5)).foregroundStyle(Tone.text2).lineLimit(1).truncationMode(.tail)
+                }
             }
             Spacer(minLength: 0)
         }

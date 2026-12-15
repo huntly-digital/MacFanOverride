@@ -51,7 +51,7 @@ struct SettingsView: View {
     private func title(_ anchor: Anchor) -> String {
         switch anchor {
         case .menuBar: return L("Menu bar")
-        case .ai: return "Adaptive AI"
+        case .ai: return "Adaptive"
         case .general: return L("General")
         case .alerts: return L("Alerts")
         }
@@ -59,7 +59,7 @@ struct SettingsView: View {
 
     private func group<Content: View>(_ anchor: Anchor, top: CGFloat, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel(text: anchor == .ai ? "Adaptive AI · " + L("on-device") : title(anchor))
+            SectionLabel(text: anchor == .ai ? "Adaptive · " + L("on-device") : title(anchor))
                 .padding(.horizontal, 4).padding(.top, top).padding(.bottom, 6)
             VStack(spacing: 0) { content() }
                 .padding(.horizontal, 12)
@@ -154,18 +154,29 @@ struct SettingsView: View {
              foreground: on ? Tone.text : Tone.soft, height: 24) { set(!on) }
     }
 
-    // MARK: Adaptive AI
+    // MARK: Adaptive
 
     @ViewBuilder private var adaptive: some View {
-        row(L("Scenarios"), first: true) {
+        sliderRow(L("Target temperature"), value: prefs.adaptiveTarget, range: 60...76,
+                  text: "\(model.prefs.adaptiveTarget)°", first: true)
+        row(L("Scenarios")) {
             Button(L("Tune scenarios…")) {
                 model.scenarioCard = model.prefs.scenarioID
                 model.screen = .scenarios
             }
             .buttonStyle(FlatButtonStyle(fill: Tone.card2, height: 26, padding: 10, radius: 6, font: .ui(12.5)))
         }
-        sliderRow(L("Look-ahead"), value: prefs.lookAheadMinutes, range: 1...5,
-                  text: "\(model.prefs.lookAheadMinutes) " + L("min"))
+        toggleRow(L("Forecast"), prefs.forecastEnabled)
+        if model.prefs.forecastEnabled {
+            sliderRow(L("Look-ahead"), value: prefs.lookAheadMinutes, range: 1...5,
+                      text: "\(model.prefs.lookAheadMinutes) " + L("min"))
+        }
+        row(L("Forecast accuracy")) {
+            Text(model.forecastAccuracyText).font(.ui(12.5)).foregroundStyle(Tone.text2)
+        }
+        sliderRow(L("Low battery threshold"), value: prefs.lowBatteryThreshold, range: 15...40,
+                  text: "\(model.prefs.lowBatteryThreshold) %")
+        toggleRow(L("Low Power Mode on low battery"), prefs.lowPowerOnLowBattery)
         toggleRow(L("Learn from my overrides"), prefs.learnPerApp)
         if model.prefs.learnPerApp {
             let stats = model.prefs.appStats.sorted { $0.value.seconds > $1.value.seconds }.prefix(6)

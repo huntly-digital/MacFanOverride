@@ -123,7 +123,7 @@ extension AppModel {
 
     // MARK: Targets
 
-    /// Targets for the latest version of a preset, with live trend, the Adaptive AI scenario and smoothing.
+    /// Targets for the latest version of a preset, with live trend, the Adaptive scenario and smoothing.
     func liveTargets(for preset: CoolingPreset, commit: Bool) -> [Int?] {
         // A deleted preset has no targets, so a session it still holds goes back to macOS on the next tick.
         guard let current = presets.first(where: { $0.id == preset.id }) else { return [] }

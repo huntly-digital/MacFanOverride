@@ -53,6 +53,9 @@ private struct DashboardHeader: View {
                     .accessibilityElement(children: .combine)
                 }
                 Text(model.profileSubtitle).font(.ui(11.5)).foregroundStyle(Tone.text2).lineLimit(1)
+                if let stage = model.stageText {
+                    Text(stage).font(.ui(11.5)).foregroundStyle(Tone.text2).lineLimit(1)
+                }
             }
             Spacer(minLength: 8)
             if model.isAdaptive {
@@ -149,7 +152,7 @@ private struct HelperBanner: View {
                                        : L("The profile is not in effect yet"))
                     .font(.ui(12.5, .semibold))
                 Text(model.needsHelper && model.isAdaptive
-                     ? L("Until it is installed, macOS drives the fans and Adaptive AI only advises.")
+                     ? L("Until it is installed, macOS drives the fans and Adaptive only advises.")
                      : model.notice)
                     .font(.ui(11.5)).foregroundStyle(Tone.text2).lineLimit(2)
             }
@@ -478,6 +481,10 @@ private struct ForecastWidget: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(text.title).font(.ui(13, .semibold)).lineLimit(2)
                 Text(text.subtitle).font(.ui(11.5)).foregroundStyle(Tone.text2).lineLimit(3)
+                if model.isAdaptive, model.prefs.forecastEnabled {
+                    Text(L("Forecast accuracy") + ": " + model.forecastAccuracyText)
+                        .font(.ui(11.5)).foregroundStyle(Tone.text3).lineLimit(1)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ForecastChart(forecast: model.forecast, setpoint: setpoint)
@@ -763,6 +770,15 @@ extension AppModel {
         if id == Scenario.autoID { return L("Now ") + scenarioName(autoScenarioID) }
         guard let p = scenario(id)?.params(limits: limits, base: Double(prefs.adaptiveTarget)) else { return "" }
         return L("holds \(p.target)° · ≤ \(groupedRPM(p.ceiling)) rpm")
+    }
+
+    /// Current Adaptive stage, e.g. "Holding 70°"; nil when Adaptive is not in control.
+    var stageText: String? {
+        adaptiveStage.map { $0.text(target: activeParams?.target ?? prefs.adaptiveTarget, celsius: Int((cpu ?? 0).rounded())) }
+    }
+
+    var forecastAccuracyText: String {
+        forecastError.map { L("±\(Int($0.rounded()))° over the last 30 min") } ?? L("Learning…")
     }
 
     var forecast: Forecast {
