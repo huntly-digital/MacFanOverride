@@ -14,6 +14,8 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
     private var spinner: CALayer?
     private var spinSpeed: Float = 0
     private var appearanceWatch: NSKeyValueObservation?
+    /// Clicks in other apps: `.transient` misses them when macOS declined to activate this app.
+    private var outsideClicks: Any?
     /// Built on the first click so the SwiftUI model is created only when needed.
     var makePopoverContent: () -> NSViewController = { NSViewController() }
     var onPopoverShow: () -> Void = {}
@@ -60,6 +62,9 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         button.highlight(true)
+        outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated { self?.closePopover() }
+        }
     }
 
     func closePopover() { popover.performClose(nil) }
@@ -67,7 +72,11 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
     func applyTheme() { popover.appearance = NSAppearance(named: AppPreferences.shared.theme.isLight ? .aqua : .darkAqua) }
 
     nonisolated func popoverDidClose(_ notification: Notification) {
-        MainActor.assumeIsolated { item?.button?.highlight(false) }
+        MainActor.assumeIsolated {
+            item?.button?.highlight(false)
+            if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
+            outsideClicks = nil
+        }
     }
 
     func rebuild(presets: [CoolingPreset], target: AnyObject) {
