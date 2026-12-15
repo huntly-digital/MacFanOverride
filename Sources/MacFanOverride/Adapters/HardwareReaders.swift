@@ -1,5 +1,6 @@
 import CoolingCore
 import Foundation
+import IOKit.ps
 
 // Readers call the C telemetry layer (TelemetryBridge.h), so they live in the app, not in CoolingCore.
 
@@ -54,11 +55,38 @@ extension InternalDriveReading {
 extension PowerReading {
     static func readHardware() -> PowerReading {
         let system = FMReadSystemWatts(), gpu = FMReadGPUWatts()
-        return PowerReading(system: system.isFinite ? system : nil, gpu: gpu.isFinite ? gpu : nil)
+        return PowerReading(system: system.isFinite ? system : nil, gpu: gpu.isFinite ? gpu : nil, supply: .read())
     }
 
     static func readSystemOnly() -> PowerReading {
         let system = FMReadSystemWatts()
         return PowerReading(system: system.isFinite ? system : nil)
+    }
+}
+
+extension PowerSupply {
+    /// nil on a Mac without power-source information.
+    static func read() -> PowerSupply? {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() else { return nil }
+        var s = PowerSupply(lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled)
+        s.onBattery = IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() as String? == kIOPSBatteryPowerValue
+        if !s.onBattery, let adapter = IOPSCopyExternalPowerAdapterDetails()?.takeRetainedValue() as? [String: Any] {
+            s.adapterWatts = adapter[kIOPSPowerAdapterWattsKey] as? Int
+        }
+        let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] ?? []
+        for source in sources {
+            guard let d = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
+                  d[kIOPSTypeKey] as? String == kIOPSInternalBatteryType else { continue }
+            if let now = d[kIOPSCurrentCapacityKey] as? Int, let full = d[kIOPSMaxCapacityKey] as? Int, full > 0 {
+                s.batteryPercent = Swift.min(100, now * 100 / full)
+            }
+            s.charging = d[kIOPSIsChargingKey] as? Bool ?? false
+            s.charged = d[kIOPSIsChargedKey] as? Bool ?? false
+            // -1 means macOS is still estimating.
+            let minutes = (s.onBattery ? d[kIOPSTimeToEmptyKey] : d[kIOPSTimeToFullChargeKey]) as? Int
+            s.minutesLeft = minutes.flatMap { $0 > 0 ? $0 : nil }
+            break
+        }
+        return s
     }
 }

@@ -8,6 +8,8 @@ struct MachineInfo: Equatable {
     let chip: String
     let memory: String
     let macOS: String
+    /// "92 % health · 143 cycles"; nil on a Mac without a battery.
+    let battery: String?
 
     static let current: MachineInfo = {
         func sysctl(_ name: String) -> String? {
@@ -30,8 +32,26 @@ struct MachineInfo: Equatable {
         return MachineInfo(model: name ?? sysctl("hw.model") ?? "Mac",
                            chip: (sysctl("machdep.cpu.brand_string") ?? "—") + (cores > 0 ? " · \(cores)-core" : ""),
                            memory: "\(ProcessInfo.processInfo.physicalMemory / 1_073_741_824) GB",
-                           macOS: os)
+                           macOS: os, battery: batteryHealth())
     }()
+
+    private static func batteryHealth() -> String? {
+        let entry = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        guard entry != 0 else { return nil }
+        defer { IOObjectRelease(entry) }
+        func int(_ key: String) -> Int? {
+            IORegistryEntryCreateCFProperty(entry, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int
+        }
+        let cycles = int("CycleCount")
+        // On Apple silicon MaxCapacity is a percentage; the mAh values sit in BatteryData.
+        let data = IORegistryEntryCreateCFProperty(entry, "BatteryData" as CFString, kCFAllocatorDefault, 0)?
+            .takeRetainedValue() as? [String: Any]
+        let health = (data?["NominalChargeCapacity"] as? Int).flatMap { now in
+            (data?["DesignCapacity"] as? Int).map { now * 100 / max(1, $0) }
+        }
+        let parts = [health.map { L("\(min(100, $0)) % health") }, cycles.map { L("\($0) cycles") }].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
 
     /// "MacBook Pro · M3 Pro" for the sidebar.
     var short: String {

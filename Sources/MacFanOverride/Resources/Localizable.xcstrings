@@ -57,6 +57,16 @@
         }
       }
     },
+    "%@ left": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "осталось %@"
+          }
+        }
+      }
+    },
     "%@ scenario": {
       "localizations": {
         "ru": {
@@ -77,6 +87,16 @@
         }
       }
     },
+    "%@ to full": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "до полного %@"
+          }
+        }
+      }
+    },
     "%@ · %@": {
       "shouldTranslate": false
     },
@@ -86,6 +106,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · держит %lld° · до %@ rpm"
+          }
+        }
+      }
+    },
+    "%lld %% health": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "здоровье %lld %%"
+          }
+        }
+      }
+    },
+    "%lld W adapter": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "адаптер %lld Вт"
+          }
+        }
+      }
+    },
+    "%lld cycles": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld циклов"
           }
         }
       }
@@ -116,6 +166,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld ч %lld мин"
+          }
+        }
+      }
+    },
+    "%lld min": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld мин"
           }
         }
       }
@@ -184,6 +244,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Активный профиль"
+          }
+        }
+      }
+    },
+    "Adapter": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адаптер"
           }
         }
       }
@@ -414,6 +484,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Буст "
+          }
+        }
+      }
+    },
+    "Build %@": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "сборка %@"
           }
         }
       }
@@ -1217,6 +1297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Прогноз вперёд"
+          }
+        }
+      }
+    },
+    "Low Power Mode": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Энергосбережение"
           }
         }
       }
@@ -2676,6 +2766,16 @@
         }
       }
     },
+    "charging": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "заряжается"
+          }
+        }
+      }
+    },
     "custom values": {
       "localizations": {
         "ru": {
@@ -2726,6 +2826,16 @@
         }
       }
     },
+    "in control": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "управляет"
+          }
+        }
+      }
+    },
     "macOS in control": {
       "localizations": {
         "ru": {
@@ -2742,6 +2852,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "мин"
+          }
+        }
+      }
+    },
+    "not charging": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "не заряжается"
+          }
+        }
+      }
+    },
+    "on adapter": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "от адаптера"
+          }
+        }
+      }
+    },
+    "on battery": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "от батареи"
           }
         }
       }
@@ -2765,6 +2905,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "rpm, оба вентилятора"
+          }
+        }
+      }
+    },
+    "standing by": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ожидает"
           }
         }
       }

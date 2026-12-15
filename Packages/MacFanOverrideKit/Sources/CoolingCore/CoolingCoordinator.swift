@@ -120,6 +120,11 @@ public final class CoolingCoordinator {
         return CoolingPreset.system.id
     }
 
+    /// The running helper's build, once it has answered.
+    public var helperBuild: String? { reply?.helperBuild }
+    /// The helper holds the fans under a lease from this app.
+    public var helperInControl: Bool { session != nil && activeProfileID == session?.preset.id }
+
     public var needsSetup: Bool { !updatingHelper && (!enabled || (unavailableFans.isEmpty && waitingFans.isEmpty && needsQualification)) }
     public var needsQualification: Bool {
         guard enabled, !updatingHelper, version(of: reply) == .current, let reply, reply.pairedControl == nil else { return false }

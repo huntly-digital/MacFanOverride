@@ -413,7 +413,10 @@ private struct WidgetCard: View {
         switch slot.kind {
         case .forecast: return model.needsHelper ? L("advice only") : "+\(model.prefs.lookAheadMinutes) " + L("min")
         case .sensors: return model.prefs.unit.symbol
-        case .power: return L("system")
+        case .power:
+            guard let supply = model.power.supply else { return L("system") }
+            if supply.onBattery { return L("Battery") }
+            return supply.adapterWatts.map { L("\($0) W adapter") } ?? L("Adapter")
         case .heat: return "CPU %"
         case .system, .quick: return ""
         }
@@ -614,10 +617,10 @@ private struct SystemWidget: View {
         let limits = model.limits
         let rows: [(String, String, Bool)] = [
             (L("Model"), info.model, false),
-            (L("Chip"), info.chip, false),
+            (L("Chip"), info.chip.replacingOccurrences(of: "Apple ", with: "") + " · " + info.memory, false),
             ("macOS", info.macOS, false),
-            (L("Helper"), model.needsHelper ? L("Not installed") : L("Installed"), model.needsHelper),
-            (L("Memory"), info.memory, false),
+            (L("Helper"), helper, model.needsHelper),
+            (L("Battery"), info.battery ?? "—", false),
             (L("Fans"), "\(model.fans.count) · " + groupedRPM(limits.lowerBound) + "–" + groupedRPM(limits.upperBound) + " rpm", false),
             (L("Sensors"), L("\(model.sensors.count) found"), false),
             (L("Uptime"), uptime, false)
@@ -632,6 +635,14 @@ private struct SystemWidget: View {
                 .font(.ui(11.5)).monospacedDigit()
             }
         }
+    }
+
+    /// "Build 17 · in control"; the build is known once the helper has answered.
+    private var helper: String {
+        let cooling = model.observedCooling
+        if model.needsHelper { return cooling.setupTitle.trimmingCharacters(in: CharacterSet(charactersIn: "…")) }
+        let state = cooling.helperInControl ? L("in control") : L("standing by")
+        return cooling.helperBuild.map { L("Build \($0)") + " · " + state } ?? state
     }
 
     private var uptime: String {
@@ -649,9 +660,11 @@ private struct PowerWidget: View {
         if let total = power.system {
             let gpu = min(total, power.gpu ?? 0)
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                HStack(alignment: .center, spacing: 0) {
                     Text(String(format: "%.1f", total)).font(.ui(26, .semibold)).tracking(-0.5)
-                    Text(" W").font(.ui(12)).foregroundStyle(Tone.text2)
+                    Text(" W").font(.ui(12)).foregroundStyle(Tone.text2).padding(.top, 8)
+                    Spacer(minLength: 8)
+                    if let supply = power.supply { SupplySummary(supply: supply, draw: total) }
                 }
                 .monospacedDigit()
                 part("GPU", gpu, total, Tone.cyan, available: power.gpu != nil)
@@ -669,6 +682,40 @@ private struct PowerWidget: View {
             Text(available ? String(format: "%.1f W", watts) : "—").frame(width: 46, alignment: .trailing)
         }
         .font(.ui(11.5)).monospacedDigit()
+    }
+}
+
+/// Charge and mode beside the wattage: "82 % · charging" over "1 h 20 min to full".
+private struct SupplySummary: View {
+    let supply: PowerSupply
+    let draw: Double
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            HStack(spacing: 4) {
+                if supply.lowPowerMode { Image(systemName: "leaf.fill").foregroundStyle(Tone.green) }
+                Image(systemName: icon).foregroundStyle(supply.onBattery && (supply.batteryPercent ?? 100) <= 20 ? Tone.warn : Tone.text2)
+                Text(supply.batteryPercent.map { "\($0) %" } ?? L("Adapter")).fontWeight(.medium)
+            }
+            .font(.ui(12))
+            Text(detail).font(.ui(10.5)).foregroundStyle(Tone.text2).lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var icon: String {
+        if supply.onBattery { return "battery.75percent" }
+        return supply.charging ? "battery.100percent.bolt" : "powerplug.fill"
+    }
+
+    private var detail: String {
+        let time = supply.minutesLeft.map { $0 >= 60 ? L("\($0 / 60) h \($0 % 60) min") : L("\($0) min") }
+        if supply.onBattery {
+            let mode = supply.lowPowerMode ? L("Low Power Mode") : L("on battery")
+            return time.map { L("\($0) left") } ?? mode
+        }
+        if supply.charging { return time.map { L("\($0) to full") } ?? L("charging") }
+        return supply.charged || supply.batteryPercent == nil ? L("on adapter") : L("not charging")
     }
 }
 
