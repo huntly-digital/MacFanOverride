@@ -135,7 +135,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld циклов"
+            "value": "циклов: %lld"
           }
         }
       }

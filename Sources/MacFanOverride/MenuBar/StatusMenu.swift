@@ -62,6 +62,7 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         button.highlight(true)
+        if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
         outsideClicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.closePopover() }
         }
@@ -73,6 +74,8 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
 
     nonisolated func popoverDidClose(_ notification: Notification) {
         MainActor.assumeIsolated {
+            // A late close of a popover that was opened again keeps the new one working.
+            guard !popover.isShown else { return }
             item?.button?.highlight(false)
             if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
             outsideClicks = nil

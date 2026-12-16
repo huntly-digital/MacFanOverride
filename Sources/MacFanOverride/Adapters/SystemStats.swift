@@ -8,8 +8,9 @@ struct MachineInfo: Equatable {
     let chip: String
     let memory: String
     let macOS: String
-    /// "92 % health · 143 cycles"; nil on a Mac without a battery.
-    let battery: String?
+    /// Battery capacity against new, in percent, and charge cycles; nil without a battery.
+    let batteryHealth: Int?
+    let batteryCycles: Int?
 
     static let current: MachineInfo = {
         func sysctl(_ name: String) -> String? {
@@ -32,12 +33,12 @@ struct MachineInfo: Equatable {
         return MachineInfo(model: name ?? sysctl("hw.model") ?? "Mac",
                            chip: (sysctl("machdep.cpu.brand_string") ?? "—") + (cores > 0 ? " · \(cores)-core" : ""),
                            memory: "\(ProcessInfo.processInfo.physicalMemory / 1_073_741_824) GB",
-                           macOS: os, battery: batteryHealth())
+                           macOS: os, batteryHealth: battery.health, batteryCycles: battery.cycles)
     }()
 
-    private static func batteryHealth() -> String? {
+    private static var battery: (health: Int?, cycles: Int?) {
         let entry = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
-        guard entry != 0 else { return nil }
+        guard entry != 0 else { return (nil, nil) }
         defer { IOObjectRelease(entry) }
         func int(_ key: String) -> Int? {
             IORegistryEntryCreateCFProperty(entry, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Int
@@ -49,8 +50,7 @@ struct MachineInfo: Equatable {
         let health = (data?["NominalChargeCapacity"] as? Int).flatMap { now in
             (data?["DesignCapacity"] as? Int).map { now * 100 / max(1, $0) }
         }
-        let parts = [health.map { L("\(min(100, $0)) % health") }, cycles.map { L("\($0) cycles") }].compactMap { $0 }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        return (health.map { min(100, $0) }, cycles)
     }
 
     /// "MacBook Pro · M3 Pro" for the sidebar.

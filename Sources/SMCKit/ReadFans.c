@@ -34,10 +34,17 @@ static uint32_t tag(const char code[4]) {
            (uint32_t)(uint8_t)code[2] << 8 | (uint8_t)code[3];
 }
 
+static void dropSharedSMC(io_connect_t connection);
+
 static bool query(io_connect_t connection, const ReadPacket *request, ReadPacket *reply) {
     size_t size = sizeof(*reply);
     kern_return_t result = IOConnectCallStructMethod(connection, 2, request,
         sizeof(*request), reply, &size);
+    // Only a dead connection is dropped: a missing key or an SMC error code answers over a healthy one.
+    if (result == MACH_SEND_INVALID_DEST || result == MACH_SEND_INVALID_RIGHT || result == kIOReturnNotOpen ||
+        result == kIOReturnNoDevice || result == kIOReturnNotAttached || result == kIOReturnOffline) {
+        dropSharedSMC(connection);
+    }
     return result == KERN_SUCCESS && size == sizeof(*reply) && reply->result == 0;
 }
 
@@ -66,7 +73,7 @@ io_connect_t FMSharedSMC(void) {
     return connection;
 }
 
-void FMDropSharedSMC(io_connect_t connection) {
+static void dropSharedSMC(io_connect_t connection) {
     os_unfair_lock_lock(&sharedLock);
     bool current = connection != IO_OBJECT_NULL && connection == sharedConnection;
     if (current) sharedConnection = IO_OBJECT_NULL;
@@ -145,7 +152,8 @@ bool FMReadNumberWithType(io_connect_t connection, const char key[4], double *nu
     if (!knownInfo(tag(key), &info)) {
         const ReadPacket askType = {.key = tag(key), .command = 9};
         if (!query(connection, &askType, &info)) return false;
-        rememberInfo(tag(key), &info);
+        // A key without data now may get it later: only a usable answer is kept.
+        if (info.type != 0 && info.size >= 1 && info.size <= sizeof(info.data)) rememberInfo(tag(key), &info);
     }
     if (type) {
         for (int i = 0; i < 4; ++i) type[i] = (char)(info.type >> (24 - 8 * i));
@@ -187,7 +195,6 @@ int fm_read_fan_info(FMFanInfo data[FMMaxFans]) {
             data[i].maximum = readRPM(connection, i, "Mx");
         }
     }
-    if (count < 0) FMDropSharedSMC(connection);
     return count;
 }
 

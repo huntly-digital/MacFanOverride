@@ -2,7 +2,6 @@ import CoolingCore
 import Foundation
 
 extension AppModel {
-    /// Built-ins first, matching the sidebar; adaptive and silent follow the detected fans.
     /// Sensors something needs while the window is closed: Adaptive and the heat alert (CPU average),
     /// the menu bar, and every preset's rules, so an automatic switch never meets an unread sensor.
     public var backgroundSensorIDs: Set<String> {
@@ -16,6 +15,7 @@ extension AppModel {
         return ids
     }
 
+    /// Built-ins first, matching the sidebar; adaptive and silent follow the detected fans.
     public var presets: [CoolingPreset] {
         let smart = CoolingPreset.smartPresets(fans: fans, goal: .balanced)
         return [smart.adaptive, .system, smart.silent, .turbo] + presetStore.custom

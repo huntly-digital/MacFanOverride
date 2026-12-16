@@ -138,23 +138,18 @@ void FMReadThermals(double *celsius, int capacity, const bool *wanted) {
     double cpuSum = 0, gpuSum = 0, power = NAN, battery = NAN;
     unsigned cpuCount = 0, gpuCount = 0;
     io_connect_t connection = FMSharedSMC();
-    unsigned asked = 0, answered = 0;
     for (int i = 0; i < ChannelCount; ++i) {
         const ThermalChannel *ch = &channels[i];
         samples[i] = NAN;
         if (ch->source >= CPUAverage || !connection) continue;
         bool needed = !wanted || (i < capacity && wanted[i]) || (ch->source == CPUCore && cpu) || (ch->source == GPUCluster && gpu);
         if (!needed) continue;
-        ++asked;
         double value;
-        if (FMReadNumber(connection, ch->id, &value)) ++answered;
-        else continue;
-        if (!usable(value, ch->source != Chassis)) continue;
+        if (!FMReadNumber(connection, ch->id, &value) || !usable(value, ch->source != Chassis)) continue;
         samples[i] = value;
         if (ch->source == CPUCore) { cpuSum += value; ++cpuCount; }
         if (ch->source == GPUCluster) { gpuSum += value; ++gpuCount; }
     }
-    if (asked > 0 && answered == 0) FMDropSharedSMC(connection);
     if (hid) readHIDTemperatures(&battery, &power);
     // Require the entire model's core/cluster set for a mean. A missing die
     // must not silently bias the average feeding an existing temperature rule.

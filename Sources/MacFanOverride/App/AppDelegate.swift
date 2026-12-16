@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let thermalReader: @Sendable (Set<String>?) -> ThermalReadings
     /// Sensors to read on the next pass; nil reads all of them, for the open window.
     private let wantedSensors = OSAllocatedUnfairLock<Set<String>?>(initialState: nil)
+    private var windowWasOpen = false
     private lazy var fans = HardwarePoller("fans", interval: 2, maxAge: 4, stale: .stale,
                                            read: fanReader) { [weak self] in self?.model.ingest(fans: $0) }
     private lazy var thermals = HardwarePoller("thermals", interval: 4, maxAge: 6, stale: .stale,
@@ -69,7 +70,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             host.sizingOptions = .preferredContentSize
             return host
         }
-        status.onPopoverShow = { [weak self] in self?.cooling.refreshStatus() }
+        status.onPopoverShow = { [weak self] in
+            HelperStatusCache.invalidate()
+            self?.cooling.refreshStatus()
+        }
         syncDockMode()
         configureApplicationMenu()
         model.ingest(fans: .waiting)
@@ -172,6 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if model.screen == .settings { model.screen = .dashboard }
         model.refreshLaunchAtLogin()
         present(controller)
+        HelperStatusCache.invalidate()
         cooling.refreshStatus()
     }
 
@@ -216,6 +221,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Picks up a permission changed in System Settings when the user comes back.
     func applicationDidBecomeActive(_ notification: Notification) {
+        HelperStatusCache.invalidate()
         model.refreshNotificationPermission(ask: false)
     }
 
@@ -261,7 +267,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let wanted = windowOpen ? nil : model.backgroundSensorIDs
         wantedSensors.withLock { $0 = wanted }
         fans.poll()
-        thermals.poll()
+        // However the window came back (Dock, Cmd-Tab after Cmd-H), read every sensor now.
+        if windowOpen && !windowWasOpen { thermals.pollNow() } else { thermals.poll() }
+        windowWasOpen = windowOpen
         drivePoller.poll()
         if windowOpen {
             powerPoller.poll()

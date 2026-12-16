@@ -620,7 +620,7 @@ private struct SystemWidget: View {
             (L("Chip"), info.chip.replacingOccurrences(of: "Apple ", with: "") + " · " + info.memory, false),
             ("macOS", info.macOS, false),
             (L("Helper"), helper, model.needsHelper),
-            (L("Battery"), info.battery ?? "—", false),
+            (L("Battery"), battery(info), false),
             (L("Fans"), "\(model.fans.count) · " + groupedRPM(limits.lowerBound) + "–" + groupedRPM(limits.upperBound) + " rpm", false),
             (L("Sensors"), L("\(model.sensors.count) found"), false),
             (L("Uptime"), uptime, false)
@@ -635,6 +635,13 @@ private struct SystemWidget: View {
                 .font(.ui(11.5)).monospacedDigit()
             }
         }
+    }
+
+    /// "92 % health · 276 cycles", formatted here so it follows the app language.
+    private func battery(_ info: MachineInfo) -> String {
+        let parts = [info.batteryHealth.map { L("\($0) % health") }, info.batteryCycles.map { L("\($0) cycles") }]
+        let text = parts.compactMap { $0 }.joined(separator: " · ")
+        return text.isEmpty ? "—" : text
     }
 
     /// "Build 17 · in control"; the build is known once the helper has answered.
@@ -704,7 +711,11 @@ private struct SupplySummary: View {
     }
 
     private var icon: String {
-        if supply.onBattery { return "battery.75percent" }
+        if supply.onBattery {
+            let level = supply.batteryPercent ?? 100
+            return level > 87 ? "battery.100percent" : level > 62 ? "battery.75percent" : level > 37 ? "battery.50percent"
+                : level > 12 ? "battery.25percent" : "battery.0percent"
+        }
         return supply.charging ? "battery.100percent.bolt" : "powerplug.fill"
     }
 
