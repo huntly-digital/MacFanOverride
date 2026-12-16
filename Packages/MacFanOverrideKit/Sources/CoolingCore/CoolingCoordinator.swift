@@ -1,5 +1,9 @@
 import CoolingContract
 import Foundation
+import os
+
+/// Session changes and failures, for `log stream --predicate 'subsystem == "com.huntlydigital.mac-fan-override"'`.
+private let sessionLog = Logger(subsystem: "com.huntlydigital.mac-fan-override", category: "cooling")
 
 public protocol CoolingChannel: AnyObject, Sendable {
     func status() async throws -> CoolingReply
@@ -404,7 +408,7 @@ public final class CoolingCoordinator {
         guard enabled, !qualifying else { pending = nil; return false }
         if case .activate(let preset, _) = intent, manualFans(preset).isEmpty, let session {
             pending = nil
-            start(.release(session.lease), forUser: true)
+            start(.release(session.lease), forUser: true, caller: "profile without manual fans")
             return true
         }
         guard let reply, canInspectQualification(reply) else {
@@ -431,12 +435,12 @@ public final class CoolingCoordinator {
             }
             let targets = readTargets()
             guard permitted(preset, targets) else {
-                if let session { start(.release(session.lease)) }
+                if let session { start(.release(session.lease), caller: "activate: readings or limits missing") }
                 notice = "Fresh readings or valid fan limits are missing for this profile."
                 return false
             }
             if targets.allSatisfy({ $0 == nil }) {
-                if let session { start(.release(session.lease), forUser: true) }
+                if let session { start(.release(session.lease), forUser: true, caller: "activate: all targets system") }
                 else if !afterStatus { start(.status, forUser: true) }
                 else { return activeProfileID == CoolingPreset.system.id }
                 return true
@@ -461,7 +465,7 @@ public final class CoolingCoordinator {
         } else if let session {
             let targets = presetTargets(session.preset)
             if !permitted(session.preset, targets) {
-                start(.release(session.lease))
+                start(.release(session.lease), caller: "tick: targets \(targets)")
                 notice = "Readings are stale. Handoff to macOS was requested."
             } else if (targets != session.targets || lowPower != session.lowPower) && reply?.state != "starting" {
                 start(.apply(session.preset, targets, session.lease, lowPower))
@@ -479,10 +483,11 @@ public final class CoolingCoordinator {
         if session?.preset.id == id { disconnect() }
     }
 
-    private func start(_ operation: Request, forUser: Bool = false) {
+    private func start(_ operation: Request, forUser: Bool = false, caller: String = #function) {
         guard enabled, running == nil else { return }
         running = operation
         lastPoll = now()
+        if case .release = operation { sessionLog.notice("release requested by \(caller, privacy: .public)") }
         let ticket = generation
         Task {
             guard ticket == generation, enabled else {
@@ -513,6 +518,9 @@ public final class CoolingCoordinator {
                 }
                 updateError = nil
                 let failedSession = session != nil && result.failedTargets != nil
+                if result.state != reply?.state || result.issue != nil || result.failedTargets != nil {
+                    sessionLog.notice("\(String(describing: operation).prefix(12), privacy: .public) -> \(result.state, privacy: .public) issue: \(result.issue.map { "\($0)" } ?? "-", privacy: .public) message: \(result.message, privacy: .public) targets: \(String(describing: result.failedTargets), privacy: .public) actual: \(String(describing: result.failedActual), privacy: .public)")
+                }
                 receive(result, for: operation)
                 let hadWaitingActivation = pendingActivation
                 var failed = false

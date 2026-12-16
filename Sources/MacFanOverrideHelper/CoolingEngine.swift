@@ -173,7 +173,9 @@ final class CoolingEngine {
             guard wanted.indices.contains(fan.index) else { return false }
             let rpm = wanted[fan.index]
             if level == .critical { return rpm >= fan.maximum }
-            return rpm >= (claims[fan.index]?.original.actual ?? fan.actual)
+            // A tachometer reads up to ~2 % around a held speed: macOS's own speed must not count as slower.
+            let before = claims[fan.index]?.original.actual ?? fan.actual
+            return rpm >= before - before * 3 / 100
         }
         guard allowed else { throw CoolingFailure.control(.thermalLimit) }
     }

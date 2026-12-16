@@ -288,6 +288,19 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
         print("PASS hot silicon allows only speeds at or above macOS, critical only maximum, missing sensors refuse")
     }
 
+    @Test static func hotSiliconIgnoresReadingJitter() throws {
+        // macOS holds a fan at its minimum and the tachometer reads a little above it at the takeover.
+        let f = Fake(), e = try f.engine()
+        f.update(0, actual: 2040); f.update(1, actual: 2040)
+        f.level = .hot
+        precondition(apply(e, 2000, 2000).state == "starting")
+        let f2 = Fake(), e2 = try f2.engine()
+        f2.update(0, actual: 2040); f2.update(1, actual: 2040)
+        f2.level = .hot
+        precondition(apply(e2, 1900, 2000).issue == .thermalLimit)
+        print("PASS hot silicon accepts macOS's own speed despite a jittery reading, still refuses a slower one")
+    }
+
     @Test static func lowPowerTurnsOnAndIsOwned() throws {
         let f = Fake(), e = try f.engine()
         let token = apply(e, lowPower: true).lease!
