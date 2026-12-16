@@ -81,6 +81,16 @@ struct StallAlertTests {
         #expect(rig.notifier.posts.map(\.title) == (stopped ? [title] : []))
     }
 
+    /// A one-off sensor glitch in the helper must not leave the chosen profile off for good.
+    @MainActor @Test func profileReturnsAfterHelperSensorGlitch() async throws {
+        let rig = try await driving(CoolingPreset.adaptiveID)
+        await rig.channel.glitchSensors()
+        await rig.poll(seconds: 20, rpm: [1500, 1500])
+        #expect(rig.model.activeID != rig.model.selectedID)
+        await rig.poll(seconds: 30, rpm: [1500, 1500])
+        #expect(rig.model.activeID == rig.model.selectedID)
+    }
+
     @MainActor @Test func turnedOffAlertStaysSilent() async throws {
         let rig = try await driving("custom")
         rig.model.prefs.alertFanFailure = false

@@ -43,7 +43,13 @@ struct MacCoolingIO: CoolingIO {
     }
     func thermalLevel() -> CoolingThermal {
         let sensors: CoolingThermal
-        switch MFThermalLevel() {
+        var level = MFThermalLevel()
+        if level < 0 {
+            // One failed die read ended whole sessions: a second read on a fresh connection decides.
+            level = MFThermalLevel()
+            NSLog("MacFanOverride helper: die sensor read failed once, retry %@", level < 0 ? "failed too" : "succeeded")
+        }
+        switch level {
         case 0: sensors = .normal
         case 1: sensors = .hot
         case 2: sensors = .critical

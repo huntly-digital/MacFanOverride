@@ -537,3 +537,30 @@ private actor FakeChannel: CoolingChannel {
         #expect(String(localized: coolingText("A message from an older helper")) == "A message from an older helper")
     }
 }
+
+/// A helper the app cannot talk to: an app update replaced the binary it was started from.
+private final class UnreachableChannel: CoolingChannel, @unchecked Sendable {
+    private func fail() throws -> CoolingReply { throw CoolingFailure.reason("Couldn’t communicate with a helper application.") }
+    func status() async throws -> CoolingReply { try fail() }
+    func qualify(fan: Int) async throws -> CoolingReply { try fail() }
+    func apply(_ targets: [Int?], lease: String?, lowPower: Bool) async throws -> CoolingReply { try fail() }
+    func heartbeat(lease: String) async throws -> CoolingReply { try fail() }
+    func release(lease: String) async throws -> CoolingReply { try fail() }
+    func disconnect() {}
+}
+
+struct UnreachableHelperChecks {
+    @Test @MainActor static func unreachableHelperIsRegisteredAgainOnce() async throws {
+        var refreshed = 0, changes = 0
+        let coordinator = CoolingCoordinator(channel: UnreachableChannel(), controlAvailable: true, serviceStatus: { .enabled },
+            register: {}, expectedHelperBuild: "7", refreshRegistration: { refreshed += 1 })
+        coordinator.onChange = { changes += 1 }
+        for round in 1...6 {
+            let before = changes
+            coordinator.refreshStatus()
+            try await CoordinatorChecks.wait { changes > before }
+            for _ in 0..<5 { await Task.yield() }
+            #expect(refreshed == (round < 3 ? 0 : 1))
+        }
+    }
+}

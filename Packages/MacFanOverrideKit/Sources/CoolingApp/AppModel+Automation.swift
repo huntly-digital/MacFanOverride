@@ -6,6 +6,7 @@ extension AppModel {
     /// tells the coordinator whether anyone is looking.
     public func tick(visible: Bool) {
         checkTriggers()
+        resumeAfterHelperStop()
         // Only the built-in Adaptive's own applies carry the wish; it outlives a session otherwise.
         cooling.lowPower = selectedID == CoolingPreset.adaptiveID && wantsLowPower
         cooling.tick(presetTargets: { liveTargets(for: $0, commit: true) }, visible: visible)
@@ -24,6 +25,15 @@ extension AppModel {
         prefs.scenarioID = id
         if boost { select(profile: CoolingPreset.adaptiveID) }
         shaped = nil
+    }
+
+    /// A momentary condition (a failed sensor read, a heat spike, a lost heartbeat) made the helper hand the
+    /// fans to macOS. Take them back 30 s later; a stalled fan or another owner stays with macOS.
+    private func resumeAfterHelperStop() {
+        guard let ended = cooling.helperEnded, [.invalidTemperature, .thermalLimit, .leaseExpired].contains(ended.issue),
+              clock.uptime - ended.at >= 30, selectedID != CoolingPreset.system.id, !asleep,
+              cooling.activeProfileID != selectedID, cooling.startingProfileID == nil, canApply(selectedID) else { return }
+        select(profile: selectedID, automatic: true, keepBoost: true)
     }
 
     public func resetLearning() {

@@ -40,6 +40,9 @@ actor ScriptedChannel: CoolingChannel {
     func hold(_ speeds: [Int: Int]) { held = speeds }
     /// The helper ends a live session over the thermal limit.
     func overheat() { overheated = true }
+    /// The helper's own die reads fail once and it ends the live session.
+    func glitchSensors() { glitch = true }
+    private var glitch = false
 
     private func reply(_ state: String, targets: [Int?]? = nil, lease: String? = nil, issue: CoolingIssue? = nil) -> CoolingReply {
         let wanted = targets ?? Array(repeating: nil, count: fanCount)
@@ -60,15 +63,19 @@ actor ScriptedChannel: CoolingChannel {
             let since = actual == live.targets ? nil : live.startingSince ?? time
             s.live?.startingSince = since
             let timedOut = since.map { time - $0 >= 30 } ?? false
-            guard timedOut || overheated else { return }
+            guard timedOut || overheated || glitch else { return }
             s.live = nil
-            s.failure = (overheated ? .thermalLimit : .rampTimeout, live.targets, actual, time)
+            s.failure = (overheated ? .thermalLimit : glitch ? .invalidTemperature : .rampTimeout, live.targets, actual, time)
         }
+        glitch = false
         let now = state.value
         if let failure = now.failure {
             // macOS control is confirmed about 8 s after the failure; the helper repeats the failure all along.
             var result = reply(time - failure.at >= 8 ? "rejected" : "recovery", issue: failure.issue)
             (result.failedTargets, result.failedActual) = (failure.targets, failure.actual)
+            // As the real helper: the evidence carries the controller kind, and the rejection that macOS took over.
+            result.pairedControl = true
+            result.systemControlConfirmed = result.state == "rejected"
             return result
         }
         guard let live = now.live else { return reply("automatic") }

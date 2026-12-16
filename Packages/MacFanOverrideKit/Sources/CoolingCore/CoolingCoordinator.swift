@@ -60,10 +60,14 @@ public final class CoolingCoordinator {
     private var lastReadback = -Double.infinity
     private var notice: LocalizedStringResource?
     private var failure: (text: LocalizedStringResource, readings: String)?
+    /// Why and when the helper ended a live session; a new activation clears it.
+    public private(set) var helperEnded: (issue: CoolingIssue, at: TimeInterval)?
     private var blockedPreset: CoolingPreset?
     private var unavailableFans = Set<Int>()
     private var updatingHelper = false
     private var attemptedUpdate = false
+    /// Status requests the helper did not answer in a row.
+    private var unanswered = 0
     private var updateError: LocalizedStringResource?
     public var onChange: (() -> Void)?
     /// Low Power Mode wish sent with each apply; a change re-applies the live session.
@@ -338,6 +342,7 @@ public final class CoolingCoordinator {
         pending = nil
         notice = nil
         failure = nil
+        helperEnded = nil
         blockedPreset = nil
         let decided = action(for: preset)
         sessionLog.notice("activate \(preset.id, privacy: .public): \(String(describing: decided), privacy: .public); helper \(self.reply?.state ?? "-", privacy: .public) systemConfirmed \(String(describing: self.reply?.systemControlConfirmed), privacy: .public) session \(self.session != nil) running \(self.running != nil)")
@@ -520,6 +525,7 @@ public final class CoolingCoordinator {
                     return
                 }
                 updateError = nil
+                unanswered = 0
                 let failedSession = session != nil && result.failedTargets != nil
                 // Every target change flips starting/confirmed; only other changes and failures are worth a line.
                 let routine = ["starting", "confirmed"].contains(result.state) && ["starting", "confirmed"].contains(reply?.state ?? "")
@@ -544,9 +550,19 @@ public final class CoolingCoordinator {
             } catch {
                 guard ticket == generation else { return }
                 let alert = forUser || pendingActivation
+                let idle = session == nil && probe == nil
                 disconnect()
                 notice = "The helper did not confirm the request. Check macOS approval and try again."
                 if alert { onActivationFailure?() }
+                // An app update can replace the helper's binary under a running helper, whose signature then
+                // no longer checks out: it never answers, so it is never seen as older. Restart it once.
+                if case .status = operation { unanswered += 1 }
+                if unanswered >= 3, idle, !attemptedUpdate, serviceStatus() == .enabled {
+                    sessionLog.notice("helper unreachable \(self.unanswered) times: registering it again")
+                    attemptedUpdate = true
+                    unanswered = 0
+                    registerHelperAgain()
+                }
             }
             onChange?()
         }
@@ -567,6 +583,12 @@ public final class CoolingCoordinator {
         guard case .status = operation, helperVersion == .older, !wasBusy,
               !attemptedUpdate, canReplace(result) else { return true }
         attemptedUpdate = true
+        registerHelperAgain()
+        return true
+    }
+
+    /// Restarts the helper from the installed app, which also replaces an older one.
+    private func registerHelperAgain() {
         updatingHelper = true
         updateError = nil
         unavailableFans.removeAll()
@@ -585,7 +607,6 @@ public final class CoolingCoordinator {
                 start(.status)
             }
         }
-        return true
     }
 
     private func confirmed(_ candidate: Session, by result: CoolingReply) -> Bool {
@@ -720,6 +741,7 @@ public final class CoolingCoordinator {
             let readings = failedReadings(result)
             let detail = result.issue?.explanation ?? coolingText(result.message)
             failure = (detail, readings.isEmpty ? "" : readings + " RPM.")
+            if previous != nil, let issue = result.issue { helperEnded = (issue, now()) }
             notice = nil
             reportStall(result, in: previous)
             return
