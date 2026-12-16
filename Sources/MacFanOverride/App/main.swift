@@ -64,7 +64,7 @@ MainActor.assumeIsolated {
     let thermal = arguments.elementsEqual(["--smoke-thermal"])
     if thermal || arguments.elementsEqual(["--smoke-stall"]) {
         let smoke = SmokeCheck(thermal: thermal)
-        monitor = AppDelegate(reader: { smoke.read() }, thermalReader: { smoke.readThermals() }, driveReader: { .absent },
+        monitor = AppDelegate(reader: { smoke.read() }, thermalReader: { _ in smoke.readThermals() }, driveReader: { .absent },
                           preferences: smoke.preferences)
         smoke.schedule(for: monitor)
     } else {

@@ -32,6 +32,12 @@ final class HardwarePoller<Value: Sendable> {
         update(stale)
     }
 
+    /// Reads now instead of waiting out the interval, unless a read is already running.
+    func pollNow() {
+        lastStart = nil
+        poll()
+    }
+
     func poll() {
         let now = ProcessInfo.processInfo.systemUptime
         if let since = freshSince, now - since >= maxAge {

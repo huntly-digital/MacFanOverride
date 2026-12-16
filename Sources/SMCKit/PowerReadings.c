@@ -6,11 +6,11 @@
 #include <math.h>
 
 double FMReadSystemWatts(void) {
-    io_connect_t connection = FMOpenSMC();
+    io_connect_t connection = FMSharedSMC();
     if (connection == IO_OBJECT_NULL) return NAN;
     double watts = NAN;
     bool ok = FMReadNumber(connection, "PSTR", &watts);
-    FMCloseSMC(connection);
+    if (!ok) FMDropSharedSMC(connection);
     return ok && isfinite(watts) && watts >= 0 && watts < 2000 ? watts : NAN;
 }
 

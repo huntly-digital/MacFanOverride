@@ -63,3 +63,20 @@ struct ReadingsTests {
         #expect(await channel.applied.count >= 1)
     }
 }
+
+struct BackgroundSensorTests {
+    @MainActor @Test func backgroundReadsCoverAlertsMenuBarAndEveryPresetRule() async throws {
+        let (model, _, _, _, _) = makeModel()
+        model.ingest(fans: twoFans)
+        model.ingest(thermals: .values(["cpu.average", "Tg05", "TB0T", "TB1T"].map {
+            SensorReading(id: $0, label: $0, celsius: 40)
+        }, Date()))
+        await connect(model)
+        model.prefs.statusLayout = StatusLayout(icon: .color, fan: .none, sensorID: "TB0T", showsTrend: false, showTenths: false)
+        let rule = FanRule.curve(sensorID: "Tg05", lowerTemperature: 40, upperTemperature: 80, minimumRPM: 1500, maximumRPM: 5000)
+        _ = try model.save(preset: CoolingPreset(name: "GPU curve", rules: [rule, rule]), editing: nil)
+        let ids = model.backgroundSensorIDs
+        #expect(ids.isSuperset(of: ["cpu.average", "TB0T", "Tg05"]))
+        #expect(!ids.contains("TB1T"))
+    }
+}

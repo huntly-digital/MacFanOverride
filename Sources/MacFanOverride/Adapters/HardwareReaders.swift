@@ -26,11 +26,17 @@ extension FanReadings {
 }
 
 extension ThermalReadings {
-    static func readHardware() -> Self {
+    /// only: the sensor IDs to read, or nil for all of them.
+    static func readHardware(only: Set<String>? = nil) -> Self {
         let count = Int(FMThermalCount())
         guard count > 0 else { return .unsupported }
         var values = [Double](repeating: .nan, count: count)
-        FMReadThermals(&values, Int32(count))
+        if let only {
+            let wanted = (0..<count).map { only.contains(String(cString: FMThermalID(Int32($0)))) }
+            FMReadThermals(&values, Int32(count), wanted)
+        } else {
+            FMReadThermals(&values, Int32(count), nil)
+        }
         let sampledAt = Date()
         let sensors = values.enumerated().map { index, value in
             let i = Int32(index)

@@ -123,26 +123,39 @@ static void readHIDTemperatures(double *battery, double *power) {
     if (counts[1] > 0) *power = sums[1] / counts[1];
 }
 
-void FMReadThermals(double *celsius, int capacity) {
+void FMReadThermals(double *celsius, int capacity, const bool *wanted) {
     if (!celsius || capacity <= 0) return;
     for (int i = 0; i < capacity; ++i) celsius[i] = NAN;
     if (FMThermalCount() == 0) return;
+    bool cpu = !wanted, gpu = !wanted, hid = !wanted;
+    for (int i = 0; wanted && i < capacity && i < ChannelCount; ++i) {
+        if (!wanted[i]) continue;
+        if (channels[i].source == CPUAverage) cpu = true;
+        if (channels[i].source == GPUAverage) gpu = true;
+        if (channels[i].source == PowerAverage || channels[i].source == GasGauge) hid = true;
+    }
     double samples[ChannelCount];
     double cpuSum = 0, gpuSum = 0, power = NAN, battery = NAN;
     unsigned cpuCount = 0, gpuCount = 0;
-    io_connect_t connection = FMOpenSMC();
+    io_connect_t connection = FMSharedSMC();
+    unsigned asked = 0, answered = 0;
     for (int i = 0; i < ChannelCount; ++i) {
         const ThermalChannel *ch = &channels[i];
         samples[i] = NAN;
         if (ch->source >= CPUAverage || !connection) continue;
+        bool needed = !wanted || (i < capacity && wanted[i]) || (ch->source == CPUCore && cpu) || (ch->source == GPUCluster && gpu);
+        if (!needed) continue;
+        ++asked;
         double value;
-        if (!FMReadNumber(connection, ch->id, &value) || !usable(value, ch->source != Chassis)) continue;
+        if (FMReadNumber(connection, ch->id, &value)) ++answered;
+        else continue;
+        if (!usable(value, ch->source != Chassis)) continue;
         samples[i] = value;
         if (ch->source == CPUCore) { cpuSum += value; ++cpuCount; }
         if (ch->source == GPUCluster) { gpuSum += value; ++gpuCount; }
     }
-    FMCloseSMC(connection);
-    readHIDTemperatures(&battery, &power);
+    if (asked > 0 && answered == 0) FMDropSharedSMC(connection);
+    if (hid) readHIDTemperatures(&battery, &power);
     // Require the entire model's core/cluster set for a mean. A missing die
     // must not silently bias the average feeding an existing temperature rule.
     for (int i = 0; i < capacity && i < ChannelCount; ++i) {

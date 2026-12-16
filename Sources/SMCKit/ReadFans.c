@@ -55,6 +55,25 @@ void FMCloseSMC(io_connect_t connection) {
     if (connection != IO_OBJECT_NULL) IOServiceClose(connection);
 }
 
+static io_connect_t sharedConnection = IO_OBJECT_NULL;
+static os_unfair_lock sharedLock = OS_UNFAIR_LOCK_INIT;
+
+io_connect_t FMSharedSMC(void) {
+    os_unfair_lock_lock(&sharedLock);
+    if (sharedConnection == IO_OBJECT_NULL) sharedConnection = FMOpenSMC();
+    io_connect_t connection = sharedConnection;
+    os_unfair_lock_unlock(&sharedLock);
+    return connection;
+}
+
+void FMDropSharedSMC(io_connect_t connection) {
+    os_unfair_lock_lock(&sharedLock);
+    bool current = connection != IO_OBJECT_NULL && connection == sharedConnection;
+    if (current) sharedConnection = IO_OBJECT_NULL;
+    os_unfair_lock_unlock(&sharedLock);
+    if (current) FMCloseSMC(connection);
+}
+
 static bool decode(uint32_t type, uint32_t size, const uint8_t *bytes, double *number) {
     if (type == tag("flt ") && size == sizeof(float)) {
         float value;
@@ -156,7 +175,7 @@ int fm_read_fan_info(FMFanInfo data[FMMaxFans]) {
     if (!data) return -1;
     for (int i = 0; i < FMMaxFans; ++i) data[i] = (FMFanInfo){-1, -1, -1};
 
-    io_connect_t connection = FMOpenSMC();
+    io_connect_t connection = FMSharedSMC();
     double rawCount;
     int count = -1;
     if (FMReadNumber(connection, "FNum", &rawCount) && rawCount >= 0 &&
@@ -168,7 +187,7 @@ int fm_read_fan_info(FMFanInfo data[FMMaxFans]) {
             data[i].maximum = readRPM(connection, i, "Mx");
         }
     }
-    FMCloseSMC(connection);
+    if (count < 0) FMDropSharedSMC(connection);
     return count;
 }
 

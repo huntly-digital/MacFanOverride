@@ -2,16 +2,21 @@ import CoolingApp
 import AppKit
 import SwiftUI
 import CoolingCore
+import os
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let fanReader: @Sendable () -> FanReadings
     private let driveReader: @Sendable () -> InternalDriveReading
-    private let thermalReader: @Sendable () -> ThermalReadings
+    private let thermalReader: @Sendable (Set<String>?) -> ThermalReadings
+    /// Sensors to read on the next pass; nil reads all of them, for the open window.
+    private let wantedSensors = OSAllocatedUnfairLock<Set<String>?>(initialState: nil)
     private lazy var fans = HardwarePoller("fans", interval: 2, maxAge: 4, stale: .stale,
                                            read: fanReader) { [weak self] in self?.model.ingest(fans: $0) }
     private lazy var thermals = HardwarePoller("thermals", interval: 4, maxAge: 6, stale: .stale,
-                                              read: thermalReader) { [weak self] in self?.model.ingest(thermals: $0) }
+                                              read: { [thermalReader, wantedSensors] in thermalReader(wantedSensors.withLock { $0 }) }) { [weak self] in
+                                                  self?.model.ingest(thermals: $0)
+                                              }
     private lazy var drivePoller = HardwarePoller("internal-drive", interval: 30, maxAge: 45, stale: .stale,
                                                   read: driveReader) { [weak self] in self?.model.ingest(drive: $0) }
     // Widget data, polled only while the window is open.
@@ -43,7 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var menu: NSMenu { status.menu }
 
     init(reader: @escaping @Sendable () -> FanReadings = { FanReadings.readHardware() },
-         thermalReader: @escaping @Sendable () -> ThermalReadings = { ThermalReadings.readHardware() },
+         thermalReader: @escaping @Sendable (Set<String>?) -> ThermalReadings = { ThermalReadings.readHardware(only: $0) },
          driveReader: @escaping @Sendable () -> InternalDriveReading = { InternalDriveReading.readHardware() },
          preferences: UserDefaults = .standard) {
         self.driveReader = driveReader
@@ -195,6 +200,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         controller?.window?.makeKeyAndOrderFront(nil)
         // macOS may refuse activation for a launch it didn't attribute to the user; still bring the window up.
         controller?.window?.orderFrontRegardless()
+        // The window shows every sensor: don't leave the ones skipped in the background as dashes until the next poll.
+        wantedSensors.withLock { $0 = nil }
+        thermals.pollNow()
     }
 
     /// Opens the classic menu; the popover takes a plain click.
@@ -248,10 +256,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func poll() {
         guard !model.asleep else { return }
+        let windowOpen = details?.window?.isVisible == true
+        // The closed window shows nothing else: skip the sensors no rule, alert or menu bar reads.
+        let wanted = windowOpen ? nil : model.backgroundSensorIDs
+        wantedSensors.withLock { $0 = wanted }
         fans.poll()
         thermals.poll()
         drivePoller.poll()
-        if details?.window?.isVisible == true {
+        if windowOpen {
             powerPoller.poll()
             heatPoller.poll()
         } else if model.needsSystemWatts {
