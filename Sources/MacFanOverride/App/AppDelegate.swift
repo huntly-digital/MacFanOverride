@@ -208,6 +208,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // The window shows every sensor: don't leave the ones skipped in the background as dashes until the next poll.
         wantedSensors.withLock { $0 = nil }
         thermals.pollNow()
+        windowWasOpen = controller?.window?.isVisible == true
     }
 
     /// Opens the classic menu; the popover takes a plain click.

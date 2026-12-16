@@ -40,9 +40,9 @@ static bool query(io_connect_t connection, const ReadPacket *request, ReadPacket
     size_t size = sizeof(*reply);
     kern_return_t result = IOConnectCallStructMethod(connection, 2, request,
         sizeof(*request), reply, &size);
-    // Only a dead connection is dropped: a missing key or an SMC error code answers over a healthy one.
-    if (result == MACH_SEND_INVALID_DEST || result == MACH_SEND_INVALID_RIGHT || result == kIOReturnNotOpen ||
-        result == kIOReturnNoDevice || result == kIOReturnNotAttached || result == kIOReturnOffline) {
+    // A missing key or an SMC error comes back as KERN_SUCCESS with an error byte, over a healthy
+    // connection. Any failed call itself means the connection is gone, unless the SMC is only busy.
+    if (result != KERN_SUCCESS && result != kIOReturnBusy && result != kIOReturnNotReady && result != kIOReturnTimeout) {
         dropSharedSMC(connection);
     }
     return result == KERN_SUCCESS && size == sizeof(*reply) && reply->result == 0;
