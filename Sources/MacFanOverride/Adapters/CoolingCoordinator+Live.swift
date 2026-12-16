@@ -8,12 +8,13 @@ extension CoolingCoordinator {
     convenience init() {
         let service = CoolingClient.service
         let installedBuild = CoolingClient.installedHelperBuild
-        // SMAppService.status is a synchronous call into backgroundtaskmanagementd, and the UI reads it
-        // dozens of times per poll. One answer per second is enough; (re)registering drops the cached one.
+        // SMAppService.status is a synchronous call into backgroundtaskmanagementd (~17 ms of a blocked main
+        // thread), and the UI reads it dozens of times per poll. While the helper is enabled it rarely changes:
+        // ask every 30 s; while waiting for approval, every second. (Re)registering drops the cached answer.
         var cached: (status: HelperStatus, at: TimeInterval)?
         let status = {
             let now = ProcessInfo.processInfo.systemUptime
-            if let cached, now - cached.at < 1 { return cached.status }
+            if let cached, now - cached.at < (cached.status == .enabled ? 30 : 1) { return cached.status }
             let fresh = HelperStatus(service.status)
             cached = (fresh, now)
             return fresh

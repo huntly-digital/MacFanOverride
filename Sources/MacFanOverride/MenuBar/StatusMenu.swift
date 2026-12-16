@@ -76,6 +76,8 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
             item?.button?.highlight(false)
             if let outsideClicks { NSEvent.removeMonitor(outsideClicks) }
             outsideClicks = nil
+            // A kept view would re-render on every reading while nobody sees it.
+            popover.contentViewController = nil
         }
     }
 
@@ -148,7 +150,9 @@ final class StatusMenu: NSObject, NSPopoverDelegate {
         let spin = reading.icon == .spin
         let image = spin ? Self.placeholder : reading.icon.image
         if button.image !== image { button.image = image }
-        button.imagePosition = image == nil ? .noImage : (reading.title.isEmpty ? .imageOnly : .imageLeft)
+        let position: NSControl.ImagePosition = image == nil ? .noImage : (reading.title.isEmpty ? .imageOnly : .imageLeft)
+        // Any write, even of the same value, redraws the menu bar copies of the item.
+        if button.imagePosition != position { button.imagePosition = position }
         if button.title != reading.title { button.title = reading.title }
         syncSpinner(spin)
         let tooltip = help.isEmpty ? "MacFanOverride" : "MacFanOverride · " + help

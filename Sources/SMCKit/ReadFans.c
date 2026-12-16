@@ -1,6 +1,7 @@
 #include "ReadFans.h"
 #include "SMCRead.h"
 #include <math.h>
+#include <os/lock.h>
 #include <stddef.h>
 #include <string.h>
 #include <sys/sysctl.h>
@@ -80,15 +81,53 @@ static bool decode(uint32_t type, uint32_t size, const uint8_t *bytes, double *n
     return false;
 }
 
+// A key's type and size never change while the Mac runs: asking once halves the SMC calls per read.
+// Pollers read on separate queues, hence the lock.
+enum { InfoSlots = 64 };
+static struct { uint32_t key, type, size; } infoCache[InfoSlots];
+static os_unfair_lock infoLock = OS_UNFAIR_LOCK_INIT;
+
+static bool knownInfo(uint32_t key, ReadPacket *info) {
+    bool found = false;
+    os_unfair_lock_lock(&infoLock);
+    for (int i = 0; i < InfoSlots && infoCache[i].key; ++i) {
+        if (infoCache[i].key == key) {
+            info->type = infoCache[i].type;
+            info->size = infoCache[i].size;
+            found = true;
+            break;
+        }
+    }
+    os_unfair_lock_unlock(&infoLock);
+    return found;
+}
+
+static void rememberInfo(uint32_t key, const ReadPacket *info) {
+    os_unfair_lock_lock(&infoLock);
+    for (int i = 0; i < InfoSlots; ++i) {
+        if (infoCache[i].key == key) break;
+        if (!infoCache[i].key) {
+            infoCache[i].key = key;
+            infoCache[i].type = info->type;
+            infoCache[i].size = info->size;
+            break;
+        }
+    }
+    os_unfair_lock_unlock(&infoLock);
+}
+
 bool FMReadNumberWithType(io_connect_t connection, const char key[4], double *number,
                           char type[5], uint32_t *size) {
     if (type) type[0] = '\0';
     if (size) *size = 0;
     if (connection == IO_OBJECT_NULL || !key || !number) return false;
 
-    const ReadPacket askType = {.key = tag(key), .command = 9};
     ReadPacket info = {0};
-    if (!query(connection, &askType, &info)) return false;
+    if (!knownInfo(tag(key), &info)) {
+        const ReadPacket askType = {.key = tag(key), .command = 9};
+        if (!query(connection, &askType, &info)) return false;
+        rememberInfo(tag(key), &info);
+    }
     if (type) {
         for (int i = 0; i < 4; ++i) type[i] = (char)(info.type >> (24 - 8 * i));
         type[4] = '\0';
