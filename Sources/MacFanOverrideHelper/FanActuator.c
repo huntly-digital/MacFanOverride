@@ -115,16 +115,23 @@ bool MFSetDiagnostic(bool enabled) {
 
 int MFThermalLevel(void) {
     // An independent helper read; UI display values may be stale or absent.
-    // Loss of any qualified die zone, including an implausibly cold reading,
-    // disqualifies manual control (-1). 0: below 85 °C, 1: hot, 2: 100 °C or more.
+    // Loss of any qualified die zone disqualifies manual control (-1), and so does an implausibly
+    // cold CPU zone. A power-gated GPU reports below zero (Tg05 -1.95 on battery at idle): that is
+    // an idle GPU, not a lost one. 0: below 85 °C, 1: hot, 2: 100 °C or more.
     static const char *keys[] = {"Te05","Tp0V","Tg05"};
     io_connect_t c = FMOpenSMC();
-    if (!c) return -1;
+    if (!c) { os_log(OS_LOG_DEFAULT, "MacFanOverride helper: die read could not open AppleSMC"); return -1; }
     int level = 0;
     for (unsigned i=0; i<sizeof(keys)/sizeof(keys[0]); i++) {
         double v; char type[5];
-        if (!FMReadNumberWithType(c, keys[i], &v, type, NULL) || strcmp(type,"flt ") ||
-            !isfinite(v) || v < 15) { level = -1; break; }
+        bool read = FMReadNumberWithType(c, keys[i], &v, type, NULL);
+        bool gpu = keys[i][1] == 'g';
+        if (gpu && read && !strcmp(type,"flt ") && isfinite(v) && v > -40 && v < 15) continue;
+        if (!read || strcmp(type,"flt ") || !isfinite(v) || v < 15) {
+            os_log(OS_LOG_DEFAULT, "MacFanOverride helper: die %{public}s unusable: read %d type '%{public}s' value %.2f",
+                   keys[i], read, type, read ? v : -1.0);
+            level = -1; break;
+        }
         if (v >= 100) level = 2;
         else if (v >= 85 && level < 1) level = 1;
     }
