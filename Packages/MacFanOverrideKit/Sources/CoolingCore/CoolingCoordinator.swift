@@ -339,7 +339,9 @@ public final class CoolingCoordinator {
         notice = nil
         failure = nil
         blockedPreset = nil
-        switch action(for: preset) {
+        let decided = action(for: preset)
+        sessionLog.notice("activate \(preset.id, privacy: .public): \(String(describing: decided), privacy: .public); helper \(self.reply?.state ?? "-", privacy: .public) systemConfirmed \(String(describing: self.reply?.systemControlConfirmed), privacy: .public) session \(self.session != nil) running \(self.running != nil)")
+        switch decided {
         case .setup: blockedPreset = preset; onChange?(); return false
         case .wait, .unavailable: onChange?(); return false
         case .qualify: qualificationNotice(); onChange?(); return false
@@ -434,6 +436,7 @@ public final class CoolingCoordinator {
                 return activeProfileID == CoolingPreset.system.id
             }
             let targets = readTargets()
+            sessionLog.notice("drain \(preset.id, privacy: .public): targets \(String(describing: targets), privacy: .public)")
             guard permitted(preset, targets) else {
                 if let session { start(.release(session.lease), caller: "activate: readings or limits missing") }
                 notice = "Fresh readings or valid fan limits are missing for this profile."
@@ -518,7 +521,9 @@ public final class CoolingCoordinator {
                 }
                 updateError = nil
                 let failedSession = session != nil && result.failedTargets != nil
-                if result.state != reply?.state || result.issue != nil || result.failedTargets != nil {
+                // Every target change flips starting/confirmed; only other changes and failures are worth a line.
+                let routine = ["starting", "confirmed"].contains(result.state) && ["starting", "confirmed"].contains(reply?.state ?? "")
+                if (result.state != reply?.state && !routine) || result.issue != nil || result.failedTargets != nil {
                     sessionLog.notice("\(String(describing: operation).prefix(12), privacy: .public) -> \(result.state, privacy: .public) issue: \(result.issue.map { "\($0)" } ?? "-", privacy: .public) message: \(result.message, privacy: .public) targets: \(String(describing: result.failedTargets), privacy: .public) actual: \(String(describing: result.failedActual), privacy: .public)")
                 }
                 receive(result, for: operation)
