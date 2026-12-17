@@ -582,3 +582,43 @@ struct UnverifiedSystemChecks {
         #expect(coordinator.statusText(for: .turbo).contains("\(os.majorVersion).\(os.minorVersion)"))
     }
 }
+
+struct RetargetChecks {
+    @Test @MainActor static func confirmedSessionStaysActiveWhileNewTargetSettles() async throws {
+        let fake = FakeChannel()
+        let coordinator = CoolingCoordinator(channel: fake, controlAvailable: true, serviceStatus: { .enabled },
+                                             register: { fatalError("Unexpected registration") }, expectedHelperBuild: "11")
+        let fixed = CoolingPreset(name: "Desk", rules: [.fixed(rpm: 2600), .fixed(rpm: 3200)])
+        func response(_ state: String, rpm: [Int], targets: [Int?], lease: String? = nil) -> CoolingReply {
+            let fans = rpm.indices.map { i in
+                CoolingFan(index: i, mode: targets[i] == nil ? 3 : 1, target: targets[i] ?? 0,
+                           actual: rpm[i], minimum: 1400, maximum: 5500)
+            }
+            return CoolingReply(state: state, message: "", lease: lease, fans: fans,
+                                verified: state == "confirmed" ? [0, 1] : [], helperBuild: "11", pairedControl: true,
+                                systemControlConfirmed: state == "automatic")
+        }
+        let goals: [Int?] = [2600, 3200], next: [Int?] = [2700, 3300]
+        coordinator.refreshStatus()
+        try await fake.respond(.status, response("automatic", rpm: [0, 0], targets: [nil, nil]))
+        try await CoordinatorChecks.wait { coordinator.activeProfileID == "system" }
+        #expect(coordinator.activate(fixed) { goals })
+        try await fake.respond(.apply(goals, nil), response("starting", rpm: [0, 300], targets: goals, lease: "R"))
+        try await CoordinatorChecks.wait { coordinator.startingProfileID == fixed.id }
+        coordinator.tick(presetTargets: { _ in goals }, visible: false)
+        try await fake.respond(.heartbeat("R"), response("confirmed", rpm: [2580, 3202], targets: goals, lease: "R"))
+        try await CoordinatorChecks.wait { coordinator.activeProfileID == fixed.id }
+
+        // A proven session retargets: the helper settles the new speed under the same lease.
+        var changed = false
+        coordinator.onChange = { changed = true }
+        coordinator.tick(presetTargets: { _ in next }, visible: false)
+        try await fake.expect(.apply(next, "R"))
+        changed = false
+        try await fake.respond(.apply(next, "R"), response("starting", rpm: [2600, 3210], targets: next, lease: "R"))
+        try await CoordinatorChecks.wait { changed }
+        #expect(coordinator.activeProfileID == fixed.id)
+        #expect(coordinator.startingProfileID == nil)
+        #expect(coordinator.helperInControl)
+    }
+}

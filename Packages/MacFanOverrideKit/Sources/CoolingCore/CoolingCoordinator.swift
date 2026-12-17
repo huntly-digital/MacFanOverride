@@ -95,8 +95,10 @@ public final class CoolingCoordinator {
     private var enabled: Bool { controlAvailable && serviceStatus() == .enabled }
     private var waitingFans: [Int] { reply?.waitingForSystemFans ?? [] }
     private var pairedControl: Bool { reply?.pairedControl == true }
+    /// A lease proven once stays in effect while the helper settles a new target under it.
+    private var settling: Bool { reply?.state == "starting" && session != nil && session?.lease == provenLease }
     public var startingProfileID: String? {
-        guard reply?.state == "starting", now() - lastReadback < 8 else { return nil }
+        guard reply?.state == "starting", !settling, now() - lastReadback < 8 else { return nil }
         return session?.preset.id
     }
 
@@ -119,7 +121,7 @@ public final class CoolingCoordinator {
     public var activeProfileID: String? {
         guard enabled, let reply, now() - lastReadback < (session == nil ? 21 : 8),
               reply.fans.count == 2, reply.fans.allSatisfy({ $0.actual >= 0 }) else { return nil }
-        if let session { return reply.state == "confirmed" ? session.preset.id : nil }
+        if let session { return reply.state == "confirmed" || settling ? session.preset.id : nil }
         if reply.pairedControl != nil && reply.systemControlConfirmed != true { return nil }
         let returnedFromRefusal = reply.state == "rejected" &&
             (pairedControl ? reply.systemControlConfirmed == true : !unavailableFans.isDisjoint(with: reply.verified))
@@ -677,6 +679,7 @@ public final class CoolingCoordinator {
         lastReadback = now()
         if result.state == "confirmed" || result.state == "starting" {
             let candidate: Session?
+            if case let .apply(_, _, nil, _) = operation { provenLease = nil } // A new session proves itself again.
             if case let .apply(preset, targets, oldToken, lowPower) = operation {
                 if let token = result.lease, !token.isEmpty, oldToken == nil || oldToken == token {
                     candidate = Session(preset: preset, targets: targets, lease: token, lowPower: lowPower)
