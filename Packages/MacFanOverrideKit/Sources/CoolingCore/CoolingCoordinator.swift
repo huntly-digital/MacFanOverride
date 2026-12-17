@@ -220,7 +220,9 @@ public final class CoolingCoordinator {
         let action = action(for: preset)
         if let state = reply?.state, ["conflict", "recovery"].contains(state) { return statusText }
         if reply?.pairedControl == false && action == .unavailable {
-            return L("Manual control is unavailable for the current controller state.")
+            if let message = reply?.message, !message.isEmpty { return L(coolingText(message)) }
+            let os = ProcessInfo.processInfo.operatingSystemVersion
+            return L("Fan control is not verified on macOS \(os.majorVersion).\(os.minorVersion).")
         }
         if pairedControl && action == .unavailable && manualFans(preset).count == 1 {
             return L("Choose a speed or curve for both fans on this model. Independent control while the other fan stays in Auto is unverified.")

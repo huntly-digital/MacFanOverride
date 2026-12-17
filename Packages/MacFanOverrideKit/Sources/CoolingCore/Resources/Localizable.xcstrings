@@ -703,6 +703,16 @@
         }
       }
     },
+    "Fan control is not verified on macOS %lld.%lld.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управление вентиляторами не проверено на macOS %1$lld.%2$lld."
+          }
+        }
+      }
+    },
     "Fan controller unavailable": {
       "localizations": {
         "ru": {
@@ -1010,16 +1020,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ручной режим принадлежит другому сеансу."
-          }
-        }
-      }
-    },
-    "Manual control is unavailable for the current controller state.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ручное управление недоступно для текущего состояния контроллера."
           }
         }
       }

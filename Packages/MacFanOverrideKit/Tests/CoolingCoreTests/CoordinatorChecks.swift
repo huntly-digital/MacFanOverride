@@ -564,3 +564,21 @@ struct UnreachableHelperChecks {
         }
     }
 }
+
+struct UnverifiedSystemChecks {
+    @Test @MainActor static func unverifiedMacOSIsNamed() async throws {
+        let fake = FakeChannel(), coordinator = CoolingCoordinator(channel: fake, controlAvailable: true,
+            serviceStatus: { .enabled }, register: { fatalError("Unexpected registration") })
+        var changes = 0
+        coordinator.onChange = { changes += 1 }
+        var reply = CoolingReply(state: "automatic", message: "", lease: nil,
+                                 fans: CoordinatorChecks.sample().fans, verified: [], qualified: [])
+        reply.pairedControl = false
+        reply.systemControlConfirmed = true
+        coordinator.refreshStatus()
+        try await fake.respond(.status, reply)
+        try await CoordinatorChecks.wait { changes > 0 && coordinator.action(for: .turbo) == .unavailable }
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        #expect(coordinator.statusText(for: .turbo).contains("\(os.majorVersion).\(os.minorVersion)"))
+    }
+}

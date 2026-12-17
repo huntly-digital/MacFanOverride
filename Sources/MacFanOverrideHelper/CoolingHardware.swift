@@ -12,7 +12,8 @@ struct MacCoolingIO: CoolingIO {
     }
 
     private static let supportedModel = hostValue("hw.model") == "Mac15,7"
-    private static let pairedBuild = hostValue("kern.osversion") == "26B131"
+    // Verified on 27.2.1 (26B131). Point updates keep the SMC protocol; each session still checks that fans obey and return to Auto.
+    private static let pairedBuild = ProcessInfo.processInfo.operatingSystemVersion.majorVersion == 27
     var supportsPairedControl: Bool { Self.supportedModel && Self.pairedBuild }
 
     func snapshot() throws -> CoolingSnapshot {
