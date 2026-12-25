@@ -540,7 +540,9 @@ private actor FakeChannel: CoolingChannel {
 
 /// A helper the app cannot talk to: an app update replaced the binary it was started from.
 private final class UnreachableChannel: CoolingChannel, @unchecked Sendable {
-    private func fail() throws -> CoolingReply { throw CoolingFailure.reason("Couldn’t communicate with a helper application.") }
+    private let error: Error
+    init(_ error: Error) { self.error = error }
+    private func fail() throws -> CoolingReply { throw error }
     func status() async throws -> CoolingReply { try fail() }
     func qualify(fan: Int) async throws -> CoolingReply { try fail() }
     func apply(_ targets: [Int?], lease: String?, lowPower: Bool) async throws -> CoolingReply { try fail() }
@@ -550,9 +552,14 @@ private final class UnreachableChannel: CoolingChannel, @unchecked Sendable {
 }
 
 struct UnreachableHelperChecks {
-    @Test @MainActor static func unreachableHelperIsRegisteredAgainOnce() async throws {
+    /// A rejected signature cannot mend itself, so it needs no second try; a missing answer may be only a busy Mac.
+    @Test(arguments: [(signatureRejected: true, tries: 1), (signatureRejected: false, tries: 3)])
+    @MainActor static func unreachableHelperIsRegisteredAgainOnce(signatureRejected: Bool, tries: Int) async throws {
         var refreshed = 0, changes = 0
-        let coordinator = CoolingCoordinator(channel: UnreachableChannel(), controlAvailable: true, serviceStatus: { .enabled },
+        let error: Error = signatureRejected
+            ? NSError(domain: NSCocoaErrorDomain, code: NSXPCConnectionCodeSigningRequirementFailure)
+            : CoolingFailure.reason("The helper did not respond in time.")
+        let coordinator = CoolingCoordinator(channel: UnreachableChannel(error), controlAvailable: true, serviceStatus: { .enabled },
             register: {}, expectedHelperBuild: "7", refreshRegistration: { refreshed += 1 })
         coordinator.onChange = { changes += 1 }
         for round in 1...6 {
@@ -560,7 +567,7 @@ struct UnreachableHelperChecks {
             coordinator.refreshStatus()
             try await CoordinatorChecks.wait { changes > before }
             for _ in 0..<5 { await Task.yield() }
-            #expect(refreshed == (round < 3 ? 0 : 1))
+            #expect(refreshed == (round < tries ? 0 : 1))
         }
     }
 }

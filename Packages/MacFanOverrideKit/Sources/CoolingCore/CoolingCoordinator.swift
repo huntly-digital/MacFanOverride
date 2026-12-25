@@ -566,10 +566,12 @@ public final class CoolingCoordinator {
                 notice = "The helper did not confirm the request. Check macOS approval and try again."
                 if alert { onActivationFailure?() }
                 // An app update can replace the helper's binary under a running helper, whose signature then
-                // no longer checks out: it never answers, so it is never seen as older. Restart it once.
-                if case .status = operation { unanswered += 1 }
+                // no longer checks out: it never answers, so it is never seen as older. Restart it once; a rejected
+                // signature stays rejected until then, so it does not wait for the third try.
+                let rejected = (error as? CocoaError)?.code.rawValue == NSXPCConnectionCodeSigningRequirementFailure
+                if case .status = operation { unanswered += rejected ? 3 : 1 }
                 if unanswered >= 3, idle, !attemptedUpdate, serviceStatus() == .enabled {
-                    sessionLog.notice("helper unreachable \(self.unanswered) times: registering it again")
+                    sessionLog.notice("helper unreachable (\(error.localizedDescription, privacy: .public)): registering it again")
                     attemptedUpdate = true
                     unanswered = 0
                     registerHelperAgain()
