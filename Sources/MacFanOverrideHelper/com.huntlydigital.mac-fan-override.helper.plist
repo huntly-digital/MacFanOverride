@@ -6,5 +6,7 @@
     <key>MachServices</key><dict><key>com.huntlydigital.mac-fan-override.helper</key><true/></dict>
     <key>AssociatedBundleIdentifiers</key><array><string>com.huntlydigital.mac-fan-override</string></array>
     <key>KeepAlive</key><true/>
+    <!-- Without it launchd throttles the helper's CPU and disk, and it stops answering under load. -->
+    <key>ProcessType</key><string>Interactive</string>
     <key>ThrottleInterval</key><integer>3</integer>
 </dict></plist>

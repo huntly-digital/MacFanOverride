@@ -555,7 +555,14 @@ public final class CoolingCoordinator {
                 guard ticket == generation else { return }
                 let alert = forUser || pendingActivation
                 let idle = session == nil && probe == nil
+                var lost = session != nil
+                if case .apply = operation { lost = true }
                 disconnect()
+                if lost {
+                    // Dropping the connection makes the helper return the fans: same as a lost heartbeat, so the profile resumes.
+                    helperEnded = (.leaseExpired, now())
+                    sessionLog.notice("\(String(describing: operation).prefix(12), privacy: .public) got no answer, session dropped: \(error.localizedDescription, privacy: .public)")
+                }
                 notice = "The helper did not confirm the request. Check macOS approval and try again."
                 if alert { onActivationFailure?() }
                 // An app update can replace the helper's binary under a running helper, whose signature then

@@ -8,6 +8,7 @@ All notable changes to MacFanOverride are listed here. The format follows [Keep 
 - Contributor docs: CONTRIBUTING, SECURITY, CHANGELOG, compatibility list, issue and pull request templates.
 
 ### Fixed
+- Fan control survives a fully loaded Mac: the helper no longer runs at background priority, and the profile returns by itself 30 s after an unanswered request.
 - Editing the running preset applies the new version at once, and deleting it switches to Adaptive. Both used to leave the fans with macOS.
 - The editor says a preset is active only when it was accepted; otherwise it says only that the preset was saved.
 - A trigger that matches before the helper and sensors are ready, for example at launch, switches its preset on as soon as they are. The notification arrives only after the switch.

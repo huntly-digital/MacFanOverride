@@ -30,7 +30,7 @@ private final class CoolingWorkWatch: @unchecked Sendable {
     private let lock = NSLock()
     private var finished = false
     func start() {
-        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 7) {
+        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 7) {
             self.lock.lock()
             defer { self.lock.unlock() }
             if !self.finished { _exit(75) } // launchd recovers the durable before-write journal
@@ -42,7 +42,8 @@ private final class CoolingWorkWatch: @unchecked Sendable {
 // Mutable state is touched only on ioQueue.
 private final class CoolingService: NSObject, NSXPCListenerDelegate, @unchecked Sendable {
     let engine: CoolingEngine
-    private let ioQueue = DispatchQueue(label: "com.huntlydigital.mac-fan-override.hardware", qos: .utility)
+    // The app waits 5 s for an answer. A utility thread can miss that on a fully loaded Mac, just when cooling matters.
+    private let ioQueue = DispatchQueue(label: "com.huntlydigital.mac-fan-override.hardware", qos: .userInitiated)
     private var timers = [any DispatchSourceProtocol]()
     private var sleepAcknowledgement: (token: Int, deadline: Double)?
 
@@ -61,7 +62,7 @@ private final class CoolingService: NSObject, NSXPCListenerDelegate, @unchecked 
     }
 
     func startMonitoring() {
-        let timer = DispatchSource.makeTimerSource(queue: .global(qos: .utility))
+        let timer = DispatchSource.makeTimerSource(queue: .global(qos: .userInitiated))
         timer.schedule(deadline: .now(), repeating: 1, leeway: .milliseconds(80))
         timer.setEventHandler { [weak self] in
             guard let self else { return }

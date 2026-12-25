@@ -91,6 +91,16 @@ struct StallAlertTests {
         #expect(rig.model.activeID == rig.model.selectedID)
     }
 
+    /// A helper too busy to answer in time, once or again when the profile is retried, must not leave it off for good.
+    @MainActor @Test(arguments: [1, 2]) func profileReturnsAfterUnansweredRequests(count: Int) async throws {
+        let rig = try await driving(CoolingPreset.adaptiveID)
+        await rig.channel.dropReplies(count)
+        await rig.poll(seconds: 20, rpm: [1500, 1500])
+        #expect(rig.model.activeID != rig.model.selectedID)
+        await rig.poll(seconds: 30 * count + 10, rpm: [1500, 1500])
+        #expect(rig.model.activeID == rig.model.selectedID)
+    }
+
     @MainActor @Test func turnedOffAlertStaysSilent() async throws {
         let rig = try await driving("custom")
         rig.model.prefs.alertFanFailure = false

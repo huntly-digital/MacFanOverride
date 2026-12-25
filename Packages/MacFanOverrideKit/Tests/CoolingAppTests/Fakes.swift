@@ -43,6 +43,14 @@ actor ScriptedChannel: CoolingChannel {
     /// The helper's own die reads fail once and it ends the live session.
     func glitchSensors() { glitch = true }
     private var glitch = false
+    /// The next applies and heartbeats get no answer in time, as from a helper starved of CPU.
+    func dropReplies(_ count: Int) { dropped = count }
+    private var dropped = 0
+    private func answer() throws {
+        guard dropped > 0 else { return }
+        dropped -= 1
+        throw CoolingFailure.reason("The helper did not respond in time.")
+    }
 
     private func reply(_ state: String, targets: [Int?]? = nil, lease: String? = nil, issue: CoolingIssue? = nil) -> CoolingReply {
         let wanted = targets ?? Array(repeating: nil, count: fanCount)
@@ -88,13 +96,17 @@ actor ScriptedChannel: CoolingChannel {
         return reply("automatic")
     }
     func apply(_ targets: [Int?], lease: String?, lowPower: Bool) async throws -> CoolingReply {
+        try answer()
         applied.append(targets)
         lowPowers.append(lowPower)
         if rejecting { return reply("rejected", issue: .targetRejected) }
         state.withLock { $0 = State(live: (targets, lease ?? UUID().uuidString, $0.live?.startingSince)) }
         return current()
     }
-    func heartbeat(lease: String) async throws -> CoolingReply { current() }
+    func heartbeat(lease: String) async throws -> CoolingReply {
+        try answer()
+        return current()
+    }
     func release(lease: String) async throws -> CoolingReply {
         releases += 1
         state.withLock { $0 = State() }
