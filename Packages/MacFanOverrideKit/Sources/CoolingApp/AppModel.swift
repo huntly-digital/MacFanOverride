@@ -70,6 +70,8 @@ public final class AppModel {
     @ObservationIgnored var armedWarnAbove: Int
     @ObservationIgnored var triggers = ProfileTriggers()
     @ObservationIgnored var lastTriggerCheck = -Double.infinity
+    /// The profile from before the restart, until it can be applied or another one is selected.
+    @ObservationIgnored var resumeID: String?
     @ObservationIgnored var shaped: (id: String, targets: [Int?])?
     var tuneRPM: Int?
     /// Built-in Adaptive's controller and forecast scoring; both advance only on a control tick.
@@ -98,6 +100,7 @@ public final class AppModel {
         (self.notifier, self.activity, self.clock, self.loginItem) = (notifier, activity, clock, loginItem)
         armedWarnAbove = prefs.warnAbove
         forecastSettings = (prefs.forecastEnabled, prefs.lookAheadMinutes)
+        resumeID = presets.first { $0.id == prefs.chosenProfileID && $0.id != CoolingPreset.system.id }?.id
         prefs.onChange = { [weak self] in self?.preferencesChanged() }
         cooling.onChange = { [weak self] in self?.coolingRevision += 1 }
         cooling.onFanStall = { [weak self] in self?.warnAboutStall($0) }

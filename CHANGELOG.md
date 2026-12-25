@@ -6,6 +6,7 @@ All notable changes to MacFanOverride are listed here. The format follows [Keep 
 
 ### Added
 - Contributor docs: CONTRIBUTING, SECURITY, CHANGELOG, compatibility list, issue and pull request templates.
+- The app brings back the profile you last chose when it starts, once the helper and the sensors are ready. Turbo boost and presets switched on by a trigger are not remembered.
 
 ### Fixed
 - Fan control survives a fully loaded Mac: the helper no longer runs at background priority, and the profile returns by itself 30 s after an unanswered request.

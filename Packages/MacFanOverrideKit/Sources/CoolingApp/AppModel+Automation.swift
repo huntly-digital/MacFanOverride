@@ -6,6 +6,7 @@ extension AppModel {
     /// tells the coordinator whether anyone is looking.
     public func tick(visible: Bool) {
         checkTriggers()
+        if let resumeID, canApply(resumeID) { select(profile: resumeID, automatic: true) }
         resumeAfterHelperStop()
         // Only the built-in Adaptive's own applies carry the wish; it outlives a session otherwise.
         cooling.lowPower = selectedID == CoolingPreset.adaptiveID && wantsLowPower
@@ -61,7 +62,7 @@ extension AppModel {
             }
         }
         var next = triggers
-        let decision = next.evaluate(match: match?.id, selected: selectedID, boosting: boost || tune != nil)
+        let decision = next.evaluate(match: match?.id, selected: resumeID ?? selectedID, boosting: boost || tune != nil)
         let id: String
         switch decision {
         case .none: triggers = next; return

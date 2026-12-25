@@ -51,6 +51,9 @@ extension AppModel {
     @discardableResult
     public func select(profile id: String, automatic: Bool = false, keepBoost: Bool = false) -> Bool {
         guard let preset = presets.first(where: { $0.id == id }) else { return false }
+        // The end of a boost may hand back to a trigger's preset, which nobody chose.
+        if !automatic, !keepBoost, id != boostReturnID { prefs.chosenProfileID = id }
+        resumeID = nil
         if !keepBoost {
             boostReturnID = nil
             boostEnds = nil
@@ -89,7 +92,7 @@ extension AppModel {
         if let back = boostReturnID {
             select(profile: back)
         } else {
-            let back = selectedID
+            let back = resumeID ?? selectedID
             select(profile: CoolingPreset.turbo.id, keepBoost: true)
             boostReturnID = back
             boostEnds = clock.now.addingTimeInterval(5 * 60)
@@ -134,6 +137,8 @@ extension AppModel {
         guard let preset = presetStore.custom.first(where: { $0.id == id }) else { throw PresetError.deleted }
         try presetStore.delete(preset)
         if boostReturnID == id { boostReturnID = CoolingPreset.adaptiveID }
+        if resumeID == id { resumeID = CoolingPreset.adaptiveID }
+        if prefs.chosenProfileID == id { prefs.chosenProfileID = CoolingPreset.adaptiveID }
         // Adaptive takes over the live session; the session ends only when Adaptive is refused.
         if selectedID != id || !select(profile: CoolingPreset.adaptiveID) { cooling.retirePreset(id) }
     }

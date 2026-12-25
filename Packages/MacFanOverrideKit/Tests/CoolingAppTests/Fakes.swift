@@ -205,14 +205,14 @@ final class FakeNotifier: Notifier, @unchecked Sendable {
     }
 }
 
-@MainActor func makeModel(fans: Int = 2, qualified: [Int]? = nil, loginItem: FakeLoginItem = FakeLoginItem()) -> (AppModel, ScriptedChannel, FakeNotifier, FakeActivity, ManualClock) {
+@MainActor func makeModel(fans: Int = 2, qualified: [Int]? = nil, loginItem: FakeLoginItem = FakeLoginItem(), defaults saved: UserDefaults? = nil) -> (AppModel, ScriptedChannel, FakeNotifier, FakeActivity, ManualClock) {
     let clock = ManualClock()
     let channel = ScriptedChannel(fans: fans, qualified: qualified, now: { clock.uptime })
     let notifier = FakeNotifier()
     let activity = FakeActivity()
     let cooling = CoolingCoordinator(channel: channel, controlAvailable: true, serviceStatus: { .enabled },
                                      register: {}, expectedHelperBuild: helperBuild, now: { clock.uptime })
-    let defaults = UserDefaults(suiteName: "test-" + UUID().uuidString)!
+    let defaults = saved ?? UserDefaults(suiteName: "test-" + UUID().uuidString)!
     let model = AppModel(prefs: AppPreferences(defaults: defaults), store: PresetStore(defaults: defaults), cooling: cooling,
                          notifier: notifier, activity: activity, clock: clock, loginItem: loginItem)
     return (model, channel, notifier, activity, clock)

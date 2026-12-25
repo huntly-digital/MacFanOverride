@@ -100,6 +100,7 @@ public final class AppPreferences {
         static let accent = "accentColor"
         static let percent = "menuBarPercent"
         static let profile = "menuBarProfile"
+        static let chosenProfile = "chosenProfile"
         static let theme = "theme"
         static let scenarios = "scenarios"
         static let scenarioID = "scenario"
@@ -151,6 +152,11 @@ public final class AppPreferences {
     public var menuBarProfile: Bool {
         get { tracked(\.menuBarProfile, defaults.bool(forKey: Key.profile)) }
         set { set(\.menuBarProfile, newValue, Key.profile) }
+    }
+    /// The profile the user last chose, brought back after a restart. Boost and triggers don't change it.
+    public var chosenProfileID: String {
+        get { tracked(\.chosenProfileID, defaults.string(forKey: Key.chosenProfile) ?? CoolingPreset.system.id) }
+        set { set(\.chosenProfileID, newValue, Key.chosenProfile) }
     }
     public var theme: AppTheme {
         get { savedTheme }
