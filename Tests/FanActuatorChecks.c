@@ -2,6 +2,9 @@
 // Compiling the actuator here binds its only write transport to the fake even
 // when this executable is run on a supported Mac.
 #define IOConnectCallStructMethod FakeControlMethod
+#define proc_listallpids FakeListPids
+#define proc_pidpath FakePidPath
+#define clock_gettime_nsec_np FakeClock
 #include "../Sources/MacFanOverrideHelper/FanActuator.c"
 #include <assert.h>
 #include <stdio.h>
@@ -58,6 +61,41 @@ kern_return_t FakeControlMethod(mach_port_t connection, uint32_t selector, const
     return transportResult;
 }
 
+static bool rivalRuns, listFails;
+static unsigned scans;
+static uint64_t fakeTime = 100 * NSEC_PER_SEC;
+
+uint64_t FakeClock(clockid_t clock) { (void)clock; return fakeTime; }
+
+int FakeListPids(void *pids, int size) {
+    if (listFails) return 0;
+    if (pids) { assert(size >= (int)sizeof(pid_t)); *(pid_t *)pids = 7; ++scans; }
+    return 1;
+}
+
+int FakePidPath(int pid, void *path, uint32_t size) {
+    assert(pid == 7);
+    return (int)strlcpy(path, rivalRuns ? "/Applications/TG Pro.app/Contents/MacOS/TG Pro" : "/sbin/launchd", size);
+}
+
+static void checkCompetitorScans(void) {
+    // One operation asks many times within milliseconds: one scan answers them all.
+    assert(!MFCompetingApp() && !MFCompetingApp() && scans == 1);
+    // An app started meanwhile is seen by the next daemon tick, 1 s later (80 ms leeway).
+    rivalRuns = true;
+    fakeTime += 900 * NSEC_PER_MSEC;
+    assert(MFCompetingApp() && scans == 2);
+    // Only a clean answer is kept: the app's exit shows at once.
+    rivalRuns = false;
+    assert(!MFCompetingApp() && scans == 3);
+    // A failed listing counts as a competitor and is not kept either.
+    fakeTime += NSEC_PER_SEC;
+    listFails = true;
+    assert(MFCompetingApp());
+    listFails = false;
+    assert(!MFCompetingApp() && scans == 4);
+}
+
 static bool observedDiagnostic(void) {
     MFControlFan fans[2];
     int32_t flag;
@@ -88,5 +126,6 @@ int main(void) {
     assert(!MFSetDiagnostic(true) && writes == 7);
     wrongType = true;
     assert(!MFSetDiagnostic(true) && writes == 7 && openConnections == 0);
-    puts("PASS: command acknowledgement, delayed enable and disable, SMC refusal, transport failure and invalid metadata");
+    checkCompetitorScans();
+    puts("PASS: command acknowledgement, delayed enable and disable, SMC refusal, transport failure, invalid metadata and competitor scans");
 }

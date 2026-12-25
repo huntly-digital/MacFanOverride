@@ -8,6 +8,7 @@
 #include <os/log.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 // The public operations address two mode keys, two target keys and the paired
 // mode flag. The engine journals ownership before issuing any operation.
@@ -140,6 +141,11 @@ int MFThermalLevel(void) {
 }
 
 bool MFCompetingApp(void) {
+    // The engine asks up to 9 times per operation, and each scan walks every process. A clean answer is kept
+    // for less than the 1 s between daemon ticks, so the next tick always scans. Hardware queue only.
+    static uint64_t cleanUntil;
+    const uint64_t now = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW);
+    if (now < cleanUntil) return false;
     const char *names[] = {"/Macs Fan Control.app/Contents/MacOS/Macs Fan Control",
                            "/TG Pro.app/Contents/MacOS/TG Pro"};
     int count = proc_listallpids(NULL, 0);
@@ -158,6 +164,7 @@ bool MFCompetingApp(void) {
         }
     }
     free(pids);
+    if (!found) cleanUntil = now + 500 * NSEC_PER_MSEC;
     return found;
 }
 
