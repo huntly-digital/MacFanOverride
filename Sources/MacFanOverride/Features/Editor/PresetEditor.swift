@@ -432,36 +432,43 @@ private struct CurveChart: View {
     private func handle(_ i: Int, sx: CGFloat, sy: CGFloat) -> some View {
         let p = points[i]
         let r: CGFloat = dragging == i ? 8 : selected == i ? 7 : 5.5
+        let center = CGPoint(x: px(p.celsius) * sx, y: py(p.rpm) * sy)
         return Circle().fill(Tone.text).overlay(Circle().stroke(color, lineWidth: 2.5))
             .frame(width: r * 2, height: r * 2)
             .frame(width: 28, height: 28)
             .contentShape(Circle())
-            .position(x: px(p.celsius) * sx, y: py(p.rpm) * sy)
+            .position(center)
             .focusable()
             .focused($focused, equals: i)
             .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("curve"))
-                .onChanged { value in
-                    dragging = i; selected = i; focused = i
-                    move(i, celsius: 30 + (value.location.x / sx - plot.minX) / plot.width * 70,
-                         rpm: Double(draft.low) + (plot.maxY - value.location.y / sy) / plot.height * Double(draft.high - draft.low))
-                }
+                .onChanged { drag(i, to: CGPoint(x: $0.location.x / sx, y: $0.location.y / sy)) }
                 .onEnded { _ in dragging = nil })
-            .onMoveCommand { direction in
-                selected = i
-                switch direction {
-                case .left: move(i, celsius: p.celsius - 1, rpm: Double(p.rpm))
-                case .right: move(i, celsius: p.celsius + 1, rpm: Double(p.rpm))
-                case .up: move(i, celsius: p.celsius, rpm: Double(p.rpm + 50))
-                case .down: move(i, celsius: p.celsius, rpm: Double(p.rpm - 50))
-                @unknown default: break
-                }
-            }
+            .onMoveCommand { nudge(i, $0) }
             .accessibilityElement()
-            .accessibilityLabel(L("Point ") + "\(i + 1)")
+            .accessibilityLabel("\(L("Point "))\(i + 1)")
             .accessibilityValue("\(Int(p.celsius))°, \(p.rpm) RPM")
             .accessibilityAdjustableAction { direction in
-                move(i, celsius: p.celsius, rpm: Double(p.rpm + (direction == .increment ? 50 : -50)))
+                nudge(i, direction == .increment ? .up : .down)
             }
+    }
+
+    /// `location` is in the 480×200 design space.
+    private func drag(_ i: Int, to location: CGPoint) {
+        dragging = i; selected = i; focused = i
+        let across = Double((location.x - plot.minX) / plot.width), up = Double((plot.maxY - location.y) / plot.height)
+        move(i, celsius: 30 + across * 70, rpm: Double(draft.low) + up * Double(draft.high - draft.low))
+    }
+
+    private func nudge(_ i: Int, _ direction: MoveCommandDirection) {
+        let p = points[i]
+        selected = i
+        switch direction {
+        case .left: move(i, celsius: p.celsius - 1, rpm: Double(p.rpm))
+        case .right: move(i, celsius: p.celsius + 1, rpm: Double(p.rpm))
+        case .up: move(i, celsius: p.celsius, rpm: Double(p.rpm + 50))
+        case .down: move(i, celsius: p.celsius, rpm: Double(p.rpm - 50))
+        @unknown default: break
+        }
     }
 
     private func axis(_ text: String) -> Text { Text(text).font(.ui(10)).foregroundColor(Tone.text3) }
