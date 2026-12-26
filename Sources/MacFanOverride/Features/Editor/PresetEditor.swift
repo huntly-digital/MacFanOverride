@@ -11,8 +11,9 @@ struct PresetEditorView: View {
     @State private var error: String?
 
     var body: some View {
-        @Bindable var model = model
-        if let draft = Binding($model.draft) {
+        if let shown = model.draft {
+            // Not `Binding($model.draft)`: SwiftUI reads it once more after the editor closes, and its force unwrap crashes.
+            let draft = Binding(get: { model.draft ?? shown }, set: { if model.draft != nil { model.draft = $0 } })
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 10) {
                     titleRow(draft)
