@@ -1,6 +1,6 @@
 # Building
 
-You need an Apple Silicon Mac with macOS 15 or later and Xcode 16.4 or later. For fan control you also need an Apple Development certificate; the one Xcode creates for a free Apple ID works. Monitoring runs without it.
+You need an Apple Silicon Mac with macOS 15 or later and Xcode 26 or later. For fan control you also need an Apple Development certificate; the one Xcode creates for a free Apple ID works. Monitoring runs without it.
 
 ## In Xcode
 
@@ -29,10 +29,10 @@ macOS registers the helper only for an app in `/Applications`.
 The package holds the models, decisions and app state. Its tests need no hardware:
 
 ```bash
-swift test --package-path Packages/MacFanOverrideKit
+cd Packages/MacFanOverrideKit && xcodebuild test -scheme MacFanOverrideKit-Package -destination 'platform=macOS,arch=arm64'
 ```
 
-With Xcode 16.4 the tests of the Russian texts fail this way, because its `swift test` does not compile string catalogs. Run `xcodebuild test -scheme MacFanOverrideKit-Package -destination 'platform=macOS,arch=arm64'` in the package folder instead, as CI does.
+With Xcode 27, `swift test` works there too and is faster.
 
 The helper's cooling engine:
 

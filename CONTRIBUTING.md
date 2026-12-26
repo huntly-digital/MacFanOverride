@@ -22,7 +22,7 @@ The telemetry dump lists every fan with its limits, the SSD and, on tested model
 
 ## Building
 
-See [Building](docs/building.md). In short: Xcode 16.4+, macOS 15+, Apple Silicon, and the same signing team on the app and the `MacFanOverrideHelper` target.
+See [Building](docs/building.md). In short: Xcode 26+, macOS 15+, Apple Silicon, and the same signing team on the app and the `MacFanOverrideHelper` target.
 
 ## Tests and lint
 

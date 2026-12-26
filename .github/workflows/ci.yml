@@ -28,9 +28,11 @@ jobs:
   test:
     runs-on: macos-15
     timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7.0.1
-      # Not `swift test`: in Xcode 16.4 it does not compile string catalogs, so the Russian texts are missing.
+      # Not `swift test`: before Xcode 27 it may leave the string catalogs uncompiled, and the Russian texts are missing.
       - name: Package tests
         working-directory: Packages/MacFanOverrideKit
         run: |
