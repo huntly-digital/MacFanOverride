@@ -32,6 +32,8 @@ The package holds the models, decisions and app state. Its tests need no hardwar
 swift test --package-path Packages/MacFanOverrideKit
 ```
 
+With Xcode 16.4 the tests of the Russian texts fail this way, because its `swift test` does not compile string catalogs. Run `xcodebuild test -scheme MacFanOverrideKit-Package -destination 'platform=macOS,arch=arm64'` in the package folder instead, as CI does.
+
 The helper's cooling engine:
 
 ```bash

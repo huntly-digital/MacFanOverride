@@ -30,8 +30,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7.0.1
+      # Not `swift test`: in Xcode 16.4 it does not compile string catalogs, so the Russian texts are missing.
       - name: Package tests
-        run: swift test --package-path Packages/MacFanOverrideKit
+        working-directory: Packages/MacFanOverrideKit
+        run: |
+          xcodebuild test -quiet -scheme MacFanOverrideKit-Package \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath "$RUNNER_TEMP/package"
       - name: SMC write checks
         run: |
           xcrun clang -ISources/SMCKit -ISources/MacFanOverrideHelper Tests/FanActuatorChecks.c \
