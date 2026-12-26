@@ -131,6 +131,9 @@ struct PresetEditorView: View {
     private func fixedPane(_ draft: Binding<EditorDraft>) -> some View {
         let d = draft.wrappedValue
         let span = d.high - d.low
+        let range = Double(d.low)...Double(d.high)
+        let quick: [(title: String, rpm: Int)] = [(L("Whisper"), d.low + span * 9 / 100), (L("Medium"), d.low + span * 40 / 100),
+                                                  (L("Max"), d.high)]
         return VStack(alignment: .leading, spacing: 12) {
             Spacer()
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -139,11 +142,10 @@ struct PresetEditorView: View {
             }
             Slider(value: Binding(get: { Double(draft.wrappedValue.fixed) },
                                   set: { draft.wrappedValue.fixed = Int(($0 / 10).rounded()) * 10 }),
-                   in: Double(d.low)...Double(d.high))
+                   in: range)
                 .accessibilityLabel(L("Fixed speed"))
             HStack(spacing: 6) {
-                ForEach([(L("Whisper"), d.low + span * 9 / 100), (L("Medium"), d.low + span * 40 / 100),
-                         (L("Max"), d.high)], id: \.0) { title, value in
+                ForEach(quick, id: \.title) { title, value in
                     Chip(title: title, height: 24) { draft.wrappedValue.fixed = value }
                 }
             }
@@ -373,87 +375,93 @@ private struct CurveChart: View {
     // Plot rectangle inside the 480×200 design coordinate space.
     private let plot = CGRect(x: 34, y: 6, width: 438, height: 170)
 
+    private var points: [CurvePoint] { side == 0 ? draft.left : draft.right }
+    private var ghost: [CurvePoint] { side == 0 ? draft.right : draft.left }
+    private var color: Color { side == 1 ? Tone.cyan : model.accent }
+
+    // Drawing and handles are separate methods: as one body, Xcode 26 gives up on type-checking it.
     var body: some View {
         GeometryReader { geo in
             let sx = geo.size.width / 480, sy = geo.size.height / 200
-            let points = side == 0 ? draft.left : draft.right
-            let ghost = side == 0 ? draft.right : draft.left
-            let color = side == 1 ? Tone.cyan : model.accent
             ZStack(alignment: .topLeading) {
-                Canvas { context, _ in
-                    context.scaleBy(x: sx, y: sy)
-                    context.fill(Path(roundedRect: plot, cornerRadius: 5), with: .color(Tone.well))
-                    for i in 1...3 {
-                        var h = Path(); h.move(to: CGPoint(x: plot.minX, y: plot.minY + plot.height * CGFloat(i) / 4))
-                        h.addLine(to: CGPoint(x: plot.maxX, y: plot.minY + plot.height * CGFloat(i) / 4))
-                        context.stroke(h, with: .color(Tone.grid))
-                        let x = px(30 + Double(i) * 20)
-                        var v = Path(); v.move(to: CGPoint(x: x, y: plot.minY)); v.addLine(to: CGPoint(x: x, y: plot.maxY))
-                        context.stroke(v, with: .color(Tone.grid))
-                    }
-                    let mid = (draft.low + draft.high) / 2
-                    for (rpm, y) in [(draft.high, 12.0), (mid, 95.0), (draft.low, 178.0)] {
-                        context.draw(axis(String(format: "%.1fk", Double(rpm) / 1000)), at: CGPoint(x: 28, y: y), anchor: .trailing)
-                    }
-                    for t in [30, 50, 70, 90, 100] {
-                        context.draw(axis("\(t)°"), at: CGPoint(x: px(Double(t)), y: 192),
-                                     anchor: t == 30 ? .leading : t == 100 ? .trailing : .center)
-                    }
-                    if !draft.linked {
-                        context.stroke(curve(ghost), with: .color(side == 0 ? Tone.cyan : model.accent),
-                                       style: StrokeStyle(lineWidth: 1.6, dash: [4, 4]))
-                    }
-                    var area = curve(points)
-                    area.addLine(to: CGPoint(x: plot.maxX, y: plot.maxY)); area.addLine(to: CGPoint(x: plot.minX, y: plot.maxY)); area.closeSubpath()
-                    context.fill(area, with: .color(color.opacity(0.13)))
-                    context.stroke(curve(points), with: .color(color), style: StrokeStyle(lineWidth: 2.4, lineJoin: .round))
-                    var testLine = Path(); testLine.move(to: CGPoint(x: px(test), y: plot.minY)); testLine.addLine(to: CGPoint(x: px(test), y: plot.maxY))
-                    context.stroke(testLine, with: .color(Tone.yellow), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                    let testRPM = FanRule.points(sensorID: "", points: points).rpm(at: test, limits: draft.low...draft.high) ?? draft.low
-                    let dot = Path(ellipseIn: CGRect(x: px(test) - 4, y: py(testRPM) - 4, width: 8, height: 8))
-                    context.fill(dot, with: .color(Tone.yellow)); context.stroke(dot, with: .color(Tone.card), lineWidth: 1.5)
-                    let sel = points[min(selected, points.count - 1)]
-                    let tipY = py(sel.rpm) < 30 ? py(sel.rpm) + 26 : py(sel.rpm) - 14
-                    context.draw(Text("\(Int(sel.celsius))° · \(groupedRPM(sel.rpm))").font(.ui(11, .semibold)).foregroundColor(Tone.text),
-                                 at: CGPoint(x: min(446, max(60, px(sel.celsius))), y: tipY))
-                }
-                ForEach(points.indices, id: \.self) { i in
-                    let p = points[i]
-                    let r: CGFloat = dragging == i ? 8 : selected == i ? 7 : 5.5
-                    Circle().fill(Tone.text).overlay(Circle().stroke(color, lineWidth: 2.5))
-                        .frame(width: r * 2, height: r * 2)
-                        .frame(width: 28, height: 28)
-                        .contentShape(Circle())
-                        .position(x: px(p.celsius) * sx, y: py(p.rpm) * sy)
-                        .focusable()
-                        .focused($focused, equals: i)
-                        .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("curve"))
-                            .onChanged { value in
-                                dragging = i; selected = i; focused = i
-                                move(i, celsius: 30 + (value.location.x / sx - plot.minX) / plot.width * 70,
-                                     rpm: Double(draft.low) + (plot.maxY - value.location.y / sy) / plot.height * Double(draft.high - draft.low))
-                            }
-                            .onEnded { _ in dragging = nil })
-                        .onMoveCommand { direction in
-                            selected = i
-                            switch direction {
-                            case .left: move(i, celsius: p.celsius - 1, rpm: Double(p.rpm))
-                            case .right: move(i, celsius: p.celsius + 1, rpm: Double(p.rpm))
-                            case .up: move(i, celsius: p.celsius, rpm: Double(p.rpm + 50))
-                            case .down: move(i, celsius: p.celsius, rpm: Double(p.rpm - 50))
-                            @unknown default: break
-                            }
-                        }
-                        .accessibilityElement()
-                        .accessibilityLabel(L("Point ") + "\(i + 1)")
-                        .accessibilityValue("\(Int(p.celsius))°, \(p.rpm) RPM")
-                        .accessibilityAdjustableAction { direction in
-                            move(i, celsius: p.celsius, rpm: Double(p.rpm + (direction == .increment ? 50 : -50)))
-                        }
-                }
+                Canvas { context, _ in draw(in: &context, sx: sx, sy: sy) }
+                ForEach(points.indices, id: \.self) { handle($0, sx: sx, sy: sy) }
             }
             .coordinateSpace(name: "curve")
         }
+    }
+
+    private func draw(in context: inout GraphicsContext, sx: CGFloat, sy: CGFloat) {
+        context.scaleBy(x: sx, y: sy)
+        context.fill(Path(roundedRect: plot, cornerRadius: 5), with: .color(Tone.well))
+        for i in 1...3 {
+            var h = Path(); h.move(to: CGPoint(x: plot.minX, y: plot.minY + plot.height * CGFloat(i) / 4))
+            h.addLine(to: CGPoint(x: plot.maxX, y: plot.minY + plot.height * CGFloat(i) / 4))
+            context.stroke(h, with: .color(Tone.grid))
+            let x = px(30 + Double(i) * 20)
+            var v = Path(); v.move(to: CGPoint(x: x, y: plot.minY)); v.addLine(to: CGPoint(x: x, y: plot.maxY))
+            context.stroke(v, with: .color(Tone.grid))
+        }
+        let mid = (draft.low + draft.high) / 2
+        for (rpm, y) in [(draft.high, 12.0), (mid, 95.0), (draft.low, 178.0)] {
+            context.draw(axis(String(format: "%.1fk", Double(rpm) / 1000)), at: CGPoint(x: 28, y: y), anchor: .trailing)
+        }
+        for t in [30, 50, 70, 90, 100] {
+            context.draw(axis("\(t)°"), at: CGPoint(x: px(Double(t)), y: 192),
+                         anchor: t == 30 ? .leading : t == 100 ? .trailing : .center)
+        }
+        if !draft.linked {
+            context.stroke(curve(ghost), with: .color(side == 0 ? Tone.cyan : model.accent),
+                           style: StrokeStyle(lineWidth: 1.6, dash: [4, 4]))
+        }
+        var area = curve(points)
+        area.addLine(to: CGPoint(x: plot.maxX, y: plot.maxY)); area.addLine(to: CGPoint(x: plot.minX, y: plot.maxY)); area.closeSubpath()
+        context.fill(area, with: .color(color.opacity(0.13)))
+        context.stroke(curve(points), with: .color(color), style: StrokeStyle(lineWidth: 2.4, lineJoin: .round))
+        var testLine = Path(); testLine.move(to: CGPoint(x: px(test), y: plot.minY)); testLine.addLine(to: CGPoint(x: px(test), y: plot.maxY))
+        context.stroke(testLine, with: .color(Tone.yellow), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+        let testRPM = FanRule.points(sensorID: "", points: points).rpm(at: test, limits: draft.low...draft.high) ?? draft.low
+        let dot = Path(ellipseIn: CGRect(x: px(test) - 4, y: py(testRPM) - 4, width: 8, height: 8))
+        context.fill(dot, with: .color(Tone.yellow)); context.stroke(dot, with: .color(Tone.card), lineWidth: 1.5)
+        let sel = points[min(selected, points.count - 1)]
+        let tipY = py(sel.rpm) < 30 ? py(sel.rpm) + 26 : py(sel.rpm) - 14
+        context.draw(Text("\(Int(sel.celsius))° · \(groupedRPM(sel.rpm))").font(.ui(11, .semibold)).foregroundColor(Tone.text),
+                     at: CGPoint(x: min(446, max(60, px(sel.celsius))), y: tipY))
+    }
+
+    private func handle(_ i: Int, sx: CGFloat, sy: CGFloat) -> some View {
+        let p = points[i]
+        let r: CGFloat = dragging == i ? 8 : selected == i ? 7 : 5.5
+        return Circle().fill(Tone.text).overlay(Circle().stroke(color, lineWidth: 2.5))
+            .frame(width: r * 2, height: r * 2)
+            .frame(width: 28, height: 28)
+            .contentShape(Circle())
+            .position(x: px(p.celsius) * sx, y: py(p.rpm) * sy)
+            .focusable()
+            .focused($focused, equals: i)
+            .gesture(DragGesture(minimumDistance: 0, coordinateSpace: .named("curve"))
+                .onChanged { value in
+                    dragging = i; selected = i; focused = i
+                    move(i, celsius: 30 + (value.location.x / sx - plot.minX) / plot.width * 70,
+                         rpm: Double(draft.low) + (plot.maxY - value.location.y / sy) / plot.height * Double(draft.high - draft.low))
+                }
+                .onEnded { _ in dragging = nil })
+            .onMoveCommand { direction in
+                selected = i
+                switch direction {
+                case .left: move(i, celsius: p.celsius - 1, rpm: Double(p.rpm))
+                case .right: move(i, celsius: p.celsius + 1, rpm: Double(p.rpm))
+                case .up: move(i, celsius: p.celsius, rpm: Double(p.rpm + 50))
+                case .down: move(i, celsius: p.celsius, rpm: Double(p.rpm - 50))
+                @unknown default: break
+                }
+            }
+            .accessibilityElement()
+            .accessibilityLabel(L("Point ") + "\(i + 1)")
+            .accessibilityValue("\(Int(p.celsius))°, \(p.rpm) RPM")
+            .accessibilityAdjustableAction { direction in
+                move(i, celsius: p.celsius, rpm: Double(p.rpm + (direction == .increment ? 50 : -50)))
+            }
     }
 
     private func axis(_ text: String) -> Text { Text(text).font(.ui(10)).foregroundColor(Tone.text3) }
