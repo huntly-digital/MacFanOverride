@@ -349,7 +349,12 @@ public final class CoolingCoordinator {
         helperEnded = nil
         blockedPreset = nil
         let decided = action(for: preset)
-        sessionLog.notice("activate \(preset.id, privacy: .public): \(String(describing: decided), privacy: .public); helper \(self.reply?.state ?? "-", privacy: .public) systemConfirmed \(String(describing: self.reply?.systemControlConfirmed), privacy: .public) session \(self.session != nil) running \(self.running != nil)")
+        sessionLog.notice("""
+            activate \(preset.id, privacy: .public): \(String(describing: decided), privacy: .public); \
+            helper \(self.reply?.state ?? "-", privacy: .public) \
+            systemConfirmed \(String(describing: self.reply?.systemControlConfirmed), privacy: .public) \
+            session \(self.session != nil) running \(self.running != nil)
+            """)
         switch decided {
         case .setup: blockedPreset = preset; onChange?(); return false
         case .wait, .unavailable: onChange?(); return false
@@ -534,7 +539,13 @@ public final class CoolingCoordinator {
                 // Every target change flips starting/confirmed; only other changes and failures are worth a line.
                 let routine = ["starting", "confirmed"].contains(result.state) && ["starting", "confirmed"].contains(reply?.state ?? "")
                 if (result.state != reply?.state && !routine) || result.issue != nil || result.failedTargets != nil {
-                    sessionLog.notice("\(String(describing: operation).prefix(12), privacy: .public) -> \(result.state, privacy: .public) issue: \(result.issue.map { "\($0)" } ?? "-", privacy: .public) message: \(result.message, privacy: .public) targets: \(String(describing: result.failedTargets), privacy: .public) actual: \(String(describing: result.failedActual), privacy: .public)")
+                    sessionLog.notice("""
+                        \(String(describing: operation).prefix(12), privacy: .public) -> \(result.state, privacy: .public) \
+                        issue: \(result.issue.map { "\($0)" } ?? "-", privacy: .public) \
+                        message: \(result.message, privacy: .public) \
+                        targets: \(String(describing: result.failedTargets), privacy: .public) \
+                        actual: \(String(describing: result.failedActual), privacy: .public)
+                        """)
                 }
                 receive(result, for: operation)
                 let hadWaitingActivation = pendingActivation
@@ -634,52 +645,6 @@ public final class CoolingCoordinator {
         }
     }
 
-    /// The helper's own tolerance.
-    private func follows(_ actual: Int, _ target: Int) -> Bool {
-        actual > 0 && abs(actual - target) <= max(120, target / 20)
-    }
-
-    /// "F0 2900 → 2900 · F1 0 → 2900" from the readings the helper took when it gave up.
-    private func failedReadings(_ result: CoolingReply, where include: (_ actual: Int?, _ target: Int) -> Bool = { _, _ in true }) -> String {
-        let targets = result.failedTargets ?? []
-        return targets.indices.compactMap { index -> String? in
-            guard let target = targets[index] else { return nil }
-            let actual = result.failedActual.flatMap { $0.indices.contains(index) ? $0[index] : nil }
-            return include(actual, target) ? "F\(index) \(actual.map(String.init) ?? "—") → \(target)" : nil
-        }.joined(separator: " · ")
-    }
-
-    private func reportStall(_ result: CoolingReply, in ended: Session?) {
-        guard let ended, ended.lease == provenLease else { return }
-        let stalled: String
-        switch result.issue {
-        case .rampTimeout: stalled = failedReadings(result) { actual, target in actual.map { !follows($0, target) } ?? true }
-        // A stopped fan can overheat the CPU before the ramp times out; a spinning one is not to blame.
-        case .thermalLimit: stalled = failedReadings(result) { actual, _ in actual == 0 }
-        default: return
-        }
-        if !stalled.isEmpty { onFanStall?(stalled) }
-    }
-
-    private func updateUnavailableFans(_ result: CoolingReply, for operation: Request) {
-        if let reported = result.manualUnavailable {
-            unavailableFans = Set(reported.filter { (0...1).contains($0) })
-        } else {
-            // Build 5 only returned text. Its original qualifier always started at the first missing fan.
-            let ordinaryRefusal = "Контроллер отклонил обычный переход в ручной режим. Исходное владение подтверждено."
-            if result.message == ordinaryRefusal {
-                if case .qualify(let index) = operation {
-                    unavailableFans.insert(index)
-                } else if case .status = operation, result.state == "unverifiedHardware",
-                          result.qualified.isEmpty, unavailableFans.isEmpty, result.fans.count == 2,
-                          Set(result.fans.map(\.index)) == [0, 1], result.fans.allSatisfy({ [0, 3].contains($0.mode) }) {
-                    unavailableFans.insert(0)
-                }
-            }
-            unavailableFans.subtract(result.qualified)
-        }
-    }
-
     private func receive(_ result: CoolingReply, for operation: Request) {
         updateUnavailableFans(result, for: operation)
         let previous = session
@@ -688,7 +653,7 @@ public final class CoolingCoordinator {
         lastReadback = now()
         if result.state == "confirmed" || result.state == "starting" {
             let candidate: Session?
-            if case let .apply(_, _, nil, _) = operation { provenLease = nil } // A new session proves itself again.
+            if case .apply(_, _, nil, _) = operation { provenLease = nil } // A new session proves itself again.
             if case let .apply(preset, targets, oldToken, lowPower) = operation {
                 if let token = result.lease, !token.isEmpty, oldToken == nil || oldToken == token {
                     candidate = Session(preset: preset, targets: targets, lease: token, lowPower: lowPower)
@@ -801,5 +766,55 @@ public final class CoolingCoordinator {
         failure = nil
         lastPoll = -Double.infinity
         onChange?()
+    }
+}
+
+// MARK: - Fans that fail or refuse manual control
+
+extension CoolingCoordinator {
+    /// The helper's own tolerance.
+    private func follows(_ actual: Int, _ target: Int) -> Bool {
+        actual > 0 && abs(actual - target) <= max(120, target / 20)
+    }
+
+    /// "F0 2900 → 2900 · F1 0 → 2900" from the readings the helper took when it gave up.
+    private func failedReadings(_ result: CoolingReply, where include: (_ actual: Int?, _ target: Int) -> Bool = { _, _ in true }) -> String {
+        let targets = result.failedTargets ?? []
+        return targets.indices.compactMap { index -> String? in
+            guard let target = targets[index] else { return nil }
+            let actual = result.failedActual.flatMap { $0.indices.contains(index) ? $0[index] : nil }
+            return include(actual, target) ? "F\(index) \(actual.map(String.init) ?? "—") → \(target)" : nil
+        }.joined(separator: " · ")
+    }
+
+    private func reportStall(_ result: CoolingReply, in ended: Session?) {
+        guard let ended, ended.lease == provenLease else { return }
+        let stalled: String
+        switch result.issue {
+        case .rampTimeout: stalled = failedReadings(result) { actual, target in actual.map { !follows($0, target) } ?? true }
+        // A stopped fan can overheat the CPU before the ramp times out; a spinning one is not to blame.
+        case .thermalLimit: stalled = failedReadings(result) { actual, _ in actual == 0 }
+        default: return
+        }
+        if !stalled.isEmpty { onFanStall?(stalled) }
+    }
+
+    private func updateUnavailableFans(_ result: CoolingReply, for operation: Request) {
+        if let reported = result.manualUnavailable {
+            unavailableFans = Set(reported.filter { (0...1).contains($0) })
+        } else {
+            // Build 5 only returned text. Its original qualifier always started at the first missing fan.
+            let ordinaryRefusal = "Контроллер отклонил обычный переход в ручной режим. Исходное владение подтверждено."
+            if result.message == ordinaryRefusal {
+                if case .qualify(let index) = operation {
+                    unavailableFans.insert(index)
+                } else if case .status = operation, result.state == "unverifiedHardware",
+                          result.qualified.isEmpty, unavailableFans.isEmpty, result.fans.count == 2,
+                          Set(result.fans.map(\.index)) == [0, 1], result.fans.allSatisfy({ [0, 3].contains($0.mode) }) {
+                    unavailableFans.insert(0)
+                }
+            }
+            unavailableFans.subtract(result.qualified)
+        }
     }
 }
