@@ -18,7 +18,7 @@ body:
     id: name
     attributes:
       label: Marketing name
-      description: From  → About This Mac, for example MacBook Pro 14" M3 Pro, 2023.
+      description: From  → About This Mac, for example MacBook Pro 16" M3 Pro, 2023.
     validations:
       required: true
   - type: input

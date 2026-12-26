@@ -4,7 +4,7 @@ Thanks for helping. Bug reports, hardware reports from Mac models we have not te
 
 ## The most useful thing you can do: report your Mac
 
-Fan control is verified only on a MacBook Pro 14" M3 Pro (`Mac15,7`). On every other model the app reads what the SMC reports and keeps fan writes disabled. To get your Mac supported, open a [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml) with:
+Fan control is verified only on a MacBook Pro 16" M3 Pro (`Mac15,7`) with macOS 27. On every other model the app reads what the SMC reports and keeps fan writes disabled. To get your Mac supported, open a [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml) with:
 
 ```bash
 sysctl -n hw.model
@@ -22,34 +22,11 @@ The telemetry dump lists every fan with its limits, the SSD and, on tested model
 
 ## Building
 
-See [Build from source](README.md#build-from-source). In short: Xcode 16+, macOS 15+, Apple Silicon, and the same signing team on the app and the `MacFanOverrideHelper` target.
+See [Building](docs/building.md). In short: Xcode 16.4+, macOS 15+, Apple Silicon, and the same signing team on the app and the `MacFanOverrideHelper` target.
 
-## Running the tests
+## Tests and lint
 
-The core (models, decisions, the XPC contract) is a Swift package and tests without the app:
-
-```bash
-swift test --package-path Packages/MacFanOverrideKit
-```
-
-The app, helper engine and project wiring:
-
-```bash
-xcodebuild test -project MacFanOverride.xcodeproj -scheme MacFanOverride -destination 'platform=macOS,arch=arm64'
-```
-
-```bash
-xcrun clang -ISources/SMCKit -ISources/MacFanOverrideHelper Tests/FanActuatorChecks.c -framework IOKit -framework CoreFoundation -o /tmp/mfo-actuator-checks && /tmp/mfo-actuator-checks
-```
-
-## Lint
-
-Swift code is checked by [SwiftLint](https://github.com/realm/SwiftLint) with the rules in `.swiftlint.yml`; CI fails on any warning.
-
-```bash
-brew install swiftlint
-swiftlint --fix && swiftlint lint --strict
-```
+CI runs the package tests, the helper tests, the C checks and SwiftLint, and fails on any lint warning. The commands to run them yourself are in [Building](docs/building.md#tests). `brew install swiftlint` installs the linter, and `swiftlint --fix` corrects what it can.
 
 ## Adding a Mac model
 

@@ -19,8 +19,10 @@ Include the macOS version, Mac model (`sysctl -n hw.model`), the app version and
 The privileged surface is intentionally small and is all in [`Sources/MacFanOverrideHelper/`](Sources/MacFanOverrideHelper):
 
 - The helper is a launchd daemon registered with `SMAppService`. It exposes five XPC calls: `status`, `qualify`, `apply`, `heartbeat` and `release`.
-- It accepts connections only from a client signed with the same Apple team ID and the app's bundle identifier (`setCodeSigningRequirement` with an `anchor apple generic` requirement).
-- It writes only fan mode and fan target keys, and never below the firmware minimum or above the maximum.
+- It accepts connections only from a client signed with the same Apple team ID and the app's bundle identifier (`setCodeSigningRequirement` with an `anchor apple generic` requirement), and only from the user who is logged in at the screen.
+- To the SMC it writes only the mode and target of each fan and `Ftst`, the flag that lets both fans be controlled. Targets are never below the firmware minimum or above the maximum.
+- If you turn on **Low Power Mode on low battery**, it also switches Low Power Mode for battery use with `pmset`, and switches it back afterwards. It runs no other command.
+- It keeps a journal in `/var/db/com.huntlydigital.mac-fan-override` so that it can restore the fans after a crash.
 - Control is held on an 8-second lease. If the app quits, crashes or stops sending heartbeats, if the Mac sleeps, if a sensor goes over the thermal limit or if any SMC write fails, the helper hands every fan back to macOS and verifies it.
 
 ## In scope

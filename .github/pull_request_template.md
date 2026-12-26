@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] Tests pass (`xcodebuild test …` and the C actuator checks)
+- [ ] Tests and lint pass ([commands](https://github.com/huntly-digital/MacFanOverride/blob/main/docs/building.md#tests))
 - [ ] No new warnings, no new dependencies
 - [ ] User-facing strings in English and Russian
 - [ ] CHANGELOG.md updated under Unreleased
