@@ -26,4 +26,4 @@ The workflow attaches a signed and notarized app when these repository secrets e
 
 An Apple Development certificate is not enough: Gatekeeper blocks such an app on other Macs.
 
-After the first signed release, add the cask to [`huntly-digital/homebrew-tap`](https://github.com/huntly-digital/homebrew-tap) and put the download and `brew install` back into the README.
+After the first signed release, add the cask to [`huntly-digital/homebrew-tap`](https://github.com/huntly-digital/homebrew-tap) and remove the note about it from the README's Homebrew section.

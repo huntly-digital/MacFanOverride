@@ -72,7 +72,18 @@ Fan writes stay off until a model has been tested on real hardware. Have a diffe
 
 ## Install
 
-There is no prebuilt download yet, so you build it with Xcode:
+### Homebrew
+
+```bash
+brew install --cask huntly-digital/tap/macfanoverride
+```
+
+> [!NOTE]
+> The cask is added to the [tap](https://github.com/huntly-digital/homebrew-tap) with the first signed release. Until then, [build from source](#from-source).
+
+Update with `brew upgrade --cask macfanoverride`. Remove with `brew uninstall --cask --zap macfanoverride`; `--zap` also deletes your settings and presets.
+
+### From source
 
 ```bash
 git clone https://github.com/huntly-digital/MacFanOverride.git
@@ -80,6 +91,8 @@ open MacFanOverride/MacFanOverride.xcodeproj
 ```
 
 Choose your team for both targets, build the Release configuration and move the app to `/Applications`. The [build guide](docs/building.md) has the exact steps and the command-line version.
+
+### First launch
 
 Monitoring works right away. For fan control, click **Connect helper…** and allow the background item in **System Settings → General → Login Items & Extensions**.
 
