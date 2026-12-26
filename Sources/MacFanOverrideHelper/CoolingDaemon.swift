@@ -86,6 +86,11 @@ private final class CoolingService: NSObject, NSXPCListenerDelegate, @unchecked 
             signalSource.setEventHandler { [weak self] in
                 self?.perform { engine in
                     _ = engine.abandon()
+                    if engine.mayTurnManualLate {
+                        // Longer than the 3 s between two release writes, shorter than the watchdog.
+                        Thread.sleep(forTimeInterval: 3.1)
+                        _ = engine.abandon()
+                    }
                     exit(0)
                 }
             }

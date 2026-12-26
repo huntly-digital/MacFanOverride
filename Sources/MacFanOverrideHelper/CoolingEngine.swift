@@ -4,10 +4,20 @@ import CoolingContract
 struct CoolingSnapshot {
     let fans: [CoolingFan]
     let diagnostic: Bool
+    /// Whether the controller has the shared mode flag. Without it a mode command takes effect on its own.
+    var hasFlag = true
+}
+
+/// What a passed fan check is valid for. A new major macOS version can change the fan firmware.
+struct CheckedMac: Codable, Equatable {
+    let model: String
+    let macOS: Int
 }
 
 protocol CoolingIO {
+    /// Tested by us on real hardware: needs no fan check.
     var supportsPairedControl: Bool { get }
+    var mac: CheckedMac? { get }
     func snapshot() throws -> CoolingSnapshot
     func hasCompetitor() -> Bool
     func manual(_ index: Int, diagnostic: Bool) -> Bool
@@ -22,13 +32,15 @@ enum CoolingThermal { case normal, hot, critical, invalid }
 
 enum GlobalClaim: String, Codable {
     case prepared, enabling, enabled
+    /// The controller has no shared flag.
+    case direct
 }
 
 struct CoolingClaim: Codable {
     var original: CoolingFan
     var targets: [Int]
     var entering: Bool?
-    // Only F0 carries the transaction marker. Both before-images are persisted
+    // Only F0 carries the transaction marker. The before-images of all fans are persisted
     // together. Absent in journals written by the per-channel helper.
     var global: GlobalClaim?
 }
@@ -42,6 +54,9 @@ protocol CoolingJournal {
     /// Whether the user turned off Low Power Mode the helper had turned on; kept until the Mac is on the adapter.
     func loadLowPowerDeclined() -> Bool
     func saveLowPowerDeclined(_ declined: Bool) throws
+    /// The Mac whose fans passed the check.
+    func loadCheck() -> CheckedMac?
+    func saveCheck(_ mac: CheckedMac) throws
 }
 
 /// macOS Low Power Mode on battery. The only system setting the helper changes besides the fans.
@@ -55,6 +70,12 @@ protocol LowPowerSwitch {
 // All commands, timers, connection invalidations and sleep events use the daemon's
 // serial hardware queue. Its independent watchdog restarts a stalled helper.
 final class CoolingEngine {
+    private enum Check {
+        case low, high
+        /// Both speeds were reached; the fans are on their way back to macOS.
+        case returning(owner: UUID, token: String, since: Double)
+    }
+
     private let io: CoolingIO, journal: CoolingJournal, power: LowPowerSwitch
     private let now: () -> TimeInterval
     private var claims: [Int: CoolingClaim]
@@ -64,6 +85,7 @@ final class CoolingEngine {
     private var startDeadline: Double?
     private var lastCheck = -Double.infinity
     private var lastAttempt = -Double.infinity
+    private var lastManual = [Int: Double]()
     private var enableUntil = 0.0
     private var handoffSince: Double?
     private var lastReleaseWrite = -Double.infinity
@@ -75,22 +97,29 @@ final class CoolingEngine {
     private var sleeping = false
     private var lowPowerOwned: Bool
     private var lowPowerDeclined: Bool
+    private var check: Check?
+    private var checkedMac: CheckedMac?
     private var lastFailure: (owner: UUID, token: String, text: String, issue: CoolingIssue?, targets: [Int?], actual: [Int?])?
 
     init(io: CoolingIO, journal: CoolingJournal, power: LowPowerSwitch, now: @escaping () -> TimeInterval) throws {
         self.io = io; self.journal = journal; self.power = power; self.now = now
         lowPowerOwned = journal.loadLowPowerOwned()
         lowPowerDeclined = journal.loadLowPowerDeclined()
+        checkedMac = journal.loadCheck()
         claims = try journal.load()
         guard claims.allSatisfy({ i, c in
             (0...1).contains(i) && i == c.original.index && [0, 3].contains(c.original.mode)
                 && !c.targets.isEmpty && (i == 0 || c.global == nil)
-        }), claims[0]?.global == nil || claims.count == 2 else {
+        }), claims[0]?.global == nil || claims.keys.sorted() == Array(0..<claims.count) else {
             throw CoolingFailure.reason("The recovery journal is damaged.")
         }
         // No session survives a restart. With fans still claimed, the first tick's abandon() reverts after the handback.
         if claims.isEmpty { revertLowPower() }
     }
+
+    private var allowed: Bool { io.supportsPairedControl || (checkedMac != nil && checkedMac == io.mac) }
+    /// How the shared flag reads while this session holds the fans.
+    private var sessionFlag: Bool { claims[0]?.global != .direct }
 
     private func reply(_ state: String, _ message: String, _ s: CoolingSnapshot? = nil,
                        owner: UUID? = nil, verified: [Int] = []) -> CoolingReply {
@@ -98,7 +127,8 @@ final class CoolingEngine {
                                     lease: owner != nil && client == owner ? token : nil,
                                     fans: s?.fans ?? [], verified: verified, manualUnavailable: [],
                                     waitingForSystemFans: [])
-        response.pairedControl = s != nil && io.supportsPairedControl
+        response.pairedControl = s != nil && allowed
+        response.fanCheck = check != nil ? .running : s != nil && !allowed ? .needed : nil
         response.systemControlConfirmed = claims.isEmpty && s?.diagnostic == false &&
             s?.fans.allSatisfy { $0.mode != 1 } == true && !io.hasCompetitor()
         return response
@@ -106,7 +136,7 @@ final class CoolingEngine {
 
     private func snapshot() throws -> CoolingSnapshot {
         let s = try io.snapshot()
-        guard s.fans.map(\.index) == [0, 1], s.fans.allSatisfy({
+        guard (1...2).contains(s.fans.count), s.fans.map(\.index) == Array(s.fans.indices), s.fans.allSatisfy({
             [0, 1, 3].contains($0.mode) && $0.actual >= 0 && $0.target >= 0 &&
                 $0.minimum > 0 && $0.maximum > $0.minimum
         }) else { throw CoolingFailure.reason("The controller reports an unknown fan state.") }
@@ -129,7 +159,7 @@ final class CoolingEngine {
         guard let failure = lastFailure, failure.owner == sender else { return nil }
         let restored = claims.isEmpty
         var result = reply(restored ? "rejected" : "recovery", failure.text, snapshot,
-                           verified: restored ? [0, 1] : [])
+                           verified: restored ? Array(failure.targets.indices) : [])
         result.issue = failure.issue
         result.failedTargets = failure.targets
         result.failedActual = failure.actual
@@ -150,14 +180,67 @@ final class CoolingEngine {
             guard client == sender else { return reply("conflict", "Another control session is active.", s) }
             let confirmed = startDeadline == nil && targetsMatch(s)
             return reply(confirmed ? "confirmed" : "starting", "", s, owner: sender,
-                         verified: confirmed ? [0, 1] : [])
+                         verified: confirmed ? s.fans.map(\.index) : [])
         } catch { return reply("unavailable", error.localizedDescription) }
     }
 
-    // The legacy selector remains part of the signed XPC interface. Per-channel
-    // qualification cannot acquire a controller-wide flag.
+    /// Starts the check of an untested Mac: every fan holds two speeds, then returns to macOS. Only a pass is recorded.
+    /// The index is part of the signed XPC interface; the check always covers all fans.
     func qualify(_ index: Int, sender: UUID) -> CoolingReply {
-        reply("unavailable", "On this version, apply a profile to both fans.", try? snapshot())
+        guard !allowed else { return reply("unavailable", "On this version, apply a profile to both fans.", try? snapshot()) }
+        guard !sleeping else { return reply("unavailable", "The Mac is going to sleep.") }
+        guard claims.isEmpty, client == nil else { return reply("conflict", "Another session is active or recovery is in progress.") }
+        lastFailure = nil
+        do {
+            let s = try snapshot()
+            guard !io.hasCompetitor(), !s.diagnostic, s.fans.allSatisfy({ $0.mode != 1 }) else {
+                return reply("conflict", "The controller is already busy.", s)
+            }
+            let low = Self.checkSpeeds(s, percent: 40)
+            // Slowing down fans that macOS runs faster would work against the heat.
+            guard zip(s.fans, low).allSatisfy({ $0.actual <= $1 }) else { throw CoolingFailure.control(.checkFansBusy) }
+            check = .low
+            try checkHardware(low)
+            try begin(s, speeds: low, sender: sender)
+            return status(sender)
+        } catch { return fail(error, sender: sender) }
+    }
+
+    private static func checkSpeeds(_ s: CoolingSnapshot, percent: Int) -> [Int] {
+        s.fans.map { $0.minimum + ($0.maximum - $0.minimum) * percent / 100 }
+    }
+
+    /// The fans held the current speed: take the next one, or hand them back after the last.
+    private func advanceCheck(_ s: CoolingSnapshot) throws {
+        switch check {
+        case .low:
+            check = .high
+            desired = Self.checkSpeeds(s, percent: 70)
+            resetProof()
+            try issueTargets()
+        case .high:
+            guard let owner = client, let lease = token else { return }
+            check = .returning(owner: owner, token: lease, since: now())
+            abandon()
+        case .returning, nil: break
+        }
+    }
+
+    private func finishCheck() {
+        guard case let .returning(owner, lease, since) = check else { return }
+        let late = now() - since > 30
+        guard late || claims.isEmpty else { return }
+        check = nil
+        do {
+            guard !late else { throw CoolingFailure.control(.returnTimeout) }
+            guard let mac = io.mac else { throw CoolingFailure.reason("Could not save the result of the fan check.") }
+            try journal.saveCheck(mac)
+            checkedMac = mac
+        } catch CoolingFailure.control(let issue) {
+            lastFailure = (owner, lease, issue.text, issue, [], [])
+        } catch {
+            lastFailure = (owner, lease, "Could not save the result of the fan check.", nil, [], [])
+        }
     }
 
     private func checkHardware(_ speeds: [Int]? = nil) throws {
@@ -165,11 +248,12 @@ final class CoolingEngine {
         let level = io.thermalLevel()
         if level == .normal { return }
         guard level != .invalid else { throw CoolingFailure.control(.invalidTemperature) }
+        guard check == nil else { throw CoolingFailure.control(.checkTooHot) }
         // Hot silicon: manual control may only run fans at or above the speed macOS ran
         // before the takeover; near the limit only the maximum is allowed.
         let wanted = speeds ?? desired
         let s = try snapshot()
-        let allowed = wanted.count == 2 && s.fans.allSatisfy { fan in
+        let allowed = wanted.count == s.fans.count && s.fans.allSatisfy { fan in
             guard wanted.indices.contains(fan.index) else { return false }
             let rpm = wanted[fan.index]
             if level == .critical { return rpm >= fan.maximum }
@@ -185,9 +269,24 @@ final class CoolingEngine {
         if fan.mode != 1 { return true }
         if c.targets.contains(fan.target) { return true }
         // A journaled mode command can initialize a new firmware-selected RPM
-        // before a process crash. This window applies only to a paired before-image.
+        // before a process crash. This window applies only to a complete before-image.
         return claims[0]?.global != nil && c.entering == true &&
             (fan.target == 0 || (fan.minimum...fan.maximum).contains(fan.target))
+    }
+
+    /// On an untested Mac firmware may replace the target we wrote. A fan left in manual mode is the greater risk there,
+    /// so a journaled one goes back to macOS whatever its target says.
+    private func releasable(_ fan: CoolingFan) -> Bool { owned(fan) || !io.supportsPairedControl }
+
+    /// Another fan app may hold the fans now. On an untested Mac, fans that still carry our own state are handed back even so:
+    /// nobody else would cool them there.
+    private func yields(_ s: CoolingSnapshot) -> Bool {
+        io.hasCompetitor() && (io.supportsPairedControl || !claims.keys.allSatisfy { s.fans.indices.contains($0) && owned(s.fans[$0]) })
+    }
+
+    /// Without the shared flag a mode command can land after the helper looked: before it exits it has to look again.
+    var mayTurnManualLate: Bool {
+        !claims.isEmpty && !sessionFlag && lastManual.values.contains { now() - $0 < 2 }
     }
 
     private func checkOwned(_ s: CoolingSnapshot, diagnostic: Bool) throws {
@@ -198,20 +297,22 @@ final class CoolingEngine {
 
     func apply(_ r: CoolingRequest, sender: UUID) -> CoolingReply {
         guard !sleeping else { return reply("unavailable", "The Mac is going to sleep.") }
-        guard r.version == 1, r.targets.count == 2 else { return reply("invalid", "Invalid request.") }
+        guard r.version == 1, (1...2).contains(r.targets.count) else { return reply("invalid", "Invalid request.") }
         if r.targets.allSatisfy({ $0 == nil }) { return release(sender: sender, lease: r.lease) }
         if !claims.isEmpty || client != nil {
             guard client == sender, token == r.lease, now() < leaseDeadline else {
                 return reply("conflict", "Another session is active or recovery is in progress.")
             }
         } else if r.lease != nil { return reply("expired", "The session expired.") }
+        guard check == nil else { return reply("conflict", "The fan check is still running.") }
         let speeds = r.targets.compactMap { $0 }
-        guard speeds.count == 2 else {
+        guard speeds.count == r.targets.count else {
             return reply("invalid", "Manual mode on one fan alongside system mode on the other is not verified.", try? snapshot())
         }
         do {
             let s = try snapshot()
-            guard io.supportsPairedControl else { return reply("unavailable", "This macOS version is not verified.", s) }
+            guard allowed else { return reply("unavailable", "Check the fans on this Mac first.", s) }
+            guard speeds.count == s.fans.count else { return reply("invalid", "Invalid request.", s) }
             guard zip(s.fans, speeds).allSatisfy({ ($0.minimum...$0.maximum).contains($1) }) else {
                 return reply("invalid", "The target is outside the hardware limits.", s)
             }
@@ -223,7 +324,7 @@ final class CoolingEngine {
                 try begin(s, speeds: speeds, sender: sender)
             } else {
                 let enabling = claims[0]?.global == .enabling
-                try checkOwned(s, diagnostic: enabling ? s.diagnostic : true)
+                try checkOwned(s, diagnostic: enabling ? s.diagnostic : sessionFlag)
                 if desired != speeds {
                     // Preserve a running deadline when a ramp is still unproven.
                     desired = speeds
@@ -270,13 +371,15 @@ final class CoolingEngine {
     private func begin(_ s: CoolingSnapshot, speeds: [Int], sender: UUID) throws {
         var next = [Int: CoolingClaim]()
         for f in s.fans { next[f.index] = CoolingClaim(original: f, targets: [f.target]) }
-        next[0]?.global = .prepared
+        next[0]?.global = s.hasFlag ? .prepared : .direct
         try persist(next)
         client = sender; token = UUID().uuidString; desired = speeds; lastFailure = nil
         leaseDeadline = now() + 8
         resetProof()
+        lastManual = [:]
+        guard s.hasFlag else { try issueTargets(); return }
         // On this model the first per-channel mode command can be rejected
-        // with both fans parked. The original still advances to the global flag.
+        // with the fans parked. The original still advances to the global flag.
         for i in speeds.indices {
             try checkHardware()
             try checkOwned(try snapshot(), diagnostic: false)
@@ -313,23 +416,26 @@ final class CoolingEngine {
         for (i, rpm) in desired.enumerated() {
             try checkHardware()
             var s = try snapshot()
-            try checkOwned(s, diagnostic: true)
+            try checkOwned(s, diagnostic: sessionFlag)
             if s.fans[i].mode != 1 {
+                // Without the flag a command lands up to a second late: a repeat too soon could undo the target.
+                if !sessionFlag, let sent = lastManual[i], now() - sent < 3 { continue }
                 try change(i) { $0.entering = true }
-                _ = io.manual(i, diagnostic: true)
+                lastManual[i] = now()
+                _ = io.manual(i, diagnostic: sessionFlag)
                 s = try snapshot()
-                try checkOwned(s, diagnostic: true)
+                try checkOwned(s, diagnostic: sessionFlag)
                 if s.fans[i].mode != 1 { continue }  // retry on a later daemon tick
             }
             let previous = s.fans[i].target
             if previous != rpm {
                 try change(i) { $0.targets = [previous, rpm]; $0.entering = false }
-                guard io.target(i, rpm, diagnostic: true) else {
+                guard io.target(i, rpm, diagnostic: sessionFlag) else {
                     throw CoolingFailure.control(.targetRejected)
                 }
             }
             let after = try snapshot()
-            try checkOwned(after, diagnostic: true)
+            try checkOwned(after, diagnostic: sessionFlag)
             if after.fans[i].mode == 1 && after.fans[i].target == rpm {
                 if claims[i]?.targets != [rpm] || claims[i]?.entering == true {
                     try change(i) { $0.targets = [rpm]; $0.entering = false }
@@ -345,13 +451,13 @@ final class CoolingEngine {
     }
 
     private func targetsMatch(_ s: CoolingSnapshot) -> Bool {
-        desired.count == 2 && s.diagnostic && s.fans.allSatisfy(matchesTarget)
+        desired.count == s.fans.count && s.diagnostic == sessionFlag && s.fans.allSatisfy(matchesTarget)
     }
 
     func tick() {
         // Between sessions only: during one, applies check it, and nothing runs ahead of a fan handback.
         guard !claims.isEmpty else { clearDeclineOnAdapter(); return }
-        guard let sender = client else { _ = abandon(); return }
+        guard let sender = client else { abandon(); finishCheck(); return }
         guard now() < leaseDeadline else {
             _ = fail(CoolingFailure.control(.leaseExpired), sender: sender)
             return
@@ -363,11 +469,11 @@ final class CoolingEngine {
                 try observeEnable(s)
                 return
             }
-            try checkOwned(s, diagnostic: true)
+            try checkOwned(s, diagnostic: sessionFlag)
             if targetsMatch(s) {
                 if startDeadline == nil { return }
                 if now() - lastCheck >= 0.9 { matches += 1; lastCheck = now() }
-                if matches >= 3, let due = startDeadline, now() <= due { startDeadline = nil; return }
+                if matches >= 3, let due = startDeadline, now() <= due { startDeadline = nil; try advanceCheck(s); return }
             } else {
                 matches = 0
                 if startDeadline == nil { resetProof() }
@@ -375,7 +481,8 @@ final class CoolingEngine {
             if let due = startDeadline, now() >= due {
                 throw CoolingFailure.control(.rampTimeout)
             }
-            if now() - lastAttempt >= 3 && s.fans.contains(where: { $0.mode != 1 || $0.target != desired[$0.index] }) {
+            // Without the flag a fan turns manual on its own time and must not wait there for its target.
+            if now() - lastAttempt >= (sessionFlag ? 3 : 0.9) && s.fans.contains(where: { $0.mode != 1 || $0.target != desired[$0.index] }) {
                 try issueTargets()
             }
         } catch { _ = fail(error, sender: sender) }
@@ -385,13 +492,16 @@ final class CoolingEngine {
         guard !claims.isEmpty else { return }
         if handoffSince == nil { handoffSince = now() }
         var s = try snapshot()
-        guard !io.hasCompetitor() else { throw CoolingFailure.reason("The handoff is waiting for the controller to be released.") }
+        guard !yields(s) else { throw CoolingFailure.reason("The handoff is waiting for the controller to be released.") }
         let phase = claims[0]?.global
         guard !s.diagnostic || phase == .enabling || phase == .enabled else {
             throw CoolingFailure.reason("An external shared controller mode was detected.")
         }
         let indices = claims.keys.sorted()
-        guard indices.allSatisfy({ owned(s.fans[$0]) }) else {
+        guard indices.allSatisfy(s.fans.indices.contains), phase == nil || indices.count == s.fans.count else {
+            throw CoolingFailure.reason("The controller reports an unknown fan state.")
+        }
+        guard indices.allSatisfy({ releasable(s.fans[$0]) }) else {
             throw CoolingFailure.reason("The manual target was changed externally.")
         }
         let writeDue = now() - lastReleaseWrite >= 3
@@ -401,8 +511,8 @@ final class CoolingEngine {
         }
         for i in indices where writeDue {
             s = try snapshot()
-            guard !io.hasCompetitor(), !s.diagnostic || phase == .enabling || phase == .enabled,
-                  indices.allSatisfy({ owned(s.fans[$0]) }) else {
+            guard !yields(s), !s.diagnostic || phase == .enabling || phase == .enabled,
+                  indices.allSatisfy({ releasable(s.fans[$0]) }) else {
                 throw CoolingFailure.reason("Ownership changed while handing control back.")
             }
             if s.fans[i].mode == 1 {
@@ -418,8 +528,8 @@ final class CoolingEngine {
         s = try snapshot()
         let mayOwnFlag = phase == .enabling || phase == .enabled
         if mayOwnFlag && (s.diagnostic || !offAcknowledged) && now() - lastOffCommand >= 3 {
-            guard !io.hasCompetitor(),
-                  indices.allSatisfy({ owned(s.fans[$0]) }) else {
+            guard !yields(s),
+                  indices.allSatisfy({ releasable(s.fans[$0]) }) else {
                 throw CoolingFailure.reason("The owner of the shared mode is not confirmed.")
             }
             // Send OFF even when a queued ON is still invisible. A later tick
@@ -428,7 +538,7 @@ final class CoolingEngine {
             offAcknowledged = io.setDiagnostic(false)
             s = try snapshot()
         }
-        guard !s.diagnostic, !io.hasCompetitor(), indices.allSatisfy({ s.fans[$0].mode != 1 }) else {
+        guard !s.diagnostic, !yields(s), indices.allSatisfy({ s.fans[$0].mode != 1 }) else {
             throw CoolingFailure.reason("Waiting for system control to be confirmed.")
         }
         // With the shared flag cleared, both raw 0 (automatic) and 3 (parked)
@@ -448,7 +558,7 @@ final class CoolingEngine {
             }
         }
         let confirm = try snapshot()
-        guard !confirm.diagnostic, !io.hasCompetitor(), indices.allSatisfy({
+        guard !confirm.diagnostic, !yields(confirm), indices.allSatisfy({
             phase == nil ? confirm.fans[$0].mode == claims[$0]?.original.mode : confirm.fans[$0].mode != 1
         }) else { throw CoolingFailure.reason("A second reading did not confirm that macOS has control.") }
         try persist([:])
@@ -471,6 +581,7 @@ final class CoolingEngine {
     }
 
     private func fail(_ error: Error, sender: UUID) -> CoolingReply {
+        check = nil
         var issue: CoolingIssue?
         if case let CoolingFailure.control(code) = error { issue = code }
         guard let owner = client, let oldToken = token else {
@@ -478,7 +589,7 @@ final class CoolingEngine {
             result.issue = issue
             return result
         }
-        let actual = (try? snapshot())?.fans.map { Optional($0.actual) } ?? [nil, nil]
+        let actual = (try? snapshot())?.fans.map { Optional($0.actual) } ?? desired.map { _ in nil }
         let wanted = desired.map(Optional.init)
         let restored = abandon()
         lastFailure = (owner, oldToken, error.localizedDescription, issue, wanted, actual)
@@ -487,13 +598,17 @@ final class CoolingEngine {
 
     func release(sender: UUID, lease: String?) -> CoolingReply {
         if claims.isEmpty { lastFailure = nil; return status(sender) }
+        // Both speeds of the check are proven and the fans are already on their way back.
+        if case let .returning(owner, old, _) = check, owner == sender, old == lease { return status(sender) }
         guard client == sender, let token, token == lease else { return reply("conflict", "This control session belongs to someone else.") }
         lastFailure = nil
+        check = nil
         return abandon()
     }
 
     func heartbeat(sender: UUID, lease: String) -> CoolingReply {
         if let failure = lastFailure, failure.token == lease, let result = failureReply(sender, snapshot: try? snapshot()) { return result }
+        if case let .returning(owner, old, _) = check, owner == sender, old == lease { return status(sender) }
         guard !sleeping, sender == client, token == lease, now() < leaseDeadline else {
             return reply("expired", "The control session expired.")
         }
@@ -501,9 +616,14 @@ final class CoolingEngine {
         return status(sender)
     }
 
-    func disconnected(_ sender: UUID) { if client == sender { abandon() } }
+    func disconnected(_ sender: UUID) {
+        guard client == sender else { return }
+        check = nil
+        abandon()
+    }
     func prepareForSleep() -> Bool {
         sleeping = true
+        check = nil
         return claims.isEmpty || abandon().state == "automatic"
     }
     func didWake() {

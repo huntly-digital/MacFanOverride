@@ -40,7 +40,7 @@ struct StatusPopover: View {
         let direction = perMinute > 0.3 ? L("Rising") : perMinute < -0.3 ? L("Falling") : L("Steady")
         return HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(L("CPU Core Average")).font(.ui(11)).foregroundStyle(Tone.text2)
+                Text(model.cpuName).font(.ui(11)).foregroundStyle(Tone.text2)
                 HStack(spacing: 5) {
                     Text(temp.map { displayDegrees($0, digits: 0) + "°" } ?? "—")
                         .font(.system(size: 34, weight: .semibold)).tracking(-1).monospacedDigit()

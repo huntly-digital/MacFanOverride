@@ -350,12 +350,42 @@
         }
       }
     },
+    "Check the fans on this Mac first.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала проверьте вентиляторы на этом Mac."
+          }
+        }
+      }
+    },
+    "Could not save the result of the fan check.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось сохранить результат проверки вентиляторов."
+          }
+        }
+      }
+    },
     "CPU": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Процессор"
+          }
+        }
+      }
+    },
+    "CPU Average": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Средняя по CPU"
           }
         }
       }
@@ -713,6 +743,16 @@
         }
       }
     },
+    "Fan control needs a Mac with Apple Silicon.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для управления вентиляторами нужен Mac с Apple Silicon."
+          }
+        }
+      }
+    },
     "Fan controller unavailable": {
       "localizations": {
         "ru": {
@@ -829,6 +869,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Графика"
+          }
+        }
+      }
+    },
+    "GPU Average": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Средняя по GPU"
           }
         }
       }
@@ -1010,6 +1060,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Низкий заряд: обороты ограничены"
+          }
+        }
+      }
+    },
+    "macOS already runs the fans fast. Check them again when the Mac is idle.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS уже держит высокие обороты. Повторите проверку, когда Mac не занят."
+          }
+        }
+      }
+    },
+    "Macs with more than two fans are not supported.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac с более чем двумя вентиляторами не поддерживаются."
           }
         }
       }
@@ -1468,6 +1538,36 @@
         }
       }
     },
+    "The fan check is still running.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка вентиляторов ещё идёт."
+          }
+        }
+      }
+    },
+    "The fans did not return to macOS within 30 seconds.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентиляторы не вернулись под управление macOS за 30 секунд."
+          }
+        }
+      }
+    },
+    "The Mac is above 85 °C. Let it cool down, then check the fans again.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac нагрелся выше 85 °C. Дайте ему остыть и повторите проверку."
+          }
+        }
+      }
+    },
     "The Mac is going to sleep.": {
       "extractionState": "manual",
       "localizations": {
@@ -1822,6 +1922,26 @@
         }
       }
     },
+    "This Mac has no fans.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом Mac нет вентиляторов."
+          }
+        }
+      }
+    },
+    "This Mac has not been tested. A check of 1–2 minutes shows whether its fans follow and return to macOS.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот Mac мы не проверяли. Проверка на 1–2 минуты покажет, слушаются ли вентиляторы и возвращаются ли под управление macOS."
+          }
+        }
+      }
+    },
     "This Mac model is not verified.": {
       "extractionState": "manual",
       "localizations": {
@@ -1840,17 +1960,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Чужой сеанс управления."
-          }
-        }
-      }
-    },
-    "This macOS version is not verified.": {
-      "extractionState": "manual",
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Эта версия системы не проверена."
           }
         }
       }

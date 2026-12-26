@@ -4,7 +4,7 @@ Thanks for helping. Bug reports, hardware reports from Mac models we have not te
 
 ## The most useful thing you can do: report your Mac
 
-Fan control is verified only on a MacBook Pro 16" M3 Pro (`Mac15,7`) with macOS 27. On every other model the app reads what the SMC reports and keeps fan writes disabled. To get your Mac supported, open a [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml) with:
+Fan control is verified only on a MacBook Pro 16" M3 Pro (`Mac15,7`) with macOS 27. On every other model fan writes stay disabled until the [fan check](docs/COMPATIBILITY.md#the-fan-check) has passed on that Mac. To get your Mac supported, open a [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml) with:
 
 ```bash
 sysctl -n hw.model

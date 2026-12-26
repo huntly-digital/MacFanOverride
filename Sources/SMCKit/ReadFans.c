@@ -15,7 +15,8 @@ typedef struct {
     uint8_t result;
     uint8_t status;
     uint8_t command;
-    uint8_t reserved2[5];
+    uint8_t reserved2;
+    uint32_t index;
     uint8_t data[32];
 } ReadPacket;
 
@@ -109,7 +110,7 @@ static bool decode(uint32_t type, uint32_t size, const uint8_t *bytes, double *n
 
 // A key's type and size never change while the Mac runs: asking once halves the SMC calls per read.
 // Pollers read on separate queues, hence the lock.
-enum { InfoSlots = 64 };
+enum { InfoSlots = 64 + FMMaxDieKeys };
 static struct { uint32_t key, type, size; } infoCache[InfoSlots];
 static os_unfair_lock infoLock = OS_UNFAIR_LOCK_INIT;
 
@@ -172,6 +173,49 @@ bool FMReadNumber(io_connect_t connection, const char key[4], double *number) {
     return FMReadNumberWithType(connection, key, number, NULL, NULL);
 }
 
+bool FMKeyMissing(io_connect_t connection, const char key[4]) {
+    ReadPacket info = {0};
+    if (connection == IO_OBJECT_NULL || knownInfo(tag(key), &info)) return false;
+    const ReadPacket askType = {.key = tag(key), .command = 9};
+    // Only the controller's own "no such key" counts; a failed call says nothing about the key.
+    return !query(connection, &askType, &info) && info.result == 0x84;
+}
+
+int FMDieKeys(io_connect_t connection, const char (**keys)[5]) {
+    static char found[FMMaxDieKeys][5];
+    static int count = -1;
+    static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT;
+    os_unfair_lock_lock(&lock);
+    if (count < 0 && connection != IO_OBJECT_NULL) {
+        const ReadPacket askCount = {.key = tag("#KEY"), .size = 4, .command = 5};
+        ReadPacket total = {0};
+        bool ok = query(connection, &askCount, &total);
+        const uint32_t listed = (uint32_t)total.data[0] << 24 | (uint32_t)total.data[1] << 16 |
+                                (uint32_t)total.data[2] << 8 | total.data[3];
+        int next = 0;
+        for (uint32_t i = 0; ok && i < listed; ++i) {
+            const ReadPacket askKey = {.command = 8, .index = i};
+            ReadPacket entry = {0};
+            ok = query(connection, &askKey, &entry);
+            const char a = (char)(entry.key >> 24), b = (char)(entry.key >> 16);
+            if (!ok || a != 'T' || (b != 'p' && b != 'e' && b != 'g')) continue;
+            const char key[5] = {a, b, (char)(entry.key >> 8), (char)entry.key, 0};
+            const ReadPacket askType = {.key = entry.key, .command = 9};
+            ReadPacket info = {0};
+            // A list cut short could miss the hottest zone: one failed question or too many zones, and there is none.
+            ok = query(connection, &askType, &info);
+            if (!ok || info.type != tag("flt ")) continue;
+            ok = next < FMMaxDieKeys;
+            if (ok) memcpy(found[next++], key, sizeof(key));
+        }
+        if (ok) count = next;
+    }
+    *keys = found;
+    const int result = count;
+    os_unfair_lock_unlock(&lock);
+    return result;
+}
+
 static int32_t readRPM(io_connect_t connection, int index, const char suffix[2]) {
     const char key[4] = {'F', (char)('0' + index), suffix[0], suffix[1]};
     double rpm;
@@ -186,6 +230,7 @@ int fm_read_fan_info(FMFanInfo data[FMMaxFans]) {
     io_connect_t connection = FMSharedSMC();
     double rawCount;
     int count = -1;
+    if (FMKeyMissing(connection, "FNum")) return 0; // a Mac without fans may not have the key at all
     if (FMReadNumber(connection, "FNum", &rawCount) && rawCount >= 0 &&
         rawCount <= FMMaxFans && rawCount == trunc(rawCount)) {
         count = (int)rawCount;

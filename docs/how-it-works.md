@@ -9,7 +9,8 @@ The app reads sensors and draws the interface as your user. A separate helper, a
 - **Lease.** The helper holds the fans for 8 seconds at a time. If the app quits, crashes or stops answering, the fans go back to macOS.
 - **Limits.** Targets never go below the firmware minimum or above the maximum.
 - **Heat.** Above 85 °C a profile may only speed the fans up, and above 100 °C only to full speed. Otherwise macOS takes over.
-- **Proof.** Both fans must reach their targets within 30 seconds, to within 120 RPM or 5 %. A profile is shown as active only after that. If a fan stops following its target, you get a notification and the fans go back to macOS.
+- **Untested Macs.** Fan control has been tested on `Mac15,7` with macOS 27. On other Macs the helper refuses every speed until you run the [fan check](COMPATIBILITY.md#the-fan-check) and it passes. On models without a sensor map the heat limits follow the hottest CPU or GPU zone the controller lists.
+- **Proof.** All fans must reach their targets within 30 seconds, to within 120 RPM or 5 %. A profile is shown as active only after that. If a fan stops following its target, you get a notification and the fans go back to macOS.
 - **Recovery.** The helper records the original state before its first write. If it is restarted in the middle, it restores that state first.
 - **Sleep.** The fans go back to macOS before sleep, and your profile returns after waking.
 - **One owner.** The helper does not take the fans while Macs Fan Control or TG Pro is running.

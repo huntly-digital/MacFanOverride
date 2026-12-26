@@ -19,6 +19,7 @@
 		B10000000000000000000010 /* HardwarePoller.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* HardwarePoller.swift */; };
 		B10000000000000000000041 /* SystemStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000041 /* SystemStats.swift */; };
 		B10000000000000000000042 /* Dashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000042 /* Dashboard.swift */; };
+		B100000000000000000000A2 /* StatusTexts.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000000000000000000A2 /* StatusTexts.swift */; };
 		B10000000000000000000043 /* ScenariosView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000043 /* ScenariosView.swift */; };
 		B10000000000000000000044 /* PowerReadings.c in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000044 /* PowerReadings.c */; };
 		B10000000000000000000017 /* DesignKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000017 /* DesignKit.swift */; };
@@ -84,6 +85,7 @@
 		F10000000000000000000010 /* HardwarePoller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HardwarePoller.swift; sourceTree = "<group>"; };
 		F10000000000000000000041 /* SystemStats.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemStats.swift; sourceTree = "<group>"; };
 		F10000000000000000000042 /* Dashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dashboard.swift; sourceTree = "<group>"; };
+		F100000000000000000000A2 /* StatusTexts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusTexts.swift; sourceTree = "<group>"; };
 		F10000000000000000000043 /* ScenariosView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScenariosView.swift; sourceTree = "<group>"; };
 		F10000000000000000000044 /* PowerReadings.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = PowerReadings.c; sourceTree = "<group>"; };
 		F10000000000000000000045 /* PowerReadings.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PowerReadings.h; sourceTree = "<group>"; };
@@ -234,6 +236,7 @@
 			isa = PBXGroup;
 			children = (
 				F10000000000000000000042 /* Dashboard.swift */,
+				F100000000000000000000A2 /* StatusTexts.swift */,
 			);
 			path = Dashboard;
 			sourceTree = "<group>";
@@ -440,6 +443,7 @@
 				B10000000000000000000041 /* SystemStats.swift in Sources */,
 				C20000000000000000000074 /* AppModel+SwiftUI.swift in Sources */,
 				B10000000000000000000042 /* Dashboard.swift in Sources */,
+				B100000000000000000000A2 /* StatusTexts.swift in Sources */,
 				B10000000000000000000043 /* ScenariosView.swift in Sources */,
 				B10000000000000000000044 /* PowerReadings.c in Sources */,
 				B10000000000000000000016 /* MonitorWindow.swift in Sources */,
@@ -515,7 +519,7 @@
 			buildSettings = {
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_APP_SANDBOX = NO;
@@ -535,7 +539,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 33;
+				CURRENT_PROJECT_VERSION = 34;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_APP_SANDBOX = NO;
@@ -553,7 +557,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources/SMCKit", );
@@ -568,7 +572,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Manual;
 				CREATE_INFOPLIST_SECTION_IN_BINARY = YES;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = ( "$(inherited)", "$(SRCROOT)/Sources/SMCKit", );

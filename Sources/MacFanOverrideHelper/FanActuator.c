@@ -1,4 +1,5 @@
 #include "FanActuator.h"
+#include "ReadFans.h"
 #include "SMCRead.h"
 #include <libproc.h>
 #include <IOKit/IOMessage.h>
@@ -10,7 +11,7 @@
 #include <string.h>
 #include <time.h>
 
-// The public operations address two mode keys, two target keys and the paired
+// The public operations address up to two mode keys, two target keys and the paired
 // mode flag. The engine journals ownership before issuing any operation.
 typedef struct {
     uint32_t key;
@@ -20,12 +21,17 @@ typedef struct {
 } ControlPacket;
 _Static_assert(sizeof(ControlPacket) == 80, "AppleSMC packet size");
 
-static bool readDiagnostic(io_connect_t connection, bool *enabled) {
+enum { NoFlag = -1 };
+// flag: 0 or 1, or NoFlag when the controller itself says that it has none. A failed read stays a failure.
+static bool readDiagnostic(io_connect_t connection, int32_t *flag) {
     double value;
     char type[5];
-    if (!FMReadNumberWithType(connection, "Ftst", &value, type, NULL) ||
-        strcmp(type, "ui8 ") != 0 || (value != 0 && value != 1)) return false;
-    *enabled = value == 1;
+    if (!FMReadNumberWithType(connection, "Ftst", &value, type, NULL)) {
+        *flag = NoFlag;
+        return FMKeyMissing(connection, "Ftst");
+    }
+    if (strcmp(type, "ui8 ") != 0 || (value != 0 && value != 1)) return false;
+    *flag = value == 1;
     return true;
 }
 
@@ -53,22 +59,29 @@ static bool indexed(io_connect_t c, int index, const char suffix[2], const char 
     *out = (int32_t)lround(value);
     return true;
 }
-bool MFControlRead(MFControlFan fans[2], int32_t *flag) {
+// Some controllers spell the mode key "md".
+static const char *modeSuffix(io_connect_t c, int index) {
+    const char key[4] = {'F', (char)('0' + index), 'M', 'd'};
+    return FMKeyMissing(c, key) ? "md" : "Md";
+}
+int32_t MFControlRead(MFControlFan fans[2], int32_t *flag) {
     io_connect_t c = FMOpenSMC();
-    if (!c || !fans || !flag) { FMCloseSMC(c); return false; }
+    if (!c || !fans || !flag) { FMCloseSMC(c); return -1; }
     double number;
-    bool diagnostic;
-    bool ok = FMReadNumber(c, "FNum", &number) && number == 2 &&
-              readDiagnostic(c, &diagnostic);
-    if (ok) *flag = diagnostic;
-    for (int i=0; i<2 && ok; i++) {
-        ok = indexed(c,i,"Md","ui8 ",&fans[i].mode) && indexed(c,i,"Tg","flt ",&fans[i].target) &&
+    int32_t count = -1;
+    if (!FMReadNumber(c, "FNum", &number)) { if (FMKeyMissing(c, "FNum")) count = 0; }
+    else if (number >= 0 && number <= FMMaxFans && number == trunc(number)) count = (int32_t)number;
+    // Without fans, or with more than are supported, there is nothing to control and no flag to look for.
+    if (count < 1 || count > 2) { FMCloseSMC(c); return count; }
+    bool ok = readDiagnostic(c, flag);
+    for (int i=0; i<count && ok; i++) {
+        ok = indexed(c,i,modeSuffix(c,i),"ui8 ",&fans[i].mode) && indexed(c,i,"Tg","flt ",&fans[i].target) &&
              indexed(c,i,"Ac","flt ",&fans[i].actual) && indexed(c,i,"Mn","flt ",&fans[i].minimum) &&
              indexed(c,i,"Mx","flt ",&fans[i].maximum) &&
              fans[i].minimum > 0 && fans[i].minimum < fans[i].maximum;
     }
     FMCloseSMC(c);
-    return ok;
+    return ok ? count : -1;
 }
 
 static bool set(int index, int mode, int rpm, bool expectedDiagnostic) {
@@ -76,11 +89,12 @@ static bool set(int index, int mode, int rpm, bool expectedDiagnostic) {
     io_connect_t c = FMOpenSMC();
     if (!c) return false;
     int32_t currentMode, min, max;
-    bool ok = indexed(c,index,"Md","ui8 ",&currentMode);
+    const char *modeKey = modeSuffix(c, index);
+    bool ok = indexed(c,index,modeKey,"ui8 ",&currentMode);
     ControlPacket request = {0};
     char last1, last2;
     if (mode >= 0) {
-        last1='M'; last2='d'; request.size=1; request.bytes[0]=(uint8_t)mode;
+        last1=modeKey[0]; last2=modeKey[1]; request.size=1; request.bytes[0]=(uint8_t)mode;
         ok = ok && (mode == 1 ? (currentMode == 0 || currentMode == 3) : currentMode == 1);
     } else {
         last1='T'; last2='g'; request.size=4;
@@ -89,8 +103,8 @@ static bool set(int index, int mode, int rpm, bool expectedDiagnostic) {
         const float value = (float)rpm; memcpy(request.bytes,&value,sizeof(value));
     }
     request.key = (uint32_t)'F' << 24 | (uint32_t)('0'+index) << 16 | (uint32_t)last1 << 8 | (uint32_t)last2;
-    bool diagnostic;
-    ok = ok && readDiagnostic(c, &diagnostic) && diagnostic == expectedDiagnostic &&
+    int32_t diagnostic;
+    ok = ok && readDiagnostic(c, &diagnostic) && (diagnostic == 1) == expectedDiagnostic &&
          writeControl(c, &request);
     FMCloseSMC(c);
     return ok;
@@ -106,23 +120,43 @@ bool MFSetDiagnostic(bool enabled) {
     if (!connection) return false;
     const uint32_t flagKey = (uint32_t)'F' << 24 | (uint32_t)'t' << 16 | (uint32_t)'s' << 8 | 't';
     ControlPacket request = { .key = flagKey, .size = 1, .bytes = { enabled } };
-    bool observed;
+    int32_t observed;
     // A pending enable can still read as zero. A journaled rollback sends
     // disable even then, so that the last request seen by firmware is Auto.
-    bool ok = readDiagnostic(connection, &observed) && (!enabled || !observed) && writeControl(connection, &request);
+    bool ok = readDiagnostic(connection, &observed) && observed != NoFlag && (!enabled || !observed) && writeControl(connection, &request);
     FMCloseSMC(connection);
     return ok;
+}
+
+static int levelOf(double celsius) { return celsius >= 100 ? 2 : celsius >= 85; }
+
+// A Mac without a sensor map: the hottest of all die zones its controller lists.
+static int unmappedLevel(io_connect_t c) {
+    const char (*keys)[5];
+    const int count = FMDieKeys(c, &keys);
+    double hottest = 0;
+    int cpuZones = 0;
+    for (int i=0; i<count; i++) {
+        double v;
+        if (!FMReadNumber(c, keys[i], &v)) return -1;
+        // A zone that is switched off reports nonsense on either side of this range.
+        if (v < 15 || v > 125) continue;
+        if (keys[i][1] != 'g') ++cpuZones;
+        if (v > hottest) hottest = v;
+    }
+    return cpuZones < 3 ? -1 : levelOf(hottest);
 }
 
 int MFThermalLevel(void) {
     // An independent helper read; UI display values may be stale or absent.
     // Loss of any qualified die zone disqualifies manual control (-1), and so does an implausibly
     // cold CPU zone. A power-gated GPU reports below zero (Tg05 -1.95 on battery at idle): that is
-    // an idle GPU, not a lost one. 0: below 85 °C, 1: hot, 2: 100 °C or more.
+    // an idle GPU, not a lost one.
     static const char *keys[] = {"Te05","Tp0V","Tg05"};
     io_connect_t c = FMOpenSMC();
     if (!c) { os_log(OS_LOG_DEFAULT, "MacFanOverride helper: die read could not open AppleSMC"); return -1; }
     int level = 0;
+    if (!FMIsMac15_7()) { level = unmappedLevel(c); FMCloseSMC(c); return level; }
     for (unsigned i=0; i<sizeof(keys)/sizeof(keys[0]); i++) {
         double v; char type[5];
         bool read = FMReadNumberWithType(c, keys[i], &v, type, NULL);
@@ -133,8 +167,7 @@ int MFThermalLevel(void) {
                    keys[i], read, type, read ? v : -1.0);
             level = -1; break;
         }
-        if (v >= 100) level = 2;
-        else if (v >= 85 && level < 1) level = 1;
+        if (levelOf(v) > level) level = levelOf(v);
     }
     FMCloseSMC(c);
     return level;

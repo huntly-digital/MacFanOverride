@@ -13,7 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let wantedSensors = OSAllocatedUnfairLock<Set<String>?>(initialState: nil)
     private var windowWasOpen = false
     private lazy var fans = HardwarePoller("fans", interval: 2, maxAge: 4, stale: .stale,
-                                           read: fanReader) { [weak self] in self?.model.ingest(fans: $0) }
+                                           read: fanReader) { [weak self] in self?.receive(fans: $0) }
     private lazy var thermals = HardwarePoller("thermals", interval: 4, maxAge: 6, stale: .stale,
                                               read: { [thermalReader, wantedSensors] in thermalReader(wantedSensors.withLock { $0 }) }) { [weak self] in
                                                   self?.model.ingest(thermals: $0)
@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cooling: CoolingCoordinator { model.cooling }
     private lazy var model: AppModel = makeModel()
 
+    private var helperConnected = false
     private var timer: Timer?
     private var fanSamples: [FanSample] { model.fans }
     var sensors: [SensorReading] { model.sensors }
@@ -90,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.showDetails()
         }
         binder.observe({ $0.qualifyPrompt }) { [weak self] in if $0 != nil { self?.askToQualify() } }
+        binder.observe({ $0.checkResult }) { [weak self] in if let result = $0 { self?.show(result) } }
 
         let notifications = NSWorkspace.shared.notificationCenter
         notifications.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
@@ -99,8 +101,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         poll()
-        cooling.connectAtLaunch()
         if prefs.showInDock { showDetails() }
+    }
+
+    private func receive(fans reading: FanReadings) {
+        model.ingest(fans: reading)
+        // The owner of a Mac without fans is never asked to allow a helper.
+        guard !helperConnected, case .values(let fans) = reading, !fans.isEmpty else { return }
+        helperConnected = true
+        cooling.connectAtLaunch()
     }
 
     private func configureApplicationMenu() {
@@ -230,13 +239,47 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // With no window to ask in, the check does not run.
         guard let window = details?.window ?? NSApp.keyWindow else { model.confirmQualification(false); return }
         let prompt = NSAlert()
-        prompt.messageText = L("Check fan response?")
-        prompt.informativeText = L("The helper will briefly request a speed on one fan and verify return to its original mode. Each fan is checked separately.")
-        prompt.addButton(withTitle: L("Check fan"))
+        prompt.messageText = L("Check the fans of this Mac?")
+        prompt.informativeText = L("MacFanOverride has not been tested on this model.") + "\n\n"
+            + L("The helper runs the fans at about 40 % and 70 % of their range, then returns them to macOS. It takes 1–2 minutes and can be loud. If a fan does not follow or the Mac gets hot, macOS takes over. To stop early, choose System Auto.")
+        prompt.addButton(withTitle: L("Check fans"))
         prompt.addButton(withTitle: L("Cancel"))
         prompt.beginSheetModal(for: window) { [weak self] response in
             self?.model.confirmQualification(response == .alertFirstButtonReturn)
         }
+    }
+
+    private func show(_ result: AppModel.CheckResult) {
+        model.dismissCheckResult()
+        if details?.window?.isVisible != true { showDetails() }
+        guard let window = details?.window else { return }
+        let alert = NSAlert()
+        alert.messageText = result.failure == nil ? L("Fan control works on this Mac") : L("The fan check did not pass")
+        alert.informativeText = result.failure.map { $0 + "\n\n" + L("Fan control stays off. A report helps us find the cause.") }
+            ?? L("The fans held both speeds and returned to macOS. You can use every profile now. A report helps other owners of this model.")
+        alert.addButton(withTitle: L("Done"))
+        alert.addButton(withTitle: L("Copy report"))
+        let report = checkReport(result)
+        alert.beginSheetModal(for: window) { response in
+            guard response == .alertSecondButtonReturn else { return }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(report, forType: .string)
+        }
+    }
+
+    /// For a Mac report on GitHub: nothing that identifies the person, and English except for the reason the app shows.
+    private func checkReport(_ result: AppModel.CheckResult) -> String {
+        let machine = MachineInfo.current
+        let app = Bundle.main.infoDictionary
+        let limits = model.fans.enumerated().map { "F\($0) \($1.minimum.map(String.init) ?? "?")–\($1.maximum.map(String.init) ?? "?") RPM" }
+        return """
+            MacFanOverride fan check: \(result.failure == nil ? "passed" : "failed")
+            Reason: \(result.failure ?? "-")
+            Model: \(machine.identifier), \(machine.model)
+            macOS: \(machine.macOS)
+            App: \(app?["CFBundleShortVersionString"] as? String ?? "?") (\(app?["CFBundleVersion"] as? String ?? "?")), helper \(cooling.helperBuild ?? "?")
+            Fans: \(limits.joined(separator: ", "))
+            """
     }
 
     func applicationWillTerminate(_ notification: Notification) {

@@ -5,6 +5,8 @@ import CoolingCore
 /// Static facts for the "This Mac" widget.
 struct MachineInfo: Equatable {
     let model: String
+    /// Apple's identifier, such as "Mac15,7".
+    let identifier: String
     let chip: String
     let memory: String
     let macOS: String
@@ -30,7 +32,8 @@ struct MachineInfo: Equatable {
             .takeRetainedValue() as? Data).map { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
         let version = ProcessInfo.processInfo.operatingSystemVersion
         let os = "\(version.majorVersion).\(version.minorVersion)" + (version.patchVersion > 0 ? ".\(version.patchVersion)" : "")
-        return MachineInfo(model: name ?? sysctl("hw.model") ?? "Mac",
+        let identifier = sysctl("hw.model") ?? "Mac"
+        return MachineInfo(model: name ?? identifier, identifier: identifier,
                            chip: (sysctl("machdep.cpu.brand_string") ?? "—") + (cores > 0 ? " · \(cores)-core" : ""),
                            memory: "\(ProcessInfo.processInfo.physicalMemory / 1_073_741_824) GB",
                            macOS: os, batteryHealth: battery.health, batteryCycles: battery.cycles)

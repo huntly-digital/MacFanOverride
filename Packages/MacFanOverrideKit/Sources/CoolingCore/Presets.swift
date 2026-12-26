@@ -226,9 +226,10 @@ public struct CoolingPreset: Codable, Equatable, Sendable {
     public var isBuiltIn: Bool { Self.reservedIDs.contains(id) }
 
     /// Built-ins that depend on the detected fans and the chosen adaptive goal.
-    /// The control path supports two fans, so the rules are created for two.
+    /// The control path supports one or two fans; two until they are known.
     public static func smartPresets(fans: [FanSample], goal: AdaptiveGoal) -> (adaptive: Self, silent: Self) {
         let ranges = fans.compactMap(FanRule.bounds(of:))
+        let count = fans.count == 1 ? 1 : 2
         let low = ranges.map(\.lowerBound).max() ?? 1458
         let high = max(low + 1, ranges.map(\.upperBound).min() ?? 5349)
         let span = Double(high - low)
@@ -239,10 +240,10 @@ public struct CoolingPreset: Codable, Equatable, Sendable {
         let sensor = "cpu.average"
         let ceiling = goal == .quiet ? low + Int(span * 0.45) : high
         let adaptive = Self(id: adaptiveID, name: "Adaptive",
-                            rules: Array(repeating: .adaptive(sensorID: sensor, goal: goal, ceiling: ceiling), count: 2),
+                            rules: Array(repeating: .adaptive(sensorID: sensor, goal: goal, ceiling: ceiling), count: count),
                             linkedFans: true, options: { var o = PresetOptions(); o.icon = "sparkle"; o.slowSpinDown = true; return o }())
         let silent = Self(id: silentID, name: "Silent",
-                          rules: Array(repeating: .points(sensorID: sensor, points: silentPoints), count: 2),
+                          rules: Array(repeating: .points(sensorID: sensor, points: silentPoints), count: count),
                           linkedFans: true, options: { var o = PresetOptions(); o.icon = "leaf"; o.ramp = .gentle; return o }())
         return (adaptive, silent)
     }

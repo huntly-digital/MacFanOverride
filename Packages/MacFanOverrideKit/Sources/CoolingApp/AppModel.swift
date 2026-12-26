@@ -5,6 +5,11 @@ import Observation
 @MainActor
 @Observable
 public final class AppModel {
+    public struct CheckResult: Equatable, Sendable {
+        /// Why the check failed; nil when it passed.
+        public let failure: String?
+    }
+
     public enum Screen { case dashboard, scenarios, editor, settings }
 
     public var screen = Screen.dashboard
@@ -29,6 +34,8 @@ public final class AppModel {
     public internal(set) var boostEnds: Date?
     /// Set while the user has to confirm a fan check; answered by `confirmQualification(_:)`.
     public internal(set) var qualifyPrompt: CoolingPreset?
+    /// Set when the fan check of an untested Mac ends, until the shell has shown it.
+    public internal(set) var checkResult: CheckResult?
     /// Bumped whenever the coordinator's state may have changed; see `observedCooling`.
     var coolingRevision = 0
     public internal(set) var toast: String?
@@ -104,11 +111,16 @@ public final class AppModel {
         prefs.onChange = { [weak self] in self?.preferencesChanged() }
         cooling.onChange = { [weak self] in self?.coolingRevision += 1 }
         cooling.onFanStall = { [weak self] in self?.warnAboutStall($0) }
+        cooling.onCheckFinished = { [weak self] in self?.finishCheck($0) }
     }
 
     public var history: [Double] { cpuSamples.suffix(30).map(\.value) }
     public var trend: Double { (trendPerMinute * 10).rounded() / 10 }
     public var cpu: Double? { sensors.first { $0.id == "cpu.average" }?.celsius ?? sensors.first { $0.celsius != nil }?.celsius }
+    /// What the shown CPU temperature averages: named cores, or every zone on a Mac without a sensor map.
+    public var cpuName: String {
+        (sensors.first { $0.id == "cpu.average" } ?? SensorReading(id: "cpu.average", label: "", celsius: nil)).displayName
+    }
     public var limits: ClosedRange<Int> { fanLimits(fans) }
     public var isAdaptive: Bool { selectedID == CoolingPreset.adaptiveID }
     /// The shell polls system watts with the window closed only while this is true.

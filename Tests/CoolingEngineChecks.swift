@@ -4,6 +4,8 @@ import CoolingContract
 
 private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
     var supportsPairedControl = true
+    var mac: CheckedMac? = CheckedMac(model: "Mac16,10", macOS: 27), checked: CheckedMac?, failCheckSave = false
+    var hasFlag = true, autoDelay = 0.0
     var fans = (0...1).map { CoolingFan(index: $0, mode: 3, target: 0, actual: 0, minimum: 1000, maximum: 4000) }
     var records = [Int: CoolingClaim]()
     var time = 100.0, thermal = true, competitor = false, diagnostic = false
@@ -22,7 +24,7 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
         let ready = pending.filter { $0.at <= time }.sorted { $0.at < $1.at }
         pending.removeAll { $0.at <= time }
         for event in ready { event.run() }
-        return CoolingSnapshot(fans: fans, diagnostic: diagnostic)
+        return CoolingSnapshot(fans: fans, diagnostic: diagnostic, hasFlag: hasFlag)
     }
     private func enqueue(_ delay: Double, _ action: @escaping () -> Void) {
         if delay == 0 { action() } else { pending.append((time + delay, action)) }
@@ -54,6 +56,12 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
         if failSave { throw CoolingFailure.reason("disk") }
         lowPowerDeclined = declined
     }
+    func loadCheck() -> CheckedMac? { checked }
+    func saveCheck(_ mac: CheckedMac) throws {
+        precondition(records.isEmpty && fans.allSatisfy { $0.mode != 1 }) // a pass includes the return to macOS
+        if failCheckSave { throw CoolingFailure.reason("disk") }
+        checked = mac
+    }
     func update(_ i: Int, mode: Int? = nil, target: Int? = nil, actual: Int? = nil) {
         let f = fans[i]
         fans[i] = CoolingFan(index: i, mode: mode ?? f.mode, target: target ?? f.target,
@@ -67,24 +75,25 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
     }
     func manual(_ i: Int, diagnostic flag: Bool) -> Bool {
         precondition(diagnostic == flag)
-        let canSet = flag ? time >= acceptManualAt : preflightManualSucceeds
+        let canSet = flag || !hasFlag ? time >= acceptManualAt : preflightManualSucceeds
         if canSet { enqueue(modeDelay) { self.update(i, mode: 1, target: 1500) } }
         sent("manual\(i):\(flag)")
         return canSet
     }
     func target(_ i: Int, _ rpm: Int, diagnostic flag: Bool) -> Bool {
-        precondition(flag && diagnostic && fans[i].mode == 1 && records[i]!.targets.contains(rpm))
+        precondition(flag == hasFlag && diagnostic == flag && fans[i].mode == 1 && records[i]!.targets.contains(rpm))
         if i != failTarget { enqueue(targetDelay) { self.update(i, target: rpm, actual: self.immediateMotion ? rpm : nil) } }
         sent("target\(i)")
         return i != failTarget
     }
     func auto(_ i: Int, diagnostic flag: Bool) -> Bool {
         precondition(flag == diagnostic && fans[i].mode == 1)
-        update(i, mode: 0); sent("auto\(i)")
+        enqueue(autoDelay) { self.update(i, mode: 0) }
+        sent("auto\(i)")
         return true
     }
     func setDiagnostic(_ enabled: Bool) -> Bool {
-        precondition(records.count == 2)
+        precondition(hasFlag && records.count == fans.count)
         if enabled { precondition(!diagnostic && records[0]?.global == .enabling) }
         if enabled || !failClear {
             enqueue(enabled ? enableDelay : disableDelay) { self.diagnostic = enabled }
@@ -420,5 +429,232 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
         let revert = try #require(after.firstIndex(of: "lowPower:false"))
         #expect(after[..<revert].contains("auto0") && !f.lowPowerOn && !f.lowPowerOwned)
         finishHandoff(relaunched, f)
+    }
+}
+
+/// Macs outside the tested list: one fan, a controller without the shared flag, and the fan check they have to pass.
+@Suite struct OtherMacChecks {
+    private static let user = CoolingEngineChecks.user
+
+    /// A Mac mini: one fan, no flag, and mode commands that land after the call.
+    private static func mini(checked: Bool = false) -> Fake {
+        let f = Fake()
+        (f.supportsPairedControl, f.hasFlag, f.modeDelay) = (false, false, 0.7)
+        f.fans = [CoolingFan(index: 0, mode: 0, target: 1000, actual: 1000, minimum: 1000, maximum: 4000)]
+        if checked { f.checked = f.mac }
+        return f
+    }
+
+    private static func apply(_ e: CoolingEngine, _ rpm: Int, _ token: String? = nil) -> CoolingReply {
+        e.apply(.init(version: 1, targets: [rpm], lease: token), sender: user)
+    }
+
+    /// Runs the check with a heartbeat a second, as the app does, until it is over.
+    @discardableResult
+    private static func run(_ e: CoolingEngine, _ f: Fake, limit: Int = 120, each: (Int) -> Void = { _ in }) -> CoolingReply {
+        let start = e.qualify(0, sender: user)
+        guard let token = start.lease else { return start }
+        var last = start
+        for second in 0..<limit where last.fanCheck == .running || last.state == "recovery" {
+            f.time += 1
+            each(second)
+            e.tick()
+            last = last.lease == nil ? e.status(user) : e.heartbeat(sender: user, lease: token)
+        }
+        return last
+    }
+
+    @Test func oneFanWithoutFlag() throws {
+        let f = Self.mini(checked: true), e = try f.engine()
+        #expect(e.status(Self.user).pairedControl == true && e.status(Self.user).fanCheck == nil)
+        #expect(e.apply(.init(version: 1, targets: [3000, 3000], lease: nil), sender: Self.user).state == "invalid")
+        #expect(Self.apply(e, 4001).state == "invalid" && f.writes.isEmpty)
+        let token = try #require(Self.apply(e, 3000).lease)
+        CoolingEngineChecks.seconds(5, e, f, token)
+        let live = e.status(Self.user)
+        #expect(live.state == "confirmed" && live.verified == [0] && f.fans[0].target == 3000)
+        #expect(f.writes == ["manual0:false", "target0"])
+        CoolingEngineChecks.handoff(e, f, token)
+        #expect(f.writes == ["manual0:false", "target0", "auto0"])
+    }
+
+    @Test func manualModeLandingAfterTheReleaseIsUndone() throws {
+        let f = Self.mini(checked: true), e = try f.engine()
+        f.modeDelay = 1
+        let token = try #require(Self.apply(e, 3000).lease)
+        #expect(e.release(sender: Self.user, lease: token).state == "recovery" && f.writes == ["manual0:false"])
+        #expect(e.mayTurnManualLate) // a helper told to quit now waits and looks once more
+        f.time += 3.1
+        e.abandon()
+        #expect(f.writes == ["manual0:false", "auto0"] && !e.mayTurnManualLate)
+        CoolingEngineChecks.finishHandoff(e, f)
+        #expect(f.writes == ["manual0:false", "auto0"])
+    }
+
+    /// Another fan app starts during a session. Our fan goes back to macOS; one that the other app took is left alone.
+    @Test func startingAnotherFanAppDoesNotStrandTheFan() throws {
+        for taken in [false, true] {
+            let f = Self.mini(checked: true), e = try f.engine()
+            let token = try #require(Self.apply(e, 3000).lease)
+            CoolingEngineChecks.seconds(5, e, f, token)
+            f.competitor = true
+            if taken { f.update(0, target: 1234) }
+            for _ in 0..<15 { f.time += 1; e.tick() }
+            #expect(f.writes.contains("auto0") != taken)
+            #expect(f.records.isEmpty != taken && (f.fans[0].mode == 1) == taken)
+            guard taken else { continue }
+            f.competitor = false
+            CoolingEngineChecks.finishHandoff(e, f)
+        }
+    }
+
+    /// Also from every write on: the journal of a one-fan session brings the fan back after a crash.
+    @Test func restartReturnsTheOnlyFan() throws {
+        let f = Self.mini(checked: true), e = try f.engine()
+        let token = try #require(Self.apply(e, 3000).lease)
+        CoolingEngineChecks.seconds(5, e, f, token)
+        CoolingEngineChecks.handoff(e, f, token)
+        for point in f.checkpoints where !point.records.isEmpty {
+            let copy = Self.mini(checked: true)
+            (copy.records, copy.fans) = (point.records, point.fans)
+            CoolingEngineChecks.finishHandoff(try copy.engine(), copy)
+        }
+    }
+
+    @Test func nothingIsWrittenBeforeTheCheck() throws {
+        let f = Self.mini(), e = try f.engine()
+        let status = e.status(Self.user)
+        #expect(status.state == "automatic" && status.pairedControl == false && status.fanCheck == .needed)
+        #expect(Self.apply(e, 3000).state == "unavailable" && f.writes.isEmpty && f.records.isEmpty)
+    }
+
+    @Test func passedCheckTurnsControlOn() throws {
+        let f = Self.mini(), e = try f.engine()
+        var speeds = [Int]()
+        let result = Self.run(e, f) { _ in
+            if f.fans[0].mode == 1, speeds.last != f.fans[0].target { speeds.append(f.fans[0].target) }
+            #expect(Self.apply(e, 3000).state == "conflict")
+        }
+        #expect(speeds == [2200, 3100]) // 40 % and 70 % of the range
+        #expect(result.state == "automatic" && result.pairedControl == true && result.fanCheck == nil)
+        #expect(result.systemControlConfirmed == true && f.checked == f.mac && f.records.isEmpty)
+        #expect(!f.writes.contains { $0.hasPrefix("flag") })
+        #expect(Self.apply(e, 3000).state == "starting")
+        #expect(e.qualify(0, sender: Self.user).state == "unavailable")
+    }
+
+    @Test func releaseDuringTheReturnKeepsThePass() throws {
+        let f = Self.mini(), e = try f.engine()
+        let token = try #require(e.qualify(0, sender: Self.user).lease)
+        for _ in 0..<60 where e.heartbeat(sender: Self.user, lease: token).state != "recovery" { f.time += 1; e.tick() }
+        #expect(e.release(sender: Self.user, lease: token).state == "recovery")
+        for _ in 0..<15 { f.time += 1; e.tick() }
+        #expect(e.status(Self.user).pairedControl == true && f.checked == f.mac && f.fans[0].mode == 0)
+    }
+
+    @Test func checkCoversBothFansAndTheFlag() throws {
+        let f = Fake(), e = try f.engine()
+        f.supportsPairedControl = false
+        #expect(Self.run(e, f).pairedControl == true && f.checked == f.mac)
+        #expect(f.writes.contains("flag:true") && f.writes.contains("flag:false"))
+        #expect(f.writes.filter { $0 == "target0" }.count == 2 && f.writes.filter { $0 == "target1" }.count == 2)
+    }
+
+    @Test func newMajorMacOSNeedsANewCheck() throws {
+        let f = Self.mini(checked: true)
+        f.mac = CheckedMac(model: "Mac16,10", macOS: 28)
+        #expect(try f.engine().status(Self.user).fanCheck == .needed)
+        f.mac = nil
+        f.checked = nil
+        #expect(try f.engine().status(Self.user).pairedControl == false)
+    }
+
+    @Test func checkRefusesWithoutWriting() throws {
+        func refusal(_ change: (Fake) -> Void) throws -> CoolingReply {
+            let f = Self.mini(), e = try f.engine()
+            change(f)
+            let result = e.qualify(0, sender: Self.user)
+            #expect(f.writes.isEmpty && f.records.isEmpty && result.lease == nil && result.fanCheck != .running)
+            return result
+        }
+        #expect(try refusal { $0.level = .hot }.issue == .checkTooHot)
+        #expect(try refusal { $0.thermal = false }.issue == .invalidTemperature)
+        #expect(try refusal { $0.update(0, actual: 2300) }.issue == .checkFansBusy)
+        #expect(try refusal { $0.competitor = true }.state == "conflict")
+        #expect(try refusal { $0.update(0, mode: 1) }.state == "conflict")
+        #expect(try refusal { $0.update(0, mode: 2) }.state == "rejected")
+        #expect(try refusal { $0.failSave = true }.state == "rejected")
+        #expect(try refusal { $0.fans = [] }.state == "rejected")
+    }
+
+    @Test func fanThatIgnoresItsTargetFailsTheCheck() throws {
+        let f = Self.mini(), e = try f.engine()
+        f.immediateMotion = false
+        let result = Self.run(e, f)
+        #expect(result.state == "rejected" && result.issue == .rampTimeout && result.fanCheck == .needed)
+        #expect(result.failedTargets == [2200] && result.failedActual == [1000])
+        #expect(result.systemControlConfirmed == true && f.checked == nil && f.fans[0].mode == 0)
+        f.immediateMotion = true // a second try is allowed and can pass
+        #expect(Self.run(e, f).pairedControl == true && f.checked == f.mac)
+    }
+
+    @Test func fanThatStopsFollowingAtTheSecondSpeedFailsTheCheck() throws {
+        let f = Self.mini(), e = try f.engine()
+        let result = Self.run(e, f) { _ in if f.fans[0].target == 2200 { f.immediateMotion = false } }
+        #expect(result.issue == .rampTimeout && result.failedTargets == [3100] && f.checked == nil)
+    }
+
+    @Test func firmwareThatReplacesTheTargetFailsTheCheckAndGetsItsFanBack() throws {
+        let f = Self.mini(), e = try f.engine()
+        let result = Self.run(e, f) { second in if second == 3 { f.update(0, target: 1234) } }
+        #expect(result.state == "rejected" && result.issue == .changedOwnership && f.checked == nil && f.fans[0].mode == 0)
+    }
+
+    @Test func heatEndsTheCheck() throws {
+        let f = Self.mini(), e = try f.engine()
+        let result = Self.run(e, f) { second in if second == 3 { f.level = .hot } }
+        #expect(result.issue == .checkTooHot && f.checked == nil && f.fans[0].mode == 0)
+    }
+
+    @Test func slowReturnFailsTheCheck() throws {
+        let f = Self.mini(), e = try f.engine()
+        f.autoDelay = 32
+        let result = Self.run(e, f, limit: 200)
+        #expect(result.state == "rejected" && result.issue == .returnTimeout && f.checked == nil && f.fans[0].mode == 0)
+    }
+
+    @Test func unsavedResultIsNotAPass() throws {
+        let f = Self.mini(), e = try f.engine()
+        f.failCheckSave = true
+        let result = Self.run(e, f)
+        #expect(result.state == "rejected" && result.pairedControl == false && result.fanCheck == .needed)
+    }
+
+    /// Nothing but a finished check counts, however it is cut short; the fan always returns.
+    @Test func interruptedCheckRecordsNothing() throws {
+        let cuts: [(CoolingEngine, Fake, String) -> Void] = [
+            { e, _, _ in e.disconnected(Self.user) },
+            { e, _, token in _ = e.release(sender: Self.user, lease: token) },
+            { e, _, _ in _ = e.prepareForSleep(); e.didWake() },
+            { e, f, _ in f.time += 9; e.tick() }
+        ]
+        for cut in cuts {
+            for seconds in [0, 2, 5] {
+                let f = Self.mini(), e = try f.engine()
+                let token = try #require(e.qualify(0, sender: Self.user).lease)
+                CoolingEngineChecks.seconds(seconds, e, f, token)
+                #expect(e.status(Self.user).fanCheck == .running)
+                cut(e, f, token)
+                CoolingEngineChecks.finishHandoff(e, f)
+                for _ in 0..<5 { f.time += 1; e.tick() }
+                #expect(f.checked == nil && e.status(Self.user).fanCheck == .needed)
+            }
+        }
+        let f = Self.mini(), e = try f.engine()
+        let token = try #require(e.qualify(0, sender: Self.user).lease)
+        CoolingEngineChecks.seconds(3, e, f, token)
+        let relaunched = try f.engine()
+        CoolingEngineChecks.finishHandoff(relaunched, f)
+        #expect(f.checked == nil && relaunched.status(Self.user).fanCheck == .needed)
     }
 }

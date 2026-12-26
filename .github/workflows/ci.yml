@@ -43,6 +43,8 @@ jobs:
           xcrun clang -ISources/SMCKit -ISources/MacFanOverrideHelper Tests/FanActuatorChecks.c \
             -framework IOKit -framework CoreFoundation -o "$RUNNER_TEMP/actuator-checks"
           "$RUNNER_TEMP/actuator-checks"
+          xcrun clang -ISources/SMCKit Tests/DieKeysChecks.c -framework IOKit -framework CoreFoundation -o "$RUNNER_TEMP/die-keys-checks"
+          "$RUNNER_TEMP/die-keys-checks"
       - name: App and helper tests
         run: |
           xcodebuild test -quiet -project MacFanOverride.xcodeproj -scheme MacFanOverride \

@@ -2,9 +2,12 @@ import CoolingCore
 import Foundation
 
 extension AppModel {
+    /// A tune drives the fans, so it needs them under control first.
+    public var tuneBlocked: Bool { fanless || needsHelper || observedCooling.uncheckedFans }
+
     /// Steps every fan from minimum to maximum and records the CPU temperature at each step.
     public func runTune(_ id: String) {
-        guard tuneTask == nil, !cooling.needsSetup, prefs.scenarios.contains(where: { $0.id == id }) else { return }
+        guard tuneTask == nil, !tuneBlocked, prefs.scenarios.contains(where: { $0.id == id }) else { return }
         if !isAdaptive || boost { select(profile: CoolingPreset.adaptiveID) }
         let speeds = TuneRun.speeds(limits)
         tune = TuneRun(scenarioID: id)

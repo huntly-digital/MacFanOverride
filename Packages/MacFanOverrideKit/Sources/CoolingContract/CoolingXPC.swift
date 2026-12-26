@@ -12,6 +12,9 @@ public struct CoolingFan: Codable, Equatable, Sendable {
     }
 }
 
+/// The one-time check that the fans of an untested Mac follow their targets and return to macOS.
+public enum FanCheck: String, Codable, Sendable { case needed, running }
+
 public struct CoolingReply: Codable, Sendable {
     public let state, message: String
     public var lease: String?
@@ -23,11 +26,13 @@ public struct CoolingReply: Codable, Sendable {
     public var helperBuild: String?
     // Channels currently stopped by the system controller on this Mac model.
     public var waitingForSystemFans: [Int]?
-    // A validated controller can apply both channels directly, including from standstill.
+    // A validated controller can apply every channel directly, including from standstill.
     public var pairedControl: Bool?
+    // nil when control needs no check, and from a helper that has none.
+    public var fanCheck: FanCheck?
     public var failedTargets: [Int?]?
     public var failedActual: [Int?]?
-    // Proof covers both fans and the shared control flag.
+    // Proof covers every fan and the shared control flag.
     public var systemControlConfirmed: Bool?
     public var issue: CoolingIssue?
 
@@ -63,6 +68,7 @@ public struct CoolingRequest: Codable, Sendable {
 public enum CoolingIssue: String, Codable, Sendable {
     case rampTimeout, globalModeDenied, globalModeReadback, changedOwnership
     case invalidTemperature, targetRejected, leaseExpired, thermalLimit
+    case checkTooHot, checkFansBusy, returnTimeout
 
     /// English text, which is also the key of its translation in the core catalog.
     public var text: String {
@@ -75,6 +81,9 @@ public enum CoolingIssue: String, Codable, Sendable {
         case .targetRejected: return "The controller rejected the requested fan speed."
         case .leaseExpired: return "The helper lost contact with the app."
         case .thermalLimit: return "The CPU is above 85 °C: manual control may only speed the fans up, and above 100 °C only to maximum. macOS is back in control."
+        case .checkTooHot: return "The Mac is above 85 °C. Let it cool down, then check the fans again."
+        case .checkFansBusy: return "macOS already runs the fans fast. Check them again when the Mac is idle."
+        case .returnTimeout: return "The fans did not return to macOS within 30 seconds."
         }
     }
 }

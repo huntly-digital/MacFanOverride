@@ -629,3 +629,133 @@ struct RetargetChecks {
         #expect(coordinator.helperInControl)
     }
 }
+
+/// The fan check of an untested Mac, here with one fan.
+@Suite(.serialized) struct FanCheckChecks {
+    private static func reply(_ state: String, _ check: FanCheck?, token: String? = nil, build: String = "25") -> CoolingReply {
+        var result = CoordinatorChecks.sample(state, targets: [token == nil ? nil : 2200], token: token, qualified: [])
+        (result.fanCheck, result.pairedControl, result.helperBuild) = (check, check == nil, build)
+        result.systemControlConfirmed = ["automatic", "rejected"].contains(state)
+        return result
+    }
+
+    @MainActor private final class Rig {
+        let channel = FakeChannel()
+        var time = 0.0, results: [String?] = [], refreshed = 0
+        lazy var coordinator = CoolingCoordinator(channel: channel, controlAvailable: true, serviceStatus: { .enabled },
+            register: { fatalError("Unexpected registration") }, expectedHelperBuild: "25",
+            refreshRegistration: { [unowned self] in refreshed += 1 }, now: { [unowned self] in time })
+
+        func connect() async throws {
+            coordinator.onCheckFinished = { [unowned self] in results.append($0) }
+            coordinator.refreshStatus()
+            try await channel.respond(.status, reply("automatic", .needed))
+            try await CoordinatorChecks.wait { coordinator.needsCheck }
+        }
+        func begin() async throws {
+            coordinator.qualifyNext(for: .turbo)
+            try await channel.respond(.qualify(0), reply("starting", .running, token: "C"))
+            try await CoordinatorChecks.wait { !coordinator.needsCheck }
+            #expect(coordinator.action(for: .turbo) == .wait && coordinator.activeProfileID == nil)
+        }
+        func tick(_ call: FakeChannel.Call, _ answer: CoolingReply) async throws {
+            coordinator.tick(presetTargets: { _ in fatalError("No profile drives the check") }, visible: false)
+            var changed = false
+            coordinator.onChange = { changed = true }
+            try await channel.respond(call, answer)
+            try await CoordinatorChecks.wait { changed }
+        }
+    }
+
+    @Test @MainActor static func offeredThenPassed() async throws {
+        let rig = Rig(), coordinator = rig.coordinator
+        try await rig.connect()
+        #expect(!coordinator.needsSetup && !coordinator.needsQualification)
+        #expect(coordinator.action(for: .turbo) == .qualify && coordinator.action(for: .system) == .activate)
+        #expect(coordinator.activeProfileID == CoolingPreset.system.id)
+        #expect(!coordinator.activate(.turbo) { fatalError("Targets before the check") })
+        let offer = coordinator.statusText(for: .turbo)
+        #expect(offer.contains("1–2") && rig.results.isEmpty)
+        #expect(await rig.channel.hasNoCall())
+
+        try await rig.begin()
+        try await rig.tick(.heartbeat("C"), reply("confirmed", .running, token: "C"))
+        try await rig.tick(.heartbeat("C"), reply("recovery", .running)) // both speeds held, the fans return
+        #expect(rig.results.isEmpty && coordinator.action(for: .turbo) == .wait)
+        try await rig.tick(.status, reply("automatic", nil))
+        #expect(rig.results == [nil] && coordinator.action(for: .turbo) == .activate)
+        #expect(coordinator.activate(.turbo) { [5500] })
+        try await rig.channel.expect(.apply([5500], nil))
+    }
+
+    @Test @MainActor static func failureIsExplainedAndCanBeRepeated() async throws {
+        let rig = Rig(), coordinator = rig.coordinator
+        try await rig.connect()
+        try await rig.begin()
+        var recovery = reply("recovery", .needed), rejected = reply("rejected", .needed)
+        (recovery.issue, recovery.failedTargets, recovery.failedActual) = (.rampTimeout, [2200], [0])
+        (rejected.issue, rejected.failedTargets, rejected.failedActual) = (.rampTimeout, [2200], [0])
+        try await rig.tick(.heartbeat("C"), recovery)
+        #expect(rig.results.isEmpty) // macOS has not taken over yet
+        try await rig.tick(.status, rejected)
+        #expect(rig.results.count == 1 && rig.results[0]?.contains("F0 0 → 2200") == true)
+        #expect(coordinator.needsCheck && coordinator.action(for: .turbo) == .qualify)
+        #expect(coordinator.statusText(for: .turbo).contains("F0 0 → 2200"))
+        try await rig.begin()
+    }
+
+    @Test @MainActor static func systemAutoEndsTheCheckQuietly() async throws {
+        let rig = Rig(), coordinator = rig.coordinator
+        try await rig.connect()
+        try await rig.begin()
+        #expect(coordinator.activate(.system) { [] })
+        var answered = false
+        coordinator.onChange = { answered = true }
+        try await rig.channel.respond(.release("C"), reply("recovery", .needed))
+        try await CoordinatorChecks.wait { answered }
+        #expect(coordinator.action(for: .turbo) == .unavailable && !coordinator.needsCheck && coordinator.uncheckedFans) // no second check before macOS has the fans
+        rig.time += 1
+        try await rig.tick(.status, reply("automatic", .needed))
+        #expect(rig.results.isEmpty && coordinator.needsCheck && coordinator.activeProfileID == CoolingPreset.system.id)
+    }
+
+    @Test @MainActor static func systemAutoDuringTheReturnWaitsForTheResult() async throws {
+        let rig = Rig(), coordinator = rig.coordinator
+        try await rig.connect()
+        try await rig.begin()
+        try await rig.tick(.heartbeat("C"), reply("recovery", .running))
+        #expect(coordinator.activate(.system) { [] })
+        #expect(await rig.channel.hasNoCall())
+        try await rig.tick(.status, reply("automatic", nil))
+        #expect(rig.results == [nil] && coordinator.activeProfileID == CoolingPreset.system.id)
+    }
+
+    @Test @MainActor static func noCheckIsOfferedWhileAnotherAppHoldsTheFans() async throws {
+        let rig = Rig(), coordinator = rig.coordinator
+        try await rig.connect()
+        coordinator.refreshStatus()
+        try await rig.channel.respond(.status, reply("conflict", .needed))
+        try await CoordinatorChecks.wait { !coordinator.needsCheck }
+        #expect(coordinator.action(for: .turbo) == .unavailable && coordinator.uncheckedFans)
+    }
+
+    @Test @MainActor static func endlessCheckIsAFailure() async throws {
+        let rig = Rig()
+        try await rig.connect()
+        try await rig.begin()
+        rig.time += 121
+        try await rig.tick(.heartbeat("C"), reply("starting", .running, token: "C"))
+        #expect(rig.results.count == 1 && rig.results[0] != nil)
+    }
+
+    /// Helpers up to build 24 answer every other model with this refusal and no fans.
+    @Test @MainActor static func helperThatRefusedTheModelIsReplaced() async throws {
+        let rig = Rig()
+        var old = CoolingReply(state: "unavailable", message: "This Mac model is not verified.", helperBuild: "24")
+        old.pairedControl = false
+        rig.coordinator.refreshStatus()
+        try await rig.channel.respond(.status, old)
+        try await rig.channel.expect(.status)
+        #expect(rig.refreshed == 1)
+    }
+}

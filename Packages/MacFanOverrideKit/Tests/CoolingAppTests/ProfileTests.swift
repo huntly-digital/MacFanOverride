@@ -237,3 +237,97 @@ struct ProfileTests {
         #expect(await channel.qualifyCalls.first == 0)
     }
 }
+
+/// Macs outside the tested list, and Macs without fans.
+struct OtherMacTests {
+    private static let oneFan = FanReadings.values([FanSample(actual: 1500, minimum: 1000, maximum: 5500)])
+
+    @MainActor private static func start() async -> (AppModel, ScriptedChannel) {
+        let (model, channel, _, _, _) = makeModel(fans: 1, untested: true)
+        model.ingest(fans: oneFan)
+        await connect(model)
+        #expect(!model.needsHelper && model.notice.isEmpty) // System Auto needs no check
+        #expect(!model.select(profile: CoolingPreset.turbo.id))
+        return (model, channel)
+    }
+
+    @MainActor @Test func profileWaitsForTheCheckAndStartsAfterAPass() async {
+        let (model, channel) = await Self.start()
+        #expect(model.needsCheck && model.needsHelper && model.setupTitle != nil && !model.notice.isEmpty)
+        model.setUp()
+        #expect(model.qualifyPrompt?.id == CoolingPreset.turbo.id)
+        #expect(await channel.qualifyCalls.isEmpty) // the fans move only after a yes
+        model.confirmQualification(true)
+        await waitUntil { !model.cooling.needsCheck }
+        #expect(await channel.qualifyCalls == [0])
+        #expect(model.setupTitle == nil && model.checkResult == nil)
+        await channel.endCheck(passed: true)
+        model.tick(visible: true)
+        await waitUntil { model.checkResult != nil }
+        #expect(model.checkResult != nil && model.checkResult?.failure == nil)
+        model.dismissCheckResult()
+        model.tick(visible: true)
+        await waitForApply([5500], on: channel)
+        await waitUntil { model.activeID == CoolingPreset.turbo.id }
+        #expect(model.activeID == CoolingPreset.turbo.id && !model.needsHelper && model.checkResult == nil)
+    }
+
+    @MainActor @Test func failedCheckKeepsControlOffAndCanBeRepeated() async {
+        let (model, channel) = await Self.start()
+        model.setUp()
+        model.confirmQualification(true)
+        await waitUntil { !model.cooling.needsCheck }
+        await channel.endCheck(passed: false)
+        model.tick(visible: true)
+        await waitUntil { model.checkResult != nil }
+        #expect(model.checkResult?.failure?.isEmpty == false && model.needsCheck)
+        model.tick(visible: true)
+        #expect(await channel.applied.isEmpty)
+        model.setUp()
+        #expect(model.qualifyPrompt != nil)
+    }
+
+    @MainActor @Test func passedCheckKeepsTheBoostTimer() async {
+        let (model, channel) = await Self.start()
+        model.select(profile: CoolingPreset.adaptiveID)
+        model.toggleBoost()
+        model.setUp()
+        model.confirmQualification(true)
+        await waitUntil { !model.cooling.needsCheck }
+        await channel.endCheck(passed: true)
+        model.tick(visible: true)
+        await waitUntil { model.checkResult != nil }
+        model.tick(visible: true)
+        await waitForApply([5500], on: channel)
+        #expect(model.boost && model.boostReturnName != nil)
+    }
+
+    @MainActor @Test func tuneWaitsForTheCheck() async {
+        let (model, _) = await Self.start()
+        model.select(profile: CoolingPreset.system.id)
+        #expect(!model.needsHelper && model.tuneBlocked)
+        model.runTune("efficient")
+        #expect(model.tune == nil)
+        model.select(profile: CoolingPreset.turbo.id)
+        model.setUp()
+        model.confirmQualification(true)
+        await waitUntil { !model.cooling.needsCheck }
+        model.runTune("efficient")
+        #expect(model.tuneBlocked && model.tune == nil)
+    }
+
+    @MainActor @Test func builtInProfilesMatchASingleFan() {
+        let (model, _, _, _, _) = makeModel(fans: 1)
+        model.ingest(fans: Self.oneFan)
+        #expect(model.presets.filter { !$0.rules.isEmpty }.map(\.rules.count).allSatisfy { $0 == 1 })
+        #expect(model.presets.first { $0.id == CoolingPreset.adaptiveID }?.rules.count == 1)
+    }
+
+    @MainActor @Test func aMacWithoutFansAsksForNoHelper() {
+        let (model, _, _, _, _) = makeModel(fans: 0)
+        #expect(!model.fanless) // not read yet
+        model.ingest(fans: .values([]))
+        model.select(profile: CoolingPreset.turbo.id)
+        #expect(model.fanless && !model.needsHelper && model.notice.isEmpty && model.setupTitle == nil)
+    }
+}

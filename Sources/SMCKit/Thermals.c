@@ -51,18 +51,56 @@ static const ThermalChannel channels[] = {
 };
 enum { ChannelCount = sizeof(channels) / sizeof(channels[0]) };
 
-int FMThermalCount(void) { return FMIsMac15_7() ? ChannelCount : 0; }
+// Any other Mac: averages over the die zones its controller lists, without names for single cores.
+static const ThermalChannel averages[] = {
+    {"cpu.average", "CPU Average", CPUAverage},
+    {"gpu.average", "GPU Average", GPUAverage}
+};
+
+int FMThermalCount(void) {
+    if (FMIsMac15_7()) return ChannelCount;
+    const char (*keys)[5];
+    const int found = FMDieKeys(FMSharedSMC(), &keys);
+    bool cpu = false, gpu = false;
+    for (int i = 0; i < found; ++i) *(keys[i][1] == 'g' ? &gpu : &cpu) = true;
+    return cpu ? 1 + gpu : 0;
+}
+
+static const ThermalChannel *channel(int i) {
+    if (i < 0 || i >= FMThermalCount()) return NULL;
+    return FMIsMac15_7() ? &channels[i] : &averages[i];
+}
 
 const char *FMThermalID(int i) {
-    return i >= 0 && i < ChannelCount ? channels[i].id : NULL;
+    const ThermalChannel *found = channel(i);
+    return found ? found->id : NULL;
 }
 
 const char *FMThermalLabel(int i) {
-    return i >= 0 && i < ChannelCount ? channels[i].label : NULL;
+    const ThermalChannel *found = channel(i);
+    return found ? found->label : NULL;
 }
 
 static bool usable(double value, bool die) {
     return isfinite(value) && value > 0 && value <= 125 && (!die || value >= 15);
+}
+
+static void readAverages(double *celsius, int capacity, const bool *wanted) {
+    double sums[2] = {0};
+    unsigned counts[2] = {0};
+    io_connect_t connection = FMSharedSMC();
+    const char (*keys)[5];
+    const int found = FMDieKeys(connection, &keys);
+    for (int i = 0; i < found; ++i) {
+        const int group = keys[i][1] == 'g';
+        double value;
+        // Idle zones are switched off and report nonsense, so a mean over the plausible ones is all there is.
+        if (group >= capacity || (wanted && !wanted[group]) ||
+            !FMReadNumber(connection, keys[i], &value) || !usable(value, true)) continue;
+        sums[group] += value;
+        ++counts[group];
+    }
+    for (int i = 0; i < 2 && i < capacity; ++i) if (counts[i] > 0) celsius[i] = sums[i] / counts[i];
 }
 
 static IOHIDEventSystemClientRef makeTemperatureClient(void) {
@@ -126,7 +164,7 @@ static void readHIDTemperatures(double *battery, double *power) {
 void FMReadThermals(double *celsius, int capacity, const bool *wanted) {
     if (!celsius || capacity <= 0) return;
     for (int i = 0; i < capacity; ++i) celsius[i] = NAN;
-    if (FMThermalCount() == 0) return;
+    if (!FMIsMac15_7()) { readAverages(celsius, capacity, wanted); return; }
     bool cpu = !wanted, gpu = !wanted, hid = !wanted;
     for (int i = 0; wanted && i < capacity && i < ChannelCount; ++i) {
         if (!wanted[i]) continue;

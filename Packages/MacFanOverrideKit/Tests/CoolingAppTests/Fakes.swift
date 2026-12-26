@@ -18,6 +18,8 @@ actor ScriptedChannel: CoolingChannel {
     private let qualified: [Int]
     private let now: @Sendable () -> Double
     private(set) var qualifyCalls: [Int] = []
+    /// As on a Mac outside the tested list: no profile before the fans pass their check.
+    private var check: FanCheck?
     private var rejecting = false
     private var overheated = false
     private var held: [Int: Int] = [:]
@@ -29,12 +31,16 @@ actor ScriptedChannel: CoolingChannel {
     /// The helper ends the session when the connection drops, so `disconnect` clears it too.
     private let state = Locked(State())
 
-    init(fans: Int = 2, qualified: [Int]? = nil, now: @escaping @Sendable () -> Double) {
+    init(fans: Int = 2, qualified: [Int]? = nil, untested: Bool = false, now: @escaping @Sendable () -> Double) {
         fanCount = fans
-        self.qualified = qualified ?? Array(0..<fans)
+        self.untested = untested
+        check = untested ? .needed : nil
+        self.qualified = qualified ?? (untested ? [] : Array(0..<fans))
         self.now = now
     }
 
+    private let untested: Bool
+    func endCheck(passed: Bool) { check = passed ? nil : .needed }
     func rejectApplies() { rejecting = true }
     /// Fans that keep this RPM whatever their target; the others follow it at once.
     func hold(_ speeds: [Int: Int]) { held = speeds }
@@ -57,9 +63,13 @@ actor ScriptedChannel: CoolingChannel {
         let fans = wanted.enumerated().map { i, rpm in
             CoolingFan(index: i, mode: rpm == nil ? 0 : 1, target: rpm ?? 0, actual: held[i] ?? rpm ?? 1500, minimum: 1000, maximum: 5500)
         }
-        return CoolingReply(state: state, message: state, lease: lease, fans: fans,
-                            verified: wanted.indices.filter { wanted[$0] != nil }, qualified: qualified,
-                            helperBuild: helperBuild, issue: issue)
+        var result = CoolingReply(state: state, message: state, lease: lease, fans: fans,
+                                  verified: wanted.indices.filter { wanted[$0] != nil }, qualified: qualified,
+                                  helperBuild: helperBuild, issue: issue)
+        guard untested else { return result }
+        (result.fanCheck, result.pairedControl) = (check, check == nil)
+        result.systemControlConfirmed = state == "automatic"
+        return result
     }
 
     /// The live session, the failure that ended it, or automatic when there is neither.
@@ -86,6 +96,7 @@ actor ScriptedChannel: CoolingChannel {
             result.systemControlConfirmed = result.state == "rejected"
             return result
         }
+        if check == .running { return reply("starting", targets: Array(repeating: 2200, count: fanCount), lease: "check") }
         guard let live = now.live else { return reply("automatic") }
         return reply(live.startingSince == nil ? "confirmed" : "starting", targets: live.targets, lease: live.lease)
     }
@@ -93,7 +104,9 @@ actor ScriptedChannel: CoolingChannel {
     func status() async throws -> CoolingReply { current() }
     func qualify(fan: Int) async throws -> CoolingReply {
         qualifyCalls.append(fan)
-        return reply("automatic")
+        guard untested else { return reply("automatic") }
+        check = .running
+        return current()
     }
     func apply(_ targets: [Int?], lease: String?, lowPower: Bool) async throws -> CoolingReply {
         try answer()
@@ -205,9 +218,9 @@ final class FakeNotifier: Notifier, @unchecked Sendable {
     }
 }
 
-@MainActor func makeModel(fans: Int = 2, qualified: [Int]? = nil, loginItem: FakeLoginItem = FakeLoginItem(), defaults saved: UserDefaults? = nil) -> (AppModel, ScriptedChannel, FakeNotifier, FakeActivity, ManualClock) {
+@MainActor func makeModel(fans: Int = 2, qualified: [Int]? = nil, untested: Bool = false, loginItem: FakeLoginItem = FakeLoginItem(), defaults saved: UserDefaults? = nil) -> (AppModel, ScriptedChannel, FakeNotifier, FakeActivity, ManualClock) {
     let clock = ManualClock()
-    let channel = ScriptedChannel(fans: fans, qualified: qualified, now: { clock.uptime })
+    let channel = ScriptedChannel(fans: fans, qualified: qualified, untested: untested, now: { clock.uptime })
     let notifier = FakeNotifier()
     let activity = FakeActivity()
     let cooling = CoolingCoordinator(channel: channel, controlAvailable: true, serviceStatus: { .enabled },

@@ -64,13 +64,17 @@ Presets can switch on by themselves while Xcode is open, at night or on battery.
 
 MacFanOverride runs on Macs with M-series chips and macOS 15 or later. What works on which model:
 
-| | Fan control | Named sensors | Fan speeds and SSD |
+| | Fan control | Temperatures | Fan speeds and SSD |
 |---|:---:|:---:|:---:|
-| **MacBook Pro 16" M3 Pro** (`Mac15,7`), macOS 27 | ✅ | ✅ | ✅ |
-| Same Mac, macOS 15–26 | – | ✅ | ✅ |
-| Other Apple Silicon Macs, macOS 15+ | – | – | ✅ |
+| **MacBook Pro 16" M3 Pro** (`Mac15,7`), macOS 27 | ✅ tested | ✅ every core | ✅ |
+| Same Mac, macOS 15–26 | after a fan check | ✅ every core | ✅ |
+| Other Apple Silicon Macs with one or two fans | after a fan check | CPU and GPU average | ✅ |
+| Macs without fans | – | CPU and GPU average | SSD only |
 
-Fan writes stay off until a model has been tested on real hardware. Have a different Mac? A [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml) is how it gets added. [Details](docs/COMPATIBILITY.md)
+**Fan check.** We have tested fan control on one Mac, the first in the table. On any other, fan writes stay off until you press **Check fans…** and the fans of your own Mac pass: they hold two speeds and return to macOS. It takes 1–2 minutes.
+
+> [!IMPORTANT]
+> The fan check and the averages come with the next release; version 1.0.0 controls the fans only on the first Mac. We could run the check only against a simulated controller so far, not on another model. Tried it? Please send a [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml), passed or not. [Details](docs/COMPATIBILITY.md)
 
 ## Install
 
@@ -100,7 +104,7 @@ Monitoring works right away. For fan control, click **Connect helper…** and al
 
 ## Is it safe?
 
-A small helper is the only part that writes to the fans, and it holds them on an 8-second lease. If the app quits or crashes, the Mac sleeps, a sensor fails or a write goes wrong, the fans go back to macOS and the helper verifies it. Speeds never leave the hardware limits, and above 85 °C a profile can only speed the fans up. [How the helper works](docs/how-it-works.md)
+A small helper is the only part that writes to the fans, and it holds them on an 8-second lease. If the app quits or crashes, the Mac sleeps, a sensor fails or a write goes wrong, the fans go back to macOS and the helper verifies it. Speeds never leave the hardware limits, and above 85 °C a profile can only speed the fans up. On a Mac we have not tested, nothing is written to the fans until you start the fan check yourself. [How the helper works](docs/how-it-works.md)
 
 Running fans outside the system's own policy is still at your own risk.
 

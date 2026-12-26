@@ -4,6 +4,18 @@ All notable changes to MacFanOverride are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Added
+- Fan control on Apple Silicon Macs we have not tested, after a fan check that you start yourself. The fans have to hold two speeds and return to macOS; until then nothing is written to them. A new major macOS version needs a new check. We have tested the check only against a simulated controller; [reports from other Macs](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml) are welcome.
+- Macs with one fan, and controllers without the `Ftst` flag or with the `F0md` mode key.
+- CPU and GPU average temperatures on Macs without a sensor map, so Adaptive and curves can work there.
+- A result text to copy into a Mac report.
+
+### Changed
+- On models without a sensor map the thermal limit follows the hottest CPU or GPU zone. On untested Macs a fan the helper holds goes back to macOS even if the firmware changed its target or another fan app starts.
+- A Mac without fans no longer asks for the helper.
+
+`Mac15,7` with macOS 27 needs no check and is controlled as before.
+
 ## [1.0.0] - 2026-12-26
 
 First public release, for Macs with M-series chips and macOS 15 or later.

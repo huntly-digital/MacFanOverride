@@ -59,8 +59,9 @@ public struct SensorReading: Equatable, Sendable {
 
     public var displayName: String {
         switch id {
-        case "cpu.average": return L("CPU Core Average")
-        case "gpu.average": return L("GPU Clusters Average")
+        // On a Mac without a sensor map the average covers every zone, not named cores.
+        case "cpu.average": return label == "CPU Average" ? L("CPU Average") : L("CPU Core Average")
+        case "gpu.average": return label == "GPU Average" ? L("GPU Average") : L("GPU Clusters Average")
         case "Tp0V": return L("CPU Zone Tp0V")
         case "TB0T": return L("Battery")
         case "TB1T": return L("Battery Sensor 1")

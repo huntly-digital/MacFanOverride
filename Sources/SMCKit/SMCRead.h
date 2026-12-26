@@ -22,4 +22,12 @@ bool FMReadNumber(io_connect_t connection, const char key[4], double *number);
 bool FMReadNumberWithType(io_connect_t connection, const char key[4], double *number,
                           char type[5], uint32_t *size);
 
+// True only when the controller itself says that it has no such key.
+bool FMKeyMissing(io_connect_t connection, const char key[4]);
+
+// The CPU and GPU die zones ("Tp", "Te", "Tg") this controller lists, for Macs without a sensor map.
+// The list is read once per process. -1 if it could not be read in full.
+enum { FMMaxDieKeys = 256 };
+int FMDieKeys(io_connect_t connection, const char (**keys)[5]);
+
 #endif

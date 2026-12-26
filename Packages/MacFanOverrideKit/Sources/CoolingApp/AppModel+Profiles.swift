@@ -28,7 +28,12 @@ extension AppModel {
     // MARK: Cooling state
 
     public var activeID: String? { observedCooling.activeProfileID }
-    public var needsHelper: Bool { observedCooling.needsSetup }
+    /// The controller reports that this Mac has no fans: there is nothing to control and no helper to set up.
+    public var fanless: Bool { fanReading == .values([]) }
+    /// The chosen profile waits for the fan check of an untested Mac.
+    public var needsCheck: Bool { !fanless && selectedID != CoolingPreset.system.id && observedCooling.needsCheck }
+    /// Profiles only advise until the helper is set up.
+    public var needsHelper: Bool { !fanless && (observedCooling.needsSetup || needsCheck) }
     public var targets: [Int?] {
         _ = coolingRevision // `shaped` is not observed; it changes on the cooling tick
         return liveTargets(for: selected, commit: false)
@@ -41,7 +46,7 @@ extension AppModel {
         return action == .qualify ? cooling.actionTitle(for: selected) : cooling.setupTitle
     }
 
-    private var needsAttention: Bool { activeID != selected.id || needsHelper }
+    private var needsAttention: Bool { !fanless && (activeID != selected.id || needsHelper) }
     /// The coordinator is not observable; reading it here subscribes to `coolingRevision`.
     public var observedCooling: CoolingCoordinator { _ = coolingRevision; return cooling }
 
@@ -78,7 +83,7 @@ extension AppModel {
         guard let preset = presets.first(where: { $0.id == id }), cooling.action(for: preset) == .activate else { return false }
         if id == CoolingPreset.system.id { return true }
         let targets = liveTargets(for: preset, commit: false)
-        return targets.count == 2 && targets.indices.allSatisfy { i in
+        return !targets.isEmpty && targets.indices.allSatisfy { i in
             targets[i] != nil || (preset.rules.indices.contains(i) && preset.rules[i] == .system)
         }
     }
@@ -110,12 +115,20 @@ extension AppModel {
         switch cooling.action(for: selected) {
         case .activate: select(profile: selectedID)
         case .setup: cooling.setup()
-        case .qualify: if cooling.needsQualification { qualifyPrompt = selected } else { cooling.setup() }
+        case .qualify: if cooling.needsQualification || cooling.needsCheck { qualifyPrompt = selected } else { cooling.setup() }
         case .wait, .unavailable: break
         }
     }
 
-    /// Answers `qualifyPrompt`: the fan check moves a real fan, so it runs only after a yes.
+    /// After a pass the chosen profile takes over on the next tick, like after a restart.
+    func finishCheck(_ failure: String?) {
+        checkResult = CheckResult(failure: failure)
+        if failure == nil, selectedID != CoolingPreset.system.id { resumeID = selectedID }
+    }
+
+    public func dismissCheckResult() { checkResult = nil }
+
+    /// Answers `qualifyPrompt`: the fan check moves real fans, so it runs only after a yes.
     public func confirmQualification(_ yes: Bool) {
         guard let preset = qualifyPrompt else { return }
         qualifyPrompt = nil

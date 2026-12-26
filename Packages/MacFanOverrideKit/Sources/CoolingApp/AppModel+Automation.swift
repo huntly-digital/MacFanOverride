@@ -6,7 +6,8 @@ extension AppModel {
     /// tells the coordinator whether anyone is looking.
     public func tick(visible: Bool) {
         checkTriggers()
-        if let resumeID, canApply(resumeID) { select(profile: resumeID, automatic: true) }
+        // Resuming the profile that is still selected, after a fan check, must not end its boost.
+        if let resumeID, canApply(resumeID) { select(profile: resumeID, automatic: true, keepBoost: boost && resumeID == selectedID) }
         resumeAfterHelperStop()
         // Only the built-in Adaptive's own applies carry the wish; it outlives a session otherwise.
         cooling.lowPower = selectedID == CoolingPreset.adaptiveID && wantsLowPower

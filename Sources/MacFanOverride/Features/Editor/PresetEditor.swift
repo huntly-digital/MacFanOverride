@@ -89,7 +89,7 @@ struct PresetEditorView: View {
             }
             .buttonStyle(FlatButtonStyle(fill: Tone.control, height: 34, padding: 12, radius: 8))
             .help(L("Link both fans to one curve"))
-            .disabled(draft.wrappedValue.mode != .curve)
+            .disabled(draft.wrappedValue.mode != .curve || model.fans.count == 1)
         }
     }
 
@@ -138,7 +138,7 @@ struct PresetEditorView: View {
             Spacer()
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(groupedRPM(d.fixed)).font(.system(size: 46, weight: .semibold)).tracking(-1.4).monospacedDigit()
-                Text(L("RPM, both fans")).font(.ui(13)).foregroundStyle(Tone.text2)
+                Text(model.fans.count == 1 ? "RPM" : L("RPM, both fans")).font(.ui(13)).foregroundStyle(Tone.text2)
             }
             Slider(value: Binding(get: { Double(draft.wrappedValue.fixed) },
                                   set: { draft.wrappedValue.fixed = Int(($0 / 10).rounded()) * 10 }),
@@ -209,7 +209,7 @@ struct PresetEditorView: View {
             if d.linked || d.mode != .curve {
                 SpinningFan(rpm: Double(left), size: 76, hub: model.accent).padding(.top, 6)
                 Text(groupedRPM(left)).font(.ui(16, .semibold)).monospacedDigit()
-                Text(L("rpm, both fans")).font(.ui(11)).foregroundStyle(Tone.text3)
+                Text(model.fans.count == 1 ? "rpm" : L("rpm, both fans")).font(.ui(11)).foregroundStyle(Tone.text3)
             } else {
                 HStack(spacing: 8) {
                     previewFan(left, L("Left"), model.accent)

@@ -4,7 +4,8 @@
 #include <stdbool.h>
 
 // Number of direct and aggregate temperature channels for this Mac.
-// Unsupported models return zero. Indices remain stable across failed reads.
+// A model without a sensor map has a CPU and a GPU average, or zero channels
+// if its controller lists no CPU zones. Indices remain stable across failed reads.
 int FMThermalCount(void);
 const char *FMThermalID(int index);
 const char *FMThermalLabel(int index);

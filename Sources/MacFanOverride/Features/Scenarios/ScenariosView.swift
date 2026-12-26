@@ -437,7 +437,7 @@ private struct SweetSpotCard: View {
                                                  radius: 7, font: .ui(12.5, .semibold)))
                     Button(L("Run again")) { model.runTune(scenario.id) }
                         .buttonStyle(FlatButtonStyle(fill: Tone.card2, height: 28, padding: 12, radius: 7, font: .ui(12.5)))
-                        .disabled(busy || model.needsHelper)
+                        .disabled(busy || model.tuneBlocked)
                 }
             } else {
                 Text(L("Steps the fans from low to high while it measures temperature, then picks the quietest speed that still cools well for \(scenario.displayName). Takes about 2 minutes; best run under your usual load."))
@@ -446,9 +446,10 @@ private struct SweetSpotCard: View {
                     Button(L("Run tune")) { model.runTune(scenario.id) }
                         .buttonStyle(FlatButtonStyle(fill: model.accent, foreground: .white, height: 28, padding: 12, radius: 7,
                                                      font: .ui(12.5, .semibold)))
-                        .disabled(busy || model.needsHelper)
-                    if model.needsHelper {
-                        Text(L("Needs the helper")).font(.ui(11)).foregroundStyle(Tone.warn)
+                        .disabled(busy || model.tuneBlocked)
+                    if model.tuneBlocked {
+                        Text(model.fanless ? L("No fans") : model.observedCooling.uncheckedFans ? L("Needs a fan check") : L("Needs the helper"))
+                            .font(.ui(11)).foregroundStyle(Tone.warn)
                     }
                 }
             }

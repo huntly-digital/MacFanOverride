@@ -77,6 +77,16 @@
         }
       }
     },
+    "%@ starts once the fans are checked": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ включится после проверки вентиляторов"
+          }
+        }
+      }
+    },
     "%@ starts once the helper is installed": {
       "localizations": {
         "ru": {
@@ -528,6 +538,46 @@
         }
       }
     },
+    "Check fans": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить"
+          }
+        }
+      }
+    },
+    "Check needed": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужна проверка"
+          }
+        }
+      }
+    },
+    "Check the fans of this Mac?": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверить вентиляторы этого Mac?"
+          }
+        }
+      }
+    },
+    "Copy report": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать отчёт"
+          }
+        }
+      }
+    },
     "CPU Core Average": {
       "localizations": {
         "ru": {
@@ -584,26 +634,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Отмена"
-          }
-        }
-      }
-    },
-    "Check fan": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверить"
-          }
-        }
-      }
-    },
-    "Check fan response?": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Проверить вентилятор?"
           }
         }
       }
@@ -921,12 +951,42 @@
         }
       }
     },
+    "Fan control needs a check on this Mac": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Для управления нужна проверка на этом Mac"
+          }
+        }
+      }
+    },
     "Fan control needs the helper": {
       "localizations": {
         "ru": {
           "stringUnit": {
             "state": "translated",
             "value": "Для управления вентиляторами нужен помощник"
+          }
+        }
+      }
+    },
+    "Fan control stays off. A report helps us find the cause.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управление остаётся выключенным. Отчёт поможет найти причину."
+          }
+        }
+      }
+    },
+    "Fan control works on this Mac": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Управление вентиляторами на этом Mac работает"
           }
         }
       }
@@ -1364,6 +1424,16 @@
     "MacFanOverride": {
       "shouldTranslate": false
     },
+    "MacFanOverride has not been tested on this model.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На этой модели MacFanOverride ещё не проверяли."
+          }
+        }
+      }
+    },
     "Make %@ narrow": {
       "localizations": {
         "ru": {
@@ -1544,6 +1614,16 @@
         }
       }
     },
+    "Needs a fan check": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нужна проверка вентиляторов"
+          }
+        }
+      }
+    },
     "Needs the helper": {
       "localizations": {
         "ru": {
@@ -1580,6 +1660,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Нет данных о вентиляторах"
+          }
+        }
+      }
+    },
+    "No fans": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет вентиляторов"
           }
         }
       }
@@ -1730,6 +1820,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Открыть MacFanOverride"
+          }
+        }
+      }
+    },
+    "Predicted %lld° in ~%lld min. Check the fans to let it act.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прогноз: %lld° через ~%lld мин. Проверьте вентиляторы, чтобы профиль заработал."
           }
         }
       }
@@ -2414,6 +2514,56 @@
         }
       }
     },
+    "The fan check did not pass": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверка вентиляторов не пройдена"
+          }
+        }
+      }
+    },
+    "The fans held both speeds and returned to macOS. You can use every profile now. A report helps other owners of this model.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вентиляторы удержали обе скорости и вернулись под управление macOS. Теперь доступны все профили. Отчёт поможет другим владельцам этой модели."
+          }
+        }
+      }
+    },
+    "The helper runs the fans at about 40 % and 70 % of their range, then returns them to macOS. It takes 1–2 minutes and can be loud. If a fan does not follow or the Mac gets hot, macOS takes over. To stop early, choose System Auto.": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Помощник запустит вентиляторы примерно на 40 % и 70 % диапазона и вернёт их под управление macOS. Это займёт 1–2 минуты и может быть шумно. Если вентилятор не послушается или Mac нагреется, управление сразу перейдёт к macOS. Чтобы остановить проверку раньше, выберите «Системный авто»."
+          }
+        }
+      }
+    },
+    "This Mac has no fans": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом Mac нет вентиляторов"
+          }
+        }
+      }
+    },
+    "This Mac has no fans, so profiles have nothing to control": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом Mac нет вентиляторов: профилям нечем управлять"
+          }
+        }
+      }
+    },
     "TUNED": {
       "localizations": {
         "ru": {
@@ -2551,16 +2701,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Хелпер не ответил вовремя."
-          }
-        }
-      }
-    },
-    "The helper will briefly request a speed on one fan and verify return to its original mode. Each fan is checked separately.": {
-      "localizations": {
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Помощник кратко запросит обороты одного вентилятора и проверит возврат в исходный режим. Проверка второго вентилятора выполняется отдельно."
           }
         }
       }

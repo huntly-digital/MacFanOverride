@@ -231,6 +231,7 @@ private struct ProfileRow: View {
 
     private func meta(_ selected: Bool) -> String {
         guard selected else { return model.activeID == preset.id ? "●" : "" }
+        if model.fanless { return "" }
         if model.needsHelper { return "macOS" }
         guard model.activeID == preset.id else { return "…" }
         guard let rpm = model.fans.first?.actual else { return "" }

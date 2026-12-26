@@ -40,10 +40,14 @@ The helper's cooling engine:
 xcodebuild test -project MacFanOverride.xcodeproj -scheme MacFanOverride -destination 'platform=macOS,arch=arm64'
 ```
 
-The code that writes to the SMC, with the SMC stubbed:
+The code that writes to the SMC and the list of temperature zones, with the SMC stubbed:
 
 ```bash
 xcrun clang -ISources/SMCKit -ISources/MacFanOverrideHelper Tests/FanActuatorChecks.c -framework IOKit -framework CoreFoundation -o /tmp/mfo-actuator-checks && /tmp/mfo-actuator-checks
+```
+
+```bash
+xcrun clang -ISources/SMCKit Tests/DieKeysChecks.c -framework IOKit -framework CoreFoundation -o /tmp/mfo-die-keys-checks && /tmp/mfo-die-keys-checks
 ```
 
 Lint, with the rules in `.swiftlint.yml`:
