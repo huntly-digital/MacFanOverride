@@ -1,7 +1,7 @@
 name: Release
 
-# A tag such as v1.0.0 publishes the notes from CHANGELOG.md. With the signing secrets set, it also builds, signs,
-# notarizes and attaches the app; without them the release is source only. See docs/releasing.md.
+# A tag such as v1.0.0 makes a draft release with the notes from CHANGELOG.md. With the signing secrets set, it also
+# builds, signs, notarizes and attaches the app; without them the draft is source only. See docs/releasing.md.
 on:
   push:
     tags: ["v*"]
@@ -79,13 +79,13 @@ jobs:
         with:
           subject-path: ${{ env.ZIP }}
 
-      - name: Publish
+      - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           files=()
           [ "$SIGNED" = true ] && files=("$ZIP" "$ZIP.sha256")
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "MacFanOverride $VERSION" --notes-file dist/notes.md "${files[@]}"
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "MacFanOverride $VERSION" --notes-file dist/notes.md "${files[@]}"
 
       - name: Remove the keys
         if: always()

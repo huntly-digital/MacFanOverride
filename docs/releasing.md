@@ -10,7 +10,8 @@ For maintainers.
    git tag v1.2.3 && git push origin v1.2.3
    ```
 
-The [release workflow](../.github/workflows/release.yml) then creates the GitHub release. The app's version comes from the tag.
+4. The [release workflow](../.github/workflows/release.yml) makes a draft release. The app's version comes from the tag. Download the app from the draft, move it to `/Applications` and check that it opens and controls the fans.
+5. Publish the draft on GitHub.
 
 ## Signing
 
