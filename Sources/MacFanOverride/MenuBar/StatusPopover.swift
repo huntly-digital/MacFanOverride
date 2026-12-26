@@ -36,6 +36,8 @@ struct StatusPopover: View {
     private var header: some View {
         let temp = model.cpu
         let perMinute = model.trend
+        let angle: Double = perMinute > 0.3 ? -40 : perMinute < -0.3 ? 40 : 0
+        let direction = perMinute > 0.3 ? L("Rising") : perMinute < -0.3 ? L("Falling") : L("Steady")
         return HStack(alignment: .center, spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(L("CPU Core Average")).font(.ui(11)).foregroundStyle(Tone.text2)
@@ -44,23 +46,27 @@ struct StatusPopover: View {
                         .font(.system(size: 34, weight: .semibold)).tracking(-1).monospacedDigit()
                         .foregroundStyle(temp.map(Tone.temperature) ?? Tone.text3)
                     Image(systemName: "arrow.right").font(.ui(11, .bold)).foregroundStyle(Tone.text2)
-                        .rotationEffect(.degrees(perMinute > 0.3 ? -40 : perMinute < -0.3 ? 40 : 0))
-                        .accessibilityLabel(perMinute > 0.3 ? L("Rising") : perMinute < -0.3 ? L("Falling") : L("Steady"))
+                        .rotationEffect(.degrees(angle))
+                        .accessibilityLabel(direction)
                 }
             }
             Spacer(minLength: 0)
-            HStack(spacing: 12) {
-                ForEach(Array(model.fans.prefix(2).enumerated()), id: \.offset) { index, fan in
-                    VStack(spacing: 3) {
-                        SpinningFan(rpm: Double(fan.actual ?? 0), size: 36, ringWidth: 4, hub: model.accent)
-                        Text(fan.actual.map(groupedRPM) ?? "—").font(.ui(11, .semibold)).monospacedDigit()
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(FanSample.displayName(index: index) + " " + (fan.actual.map(String.init) ?? "—") + " RPM")
-                }
-            }
+            fans
         }
         .padding(.horizontal, 4)
+    }
+
+    private var fans: some View {
+        HStack(spacing: 12) {
+            ForEach(Array(model.fans.prefix(2).enumerated()), id: \.offset) { index, fan in
+                VStack(spacing: 3) {
+                    SpinningFan(rpm: Double(fan.actual ?? 0), size: 36, ringWidth: 4, hub: model.accent)
+                    Text(fan.actual.map(groupedRPM) ?? "—").font(.ui(11, .semibold)).monospacedDigit()
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(FanSample.displayName(index: index)) \(fan.actual.map(String.init) ?? "—") RPM")
+            }
+        }
     }
 
     private var status: some View {
