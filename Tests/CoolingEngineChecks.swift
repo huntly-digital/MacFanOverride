@@ -209,9 +209,13 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
         let new = apply(e)
         f.competitor = true
         let before = f.writes.count
-        precondition(e.release(sender: user, lease: new.lease!).state == "recovery" && f.writes.count == before)
-        f.competitor = false; f.failClear = true
-        e.tick()
+        let shared = e.release(sender: user, lease: new.lease!)
+        precondition(f.writes[before...] == ["auto0", "auto1", "flag:false"] && f.records.isEmpty)
+        precondition(shared.systemControlConfirmed == false && e.status(user).state == "conflict")
+        f.competitor = false
+        let stuck = apply(e)
+        f.failClear = true
+        precondition(e.release(sender: user, lease: stuck.lease!).state == "recovery")
         precondition(f.diagnostic && !f.records.isEmpty)
         f.failClear = false; e.tick(); finishHandoff(e, f)
         precondition(!f.diagnostic && f.records.isEmpty)
@@ -416,6 +420,88 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
         finishHandoff(e, f)
     }
 
+    /// Another fan app starts while both fans carry our targets: they go back to macOS with the flag we set, at once.
+    /// What that app does afterwards, even at our own speeds, is not ours to undo.
+    @Test(arguments: [true, false], [0.0, 1.5]) static func anotherFanAppStarts(tested: Bool, delay: Double) throws {
+        let f = Fake()
+        (f.supportsPairedControl, f.checked) = (tested, tested ? nil : f.mac)
+        let e = try f.engine(), token = apply(e).lease!
+        seconds(5, e, f, token)
+        #expect(e.status(user).state == "confirmed")
+        let before = f.writes.count
+        (f.autoDelay, f.disableDelay, f.competitor) = (delay, delay, true)
+        for _ in 0..<5 where !f.records.isEmpty { f.time += 1; e.tick() }
+        #expect(f.writes[before...] == ["auto0", "auto1", "flag:false"])
+        #expect(f.records.isEmpty && !f.diagnostic && f.fans.allSatisfy { $0.mode == 0 })
+        #expect(e.heartbeat(sender: user, lease: token).issue == .changedOwnership)
+        #expect(e.status(user).systemControlConfirmed == false && apply(e).issue == .changedOwnership)
+
+        f.diagnostic = true
+        for i in 0...1 { f.update(i, mode: 1, target: 3000) }
+        for _ in 0..<20 { f.time += 1; e.tick() }
+        #expect(f.writes.count == before + 3 && f.diagnostic && f.fans.allSatisfy { $0.mode == 1 })
+    }
+
+    /// The early end of the handoff leaves none of our commands behind, whenever the other app starts and however late
+    /// the controller carries them out.
+    @Test static func nothingOfOursLandsAfterTheHandoff() throws {
+        for mode in [0.0, 1, 2, 4] {
+            // At 4 s a repeated command resets the target 7 s into the session, which ends it for another reason.
+            for start in 0...(mode == 4 ? 5 : 12) { for enable in [0.0, 2, 4] { for off in [0.0, 1.5, 2] {
+                let f = Fake()
+                (f.modeDelay, f.enableDelay, f.disableDelay, f.autoDelay) = (mode, enable, off, off)
+                let e = try f.engine(), token = apply(e).lease!
+                seconds(start, e, f, token)
+                f.competitor = true
+                for _ in 0..<40 { f.time += 1; e.tick() }
+                let clean = try f.snapshot()
+                #expect(f.records.isEmpty && !clean.diagnostic && clean.fans.allSatisfy { $0.mode != 1 },
+                        "start \(start), mode \(mode), enable \(enable), off \(off)")
+            } } }
+        }
+    }
+
+    /// The flag is shared: clearing it would take the other app's fan away, and a fan in automatic mode under a set flag is
+    /// not known to follow the heat. So nothing is written until that app quits.
+    @Test static func anotherFanAppTookOneOfTwo() throws {
+        let f = Fake(), e = try f.engine(), token = apply(e).lease!
+        seconds(5, e, f, token)
+        let before = f.writes.count
+        f.competitor = true
+        f.update(1, target: 1234)
+        for _ in 0..<20 { f.time += 1; e.tick() }
+        #expect(f.writes.count == before && f.diagnostic && f.fans.map(\.target) == [3000, 1234])
+        #expect(e.status(user).state == "recovery")
+        f.competitor = false
+        f.update(1, mode: 0)
+        finishHandoff(e, f)
+    }
+
+    /// The other app starts while our first commands are still on their way: they are undone when they land.
+    /// Then the fans are that app's, however often it takes them.
+    @Test static func anotherFanAppStartsDuringTheSpinUp() throws {
+        let slow = Fake(), first = try slow.engine()
+        slow.enableDelay = 4
+        _ = apply(first)
+        slow.competitor = true
+        slow.time += 1; first.tick()
+        #expect(!slow.records.isEmpty) // the flag reads zero, but our command to set it has not landed
+        finishHandoff(first, slow)
+        #expect(slow.writes.filter { $0 == "flag:false" }.count == 2)
+
+        let f = Fake(), e = try f.engine()
+        f.modeDelay = 2
+        _ = apply(e)
+        f.competitor = true
+        for second in 1...30 {
+            f.time += 1
+            if second >= 4 { f.diagnostic = true; for i in 0...1 { f.update(i, mode: 1, target: 1234) } }
+            if second == 9 { f.writes = [] }
+            e.tick()
+        }
+        #expect(f.writes.isEmpty && f.diagnostic && f.fans.allSatisfy { $0.mode == 1 && $0.target == 1234 })
+    }
+
     /// After a crash mid-session no pmset runs at launch; the first handback attempt comes before the revert.
     @Test static func restartRevertsAfterFanHandback() throws {
         let f = Fake(), e = try f.engine()
@@ -508,6 +594,20 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
         }
     }
 
+    /// Without the shared flag the fans are independent: ours goes back while the other app keeps the one it took.
+    @Test func anotherFanAppTakesOneOfTwoWithoutTheFlag() throws {
+        let f = Self.mini(checked: true)
+        f.fans.append(CoolingFan(index: 1, mode: 0, target: 1000, actual: 1000, minimum: 1000, maximum: 4000))
+        let e = try f.engine(), token = try #require(CoolingEngineChecks.apply(e).lease)
+        CoolingEngineChecks.seconds(5, e, f, token)
+        f.competitor = true
+        f.update(1, target: 1234)
+        for _ in 0..<15 { f.time += 1; e.tick() }
+        #expect(f.fans.map(\.mode) == [0, 1] && f.writes.last == "auto0" && !f.records.isEmpty)
+        f.competitor = false
+        CoolingEngineChecks.finishHandoff(e, f)
+    }
+
     /// Also from every write on: the journal of a one-fan session brings the fan back after a crash.
     @Test func restartReturnsTheOnlyFan() throws {
         let f = Self.mini(checked: true), e = try f.engine()
@@ -550,6 +650,12 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
         #expect(e.release(sender: Self.user, lease: token).state == "recovery")
         for _ in 0..<15 { f.time += 1; e.tick() }
         #expect(e.status(Self.user).pairedControl == true && f.checked == f.mac && f.fans[0].mode == 0)
+    }
+
+    @Test func anotherFanAppDuringTheReturnFailsTheCheck() throws {
+        let f = Self.mini(), e = try f.engine()
+        let result = Self.run(e, f) { _ in if f.writes.contains("auto0") { f.competitor = true } }
+        #expect(result.issue == .changedOwnership && f.checked == nil && f.records.isEmpty && f.fans[0].mode == 0)
     }
 
     @Test func checkCoversBothFansAndTheFlag() throws {

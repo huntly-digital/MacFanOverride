@@ -52,7 +52,18 @@ readings hold for the check and for every session after it. On a Mac outside the
 
 - The thermal limit follows the hottest `Tp`, `Te` or `Tg` zone instead of three known ones (`Mac15,7` on another macOS keeps the three).
 - Fans that are in manual mode under our journal always go back to macOS, even if the firmware changed the target we wrote.
-  If another fan app starts, a fan that still has our target goes back at once; one that the other app took waits until it quits.
+
+## When another fan app starts
+
+The same on every Mac. Fans that still have our target go back to macOS at once, and the `Ftst` flag we set is cleared. Once
+all our commands have landed, one clean reading ends the handoff: a flag or a mode that changes later is the other app's.
+
+If the app has already taken one of two fans, `Ftst` decides:
+
+- Without the flag the fans are independent. Ours goes back, the other waits until the app quits.
+- With the flag nothing is written until the app quits. Clearing it would return the other app's fan to macOS too. Returning
+  only ours is no better: on an M4 Max such a fan ran near its minimum, and nobody has shown that it follows the heat
+  (public measurements in `agoodkind/macos-smc-fan`; not measured on `Mac15,7`).
 
 ## Temperature on other Macs
 

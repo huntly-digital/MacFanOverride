@@ -11,10 +11,13 @@ All notable changes to MacFanOverride are listed here. The format follows [Keep 
 - A result text to copy into a Mac report.
 
 ### Changed
-- On models without a sensor map the thermal limit follows the hottest CPU or GPU zone. On untested Macs a fan the helper holds goes back to macOS even if the firmware changed its target or another fan app starts.
+- On models without a sensor map the thermal limit follows the hottest CPU or GPU zone. On untested Macs a fan the helper holds goes back to macOS even if the firmware changed its target.
 - A Mac without fans no longer asks for the helper.
 
-`Mac15,7` with macOS 27 needs no check and is controlled as before.
+### Fixed
+- If Macs Fan Control or TG Pro started while a profile was active, the fans stayed at the profile's last speed until that app quit. Now both go back to macOS at once. If that app has already set its own speed on one of two fans, nothing changes until it quits, because the two share one control flag.
+
+`Mac15,7` with macOS 27 needs no check and, apart from this fix, is controlled as before.
 
 ## [1.0.0] - 2026-12-26
 

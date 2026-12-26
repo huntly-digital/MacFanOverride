@@ -233,6 +233,8 @@ final class CoolingEngine {
         check = nil
         do {
             guard !late else { throw CoolingFailure.control(.returnTimeout) }
+            // Next to another fan app the return ends on less proof than a pass needs.
+            guard !io.hasCompetitor() else { throw CoolingFailure.control(.changedOwnership) }
             guard let mac = io.mac else { throw CoolingFailure.reason("Could not save the result of the fan check.") }
             try journal.saveCheck(mac)
             checkedMac = mac
@@ -278,11 +280,18 @@ final class CoolingEngine {
     /// so a journaled one goes back to macOS whatever its target says.
     private func releasable(_ fan: CoolingFan) -> Bool { owned(fan) || !io.supportsPairedControl }
 
-    /// Another fan app may hold the fans now. On an untested Mac, fans that still carry our own state are handed back even so:
-    /// nobody else would cool them there.
-    private func yields(_ s: CoolingSnapshot) -> Bool {
-        io.hasCompetitor() && (io.supportsPairedControl || !claims.keys.allSatisfy { s.fans.indices.contains($0) && owned(s.fans[$0]) })
+    /// Another fan app is open and has set a speed of its own: the fan is that app's until it quits.
+    /// shortcut: a fan it took at exactly our speed looks like ours and goes to macOS once.
+    private func taken(_ fan: CoolingFan) -> Bool {
+        guard fan.mode == 1, let c = claims[fan.index], io.hasCompetitor() else { return false }
+        // After 8 s no mode command of ours can still land, so only the target tells whose fan it is.
+        if let since = handoffSince, now() - since >= 8 { return !c.targets.contains(fan.target) }
+        return !owned(fan)
     }
+
+    /// The shared flag serves both fans. While another app holds one of them, clearing the flag would take that fan away, and
+    /// our own fan in automatic mode under a set flag is not known to follow the heat: neither is touched.
+    private func yields(_ s: CoolingSnapshot) -> Bool { claims[0]?.global != .direct && s.fans.contains(where: taken) }
 
     /// Without the shared flag a mode command can land after the helper looked: before it exits it has to look again.
     var mayTurnManualLate: Bool {
@@ -515,7 +524,7 @@ final class CoolingEngine {
                   indices.allSatisfy({ releasable(s.fans[$0]) }) else {
                 throw CoolingFailure.reason("Ownership changed while handing control back.")
             }
-            if s.fans[i].mode == 1 {
+            if s.fans[i].mode == 1 && !taken(s.fans[i]) {
                 // A build-9 journal with an interrupted per-channel handoff
                 // cannot attribute an arbitrary firmware-initialized target.
                 guard phase != nil || claims[i]?.entering != true else {
@@ -552,7 +561,11 @@ final class CoolingEngine {
                 cleanSamples += 1
                 lastCleanSample = now()
             }
-            guard let since = handoffSince, now() - since >= 8, cleanSamples >= 3,
+            // Next to another fan app a later change is that app's, not a late command of ours: once all of ours have
+            // landed, one clean reading ends the handoff.
+            let settled = io.hasCompetitor() && phase != .enabling && claims.values.allSatisfy { $0.entering != true }
+                && lastManual.values.allSatisfy { now() - $0 >= 8 }
+            guard let since = handoffSince, settled || (now() - since >= 8 && cleanSamples >= 3),
                   !mayOwnFlag || offAcknowledged else {
                 throw CoolingFailure.reason("Waiting for a stable confirmation that macOS has control.")
             }

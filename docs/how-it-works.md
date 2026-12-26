@@ -13,7 +13,7 @@ The app reads sensors and draws the interface as your user. A separate helper, a
 - **Proof.** All fans must reach their targets within 30 seconds, to within 120 RPM or 5 %. A profile is shown as active only after that. If a fan stops following its target, you get a notification and the fans go back to macOS.
 - **Recovery.** The helper records the original state before its first write. If it is restarted in the middle, it restores that state first.
 - **Sleep.** The fans go back to macOS before sleep, and your profile returns after waking.
-- **One owner.** The helper does not take the fans while Macs Fan Control or TG Pro is running.
+- **One owner.** The helper does not take the fans while Macs Fan Control or TG Pro is running. If one of them starts during a session, both fans go back to macOS at once. If it has already set its own speed on one of two fans, the helper changes nothing until that app quits: the fans share one control flag, and clearing it would take the other app's fan away. Our fan keeps its last speed until then. On Macs without that flag our fan goes back on its own.
 
 After a short interruption, such as a failed sensor read or a lost connection, the profile comes back by itself 30 seconds later. A fan that failed stays with macOS until you choose a profile again.
 

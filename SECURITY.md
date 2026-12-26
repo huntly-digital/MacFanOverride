@@ -24,7 +24,7 @@ The privileged surface is intentionally small and is all in [`Sources/MacFanOver
 - On a model and major macOS version we have not tested, `apply` is refused until the fan check has passed on that Mac. `qualify` runs the check: all fans at 40 % and then 70 % of their range, then back to macOS. The app calls it only after the user confirms. The lease, the limits and the verified return below hold for the check too, and a CPU or GPU zone at 85 °C ends it. (Version 1.0.0 has no check and refuses these Macs altogether.)
 - If you turn on **Low Power Mode on low battery**, it also switches Low Power Mode for battery use with `pmset`, and switches it back afterwards. It runs no other command.
 - It keeps a journal in `/var/db/com.huntlydigital.mac-fan-override`, a folder only root can open, so that it can restore the fans after a crash. The model and major macOS version that passed the fan check are recorded there as well, in `fan-check.json`.
-- Control is held on an 8-second lease. If the app quits, crashes or stops sending heartbeats, if the Mac sleeps, if a sensor goes over the thermal limit or if any SMC write fails, the helper hands every fan back to macOS and verifies it.
+- Control is held on an 8-second lease. If the app quits, crashes or stops sending heartbeats, if the Mac sleeps, if a sensor goes over the thermal limit or if any SMC write fails, the helper hands every fan back to macOS and verifies it. The same happens when Macs Fan Control or TG Pro starts, with one exception: if that app has already set its own speed on one of two fans that share `Ftst`, the helper writes nothing until the app quits, and our fan keeps its last speed.
 
 ## In scope
 
