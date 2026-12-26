@@ -7,8 +7,6 @@ MacFanOverride needs macOS 15 Sequoia or later on Apple Silicon.
 - **Fan control** is on for a model and a major macOS version on which our [cold-start test](cold-start-1.0.md) has passed: today `Mac15,7` with macOS 27. On other Macs with one or two fans it stays off until the fan check has passed on that Mac.
 - **Not supported:** fan control on Macs without fans or with more than two, and on Intel Macs.
 
-The fan check and the averages are not in version 1.0.0; they come with the next release.
-
 ## Tested Macs
 
 | Model | Identifier | macOS | Fans | Monitoring | Fan control | Reported by |

@@ -74,7 +74,7 @@ MacFanOverride runs on Macs with M-series chips and macOS 15 or later. What work
 **Fan check.** We have tested fan control on one Mac, the first in the table. On any other, fan writes stay off until you press **Check fans…** and the fans of your own Mac pass: they hold two speeds and return to macOS. It takes 1–2 minutes.
 
 > [!IMPORTANT]
-> The fan check and the averages come with the next release; version 1.0.0 controls the fans only on the first Mac. We could run the check only against a simulated controller so far, not on another model. Tried it? Please send a [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml), passed or not. [Details](docs/COMPATIBILITY.md)
+> We could run the check only against a simulated controller so far, not on another model. Tried it? Please send a [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml), passed or not. [Details](docs/COMPATIBILITY.md)
 
 ## Install
 

@@ -2,35 +2,19 @@
 
 All notable changes to MacFanOverride are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-27
 
-### Added
-- Fan control on Apple Silicon Macs we have not tested, after a fan check that you start yourself. The fans have to hold two speeds and return to macOS; until then nothing is written to them. A new major macOS version needs a new check. We have tested the check only against a simulated controller; [reports from other Macs](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml) are welcome.
-- Macs with one fan, and controllers without the `Ftst` flag or with the `F0md` mode key.
-- CPU and GPU average temperatures on Macs without a sensor map, so Adaptive and curves can work there.
-- A result text to copy into a Mac report.
-
-### Changed
-- On models without a sensor map the thermal limit follows the hottest CPU or GPU zone. On untested Macs a fan the helper holds goes back to macOS even if the firmware changed its target.
-- A Mac without fans no longer asks for the helper.
-
-### Fixed
-- If Macs Fan Control or TG Pro started while a profile was active, the fans stayed at the profile's last speed until that app quit. Now both go back to macOS at once. If that app has already set its own speed on one of two fans, nothing changes until it quits, because the two share one control flag.
-
-`Mac15,7` with macOS 27 needs no check and, apart from this fix, is controlled as before.
-
-## [1.0.0] - 2026-12-26
-
-First public release, for Macs with M-series chips and macOS 15 or later.
+First public release, for Macs with M-series chips and macOS 15 or later. It replaces the build of 26 December (33), which controlled the fans only on `Mac15,7` with macOS 27.
 
 ### Monitoring
-- Up to 29 sensors: every CPU core, GPU clusters, battery, power, Wi-Fi, trackpad and the internal SSD through NVMe SMART. Fan speeds and limits on any Mac that reports them.
+- Up to 29 sensors: every CPU core, GPU clusters, battery, power, Wi-Fi, trackpad and the internal SSD through NVMe SMART. Fan speeds and limits on any Mac that reports them. Models without a sensor map show CPU and GPU averages, and Adaptive and curves work from those.
 - A dashboard of widgets you can rearrange: forecast, sensors, this Mac, power, quick actions and heat sources.
 - A menu bar readout you compose from an icon, any sensor, fan speed, percent, a trend arrow and the profile name, and a popover with profiles and Boost.
 - Alerts for a high temperature, a fan that stops responding and a preset that switched on by itself.
 - English and Russian, °C and °F, three themes.
 
 ### Fan control
+- Works on Macs with one or two fans. On a Mac we have not tested, a fan check that you start yourself comes first: the fans have to hold two speeds and return to macOS, and until then nothing is written to them. A new major macOS version needs a new check. `Mac15,7` with macOS 27 needs none.
 - Adaptive holds a target temperature from CPU temperature and trend, power draw, games, battery and a forecast weighted by its measured accuracy.
 - Scenarios Gaming, Build, Efficient, Quiet and your own; Auto picks one by activity and learns your choice per app. A tuning run finds the quietest speed that still cools well.
 - Silent, Turbo and Boost, which runs both fans at full speed for 5 minutes and returns to the previous profile.
@@ -40,7 +24,8 @@ First public release, for Macs with M-series chips and macOS 15 or later.
 
 ### Safety
 - A privileged helper with an 8-second control lease. Fans return to macOS on quit, crash, sleep, a failed sensor, the thermal limit or a failed write, and the helper verifies it.
-- Fan control turns on only on Mac models it has been tested on. [See the list](https://github.com/huntly-digital/MacFanOverride/blob/main/docs/COMPATIBILITY.md).
+- If Macs Fan Control or TG Pro starts while a profile is active, both fans go back to macOS at once. If that app has already set its own speed on one of two fans, nothing changes until it quits, because the two share one control flag.
+- We have run the fan check only against a simulated controller, not on another model. [What is tested](https://github.com/huntly-digital/MacFanOverride/blob/main/docs/COMPATIBILITY.md), and [how to report your Mac](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml).
 
 ### Tools
 - Command-line diagnostics: `--telemetry`, `--sample`, `--helper-status`.
