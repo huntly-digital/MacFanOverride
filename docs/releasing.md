@@ -10,12 +10,12 @@ For maintainers.
    git tag v1.2.3 && git push origin v1.2.3
    ```
 
-4. The [release workflow](../.github/workflows/release.yml) makes a draft release. The app's version comes from the tag. Download the app from the draft, move it to `/Applications` and check that it opens and controls the fans.
+4. The [release workflow](../.github/workflows/release.yml) makes a draft release. The app's version comes from the tag. Open the `.dmg` from the draft, drag the app to Applications and check that it opens and controls the fans.
 5. Publish the draft on GitHub.
 
 ## Signing
 
-The workflow attaches a signed and notarized app when these repository secrets exist. Without them the release has notes and source only.
+The workflow attaches a signed and notarized app, as a `.dmg` and a `.zip`, when these repository secrets exist. Without them the release has notes and source only.
 
 | Secret | Value |
 |---|---|
@@ -28,3 +28,7 @@ The workflow attaches a signed and notarized app when these repository secrets e
 An Apple Development certificate is not enough: Gatekeeper blocks such an app on other Macs.
 
 After the first signed release, add the cask to [`huntly-digital/homebrew-tap`](https://github.com/huntly-digital/homebrew-tap) and remove the note about it from the README's Homebrew section.
+
+## Disk image
+
+[`packaging/make-dmg.sh`](../packaging/make-dmg.sh) packs the app with a link to Applications. `packaging/window-layout` is the `.DS_Store` of the opened window: its size, the icon places and the link to `background.tiff`. To change it, arrange the window of a writable copy of the image in Finder and copy its `.DS_Store` back.

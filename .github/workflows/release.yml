@@ -29,6 +29,7 @@ jobs:
           grep -q '[^[:space:]]' dist/notes.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "ZIP=dist/MacFanOverride-$version.zip" >> "$GITHUB_ENV"
+          echo "DMG=dist/MacFanOverride-$version.dmg" >> "$GITHUB_ENV"
 
       - name: Build
         if: env.SIGNED == 'true'
@@ -67,24 +68,34 @@ jobs:
         run: |
           base64 --decode <<< "$KEY" > "$RUNNER_TEMP/notary.p8"
           ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/submit.zip"
-          xcrun notarytool submit "$RUNNER_TEMP/submit.zip" --wait --timeout 30m \
-            --key "$RUNNER_TEMP/notary.p8" --key-id "$KEY_ID" --issuer "$ISSUER_ID"
+          notarize() {
+            xcrun notarytool submit "$1" --wait --timeout 30m \
+              --key "$RUNNER_TEMP/notary.p8" --key-id "$KEY_ID" --issuer "$ISSUER_ID"
+          }
+          notarize "$RUNNER_TEMP/submit.zip"
           xcrun stapler staple "$APP"
           spctl --assess --type execute --verbose "$APP"
           ditto -c -k --keepParent "$APP" "$ZIP"
           (cd dist && shasum -a 256 "$(basename "$ZIP")" > "$(basename "$ZIP").sha256")
+          packaging/make-dmg.sh "$APP" "$DMG"
+          codesign --timestamp --sign "Developer ID Application" "$DMG"
+          notarize "$DMG"
+          xcrun stapler staple "$DMG"
+          spctl --assess --type open --context context:primary-signature --verbose "$DMG"
 
       - uses: actions/attest-build-provenance@v4.2.2
         if: env.SIGNED == 'true'
         with:
-          subject-path: ${{ env.ZIP }}
+          subject-path: |
+            ${{ env.ZIP }}
+            ${{ env.DMG }}
 
       - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           files=()
-          [ "$SIGNED" = true ] && files=("$ZIP" "$ZIP.sha256")
+          [ "$SIGNED" = true ] && files=("$DMG" "$ZIP" "$ZIP.sha256")
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "MacFanOverride $VERSION" --notes-file dist/notes.md "${files[@]}"
 
       - name: Remove the keys
