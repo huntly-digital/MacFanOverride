@@ -78,14 +78,15 @@ MacFanOverride runs on Macs with M-series chips and macOS 15 or later. What work
 
 ## Install
 
+### Download
+
+Open the `.dmg` from the [latest release](https://github.com/huntly-digital/MacFanOverride/releases/latest) and drag the app to Applications.
+
 ### Homebrew
 
 ```bash
 brew install --cask huntly-digital/tap/macfanoverride
 ```
-
-> [!NOTE]
-> The cask is added to the [tap](https://github.com/huntly-digital/homebrew-tap) with the first signed release. Until then, [build from source](#from-source).
 
 Update with `brew upgrade --cask macfanoverride`. Remove with `brew uninstall --cask --zap macfanoverride`; `--zap` also deletes your settings and presets.
 

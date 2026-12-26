@@ -12,6 +12,7 @@ For maintainers.
 
 4. The [release workflow](../.github/workflows/release.yml) makes a draft release. The app's version comes from the tag. Open the `.dmg` from the draft, drag the app to Applications and check that it opens and controls the fans.
 5. Publish the draft on GitHub.
+6. In [`huntly-digital/homebrew-tap`](https://github.com/huntly-digital/homebrew-tap), set the new `version` and `sha256` in `Casks/macfanoverride.rb`. The sum is in the release's `.sha256` file.
 
 ## Signing
 
@@ -26,8 +27,6 @@ The workflow attaches a signed and notarized app, as a `.dmg` and a `.zip`, when
 | `MACOS_NOTARY_ISSUER_ID` | Issuer ID of the App Store Connect team |
 
 An Apple Development certificate is not enough: Gatekeeper blocks such an app on other Macs.
-
-After the first signed release, add the cask to [`huntly-digital/homebrew-tap`](https://github.com/huntly-digital/homebrew-tap) and remove the note about it from the README's Homebrew section.
 
 ## Disk image
 
