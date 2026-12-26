@@ -76,7 +76,7 @@ private struct Sidebar: View {
     var body: some View {
         let custom = model.presets.filter { !$0.isBuiltIn }
         VStack(alignment: .leading, spacing: 1) {
-            Color.clear.frame(height: 26) // traffic lights
+            Color.clear.frame(height: 36) // traffic lights + breathing room
             HStack(spacing: 10) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
