@@ -4,12 +4,12 @@ All notable changes to MacFanOverride are listed here. The format follows [Keep 
 
 ## [Unreleased]
 
-## [1.0.0] - unreleased
+## [1.0.0] - 2026-12-26
 
-First public release. Fan control works on the 16-inch MacBook Pro with M3 Pro (`Mac15,7`) and macOS 27. On other Apple Silicon Macs with macOS 15 or later the app shows fan speeds and the SSD temperature; send a [Mac report](https://github.com/huntly-digital/MacFanOverride/issues/new?template=mac_report.yml) to get yours added.
+First public release, for Macs with M-series chips and macOS 15 or later.
 
 ### Monitoring
-- 29 sensors on `Mac15,7`: every CPU core, GPU clusters, battery, power, Wi-Fi, trackpad and the internal SSD through NVMe SMART. Fan speeds and limits on any Mac that reports them.
+- Up to 29 sensors: every CPU core, GPU clusters, battery, power, Wi-Fi, trackpad and the internal SSD through NVMe SMART. Fan speeds and limits on any Mac that reports them.
 - A dashboard of widgets you can rearrange: forecast, sensors, this Mac, power, quick actions and heat sources.
 - A menu bar readout you compose from an icon, any sensor, fan speed, percent, a trend arrow and the profile name, and a popover with profiles and Boost.
 - Alerts for a high temperature, a fan that stops responding and a preset that switched on by itself.
@@ -25,7 +25,7 @@ First public release. Fan control works on the 16-inch MacBook Pro with M3 Pro (
 
 ### Safety
 - A privileged helper with an 8-second control lease. Fans return to macOS on quit, crash, sleep, a failed sensor, the thermal limit or a failed write, and the helper verifies it.
-- Fan control is enabled only on `Mac15,7` with macOS 27.
+- Fan control turns on only on Mac models it has been tested on. [See the list](https://github.com/huntly-digital/MacFanOverride/blob/main/docs/COMPATIBILITY.md).
 
 ### Tools
 - Command-line diagnostics: `--telemetry`, `--sample`, `--helper-status`.

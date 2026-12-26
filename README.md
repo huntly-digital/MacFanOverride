@@ -62,6 +62,8 @@ Presets can switch on by themselves while Xcode is open, at night or on battery.
 
 ## Supported Macs
 
+MacFanOverride runs on Macs with M-series chips and macOS 15 or later. What works on which model:
+
 | | Fan control | Named sensors | Fan speeds and SSD |
 |---|:---:|:---:|:---:|
 | **MacBook Pro 16" M3 Pro** (`Mac15,7`), macOS 27 | ✅ | ✅ | ✅ |
