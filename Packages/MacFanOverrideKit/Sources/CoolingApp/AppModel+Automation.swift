@@ -30,9 +30,9 @@ extension AppModel {
     }
 
     /// A momentary condition (a failed sensor read, a heat spike, a lost heartbeat) made the helper hand the
-    /// fans to macOS. Take them back 30 s later; a stalled fan or another owner stays with macOS.
+    /// fans to macOS. Take them back 30 s later, again and again while it lasts.
     private func resumeAfterHelperStop() {
-        guard let ended = cooling.helperEnded, [.invalidTemperature, .thermalLimit, .leaseExpired].contains(ended.issue),
+        guard let ended = cooling.helperEnded, ended.issue.passes,
               clock.uptime - ended.at >= 30, selectedID != CoolingPreset.system.id, !asleep,
               cooling.activeProfileID != selectedID, cooling.startingProfileID == nil, canApply(selectedID) else { return }
         select(profile: selectedID, automatic: true, keepBoost: true)

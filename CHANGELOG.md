@@ -2,6 +2,11 @@
 
 All notable changes to MacFanOverride are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Fixed
+- A profile that the helper ended because the CPU was too hot could stay off until you chose it again: the app was not told why the session ended, and gave up after one refused retry. It now tries every 30 seconds until the profile is back, without opening its window each time.
+
 ## [1.0.0] - 2026-12-27
 
 First public release, for Macs with M-series chips and macOS 15 or later. It replaces the build of 26 December (33), which controlled the fans only on `Mac15,7` with macOS 27.

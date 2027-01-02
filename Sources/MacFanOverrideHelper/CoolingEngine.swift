@@ -308,6 +308,9 @@ final class CoolingEngine {
         guard !sleeping else { return reply("unavailable", "The Mac is going to sleep.") }
         guard r.version == 1, (1...2).contains(r.targets.count) else { return reply("invalid", "Invalid request.") }
         if r.targets.allSatisfy({ $0 == nil }) { return release(sender: sender, lease: r.lease) }
+        // `tick` may have ended this session since the app last heard from the helper.
+        if let failure = lastFailure, failure.token == r.lease,
+           let result = failureReply(sender, snapshot: try? snapshot()) { return result }
         if !claims.isEmpty || client != nil {
             guard client == sender, token == r.lease, now() < leaseDeadline else {
                 return reply("conflict", "Another session is active or recovery is in progress.")

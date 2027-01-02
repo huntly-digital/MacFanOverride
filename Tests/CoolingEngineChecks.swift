@@ -301,6 +301,22 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
         print("PASS hot silicon allows only speeds at or above macOS, critical only maximum, missing sensors refuse")
     }
 
+    /// The app may send new speeds before it asks for the status: it must learn why the session ended, not just that it did.
+    @Test(arguments: [CoolingIssue.thermalLimit, .leaseExpired]) static func endedSessionTellsTheNextApplyWhy(issue: CoolingIssue) throws {
+        let f = Fake(), e = try f.engine(), token = apply(e).lease!
+        seconds(5, e, f, token)
+        if issue == .thermalLimit { f.level = .critical } else { f.time += 9 }
+        e.tick()
+        f.level = .normal
+        let handingBack = apply(e, 3500, 3500, token)
+        #expect(handingBack.state == "recovery" && handingBack.issue == issue)
+        finishHandoff(e, f)
+        let handedBack = apply(e, 3500, 3500, token)
+        #expect(handedBack.state == "rejected" && handedBack.issue == issue && f.records.isEmpty)
+        #expect(e.apply(.init(version: 1, targets: [3500, 3500], lease: token), sender: other).issue == nil)
+        #expect(apply(e).state == "starting")
+    }
+
     @Test static func hotSiliconIgnoresReadingJitter() throws {
         // macOS holds a fan at its minimum and the tachometer reads a little above it at the takeover.
         let f = Fake(), e = try f.engine()

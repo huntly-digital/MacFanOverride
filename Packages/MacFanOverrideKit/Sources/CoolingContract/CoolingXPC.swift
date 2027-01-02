@@ -70,6 +70,9 @@ public enum CoolingIssue: String, Codable, Sendable {
     case invalidTemperature, targetRejected, leaseExpired, thermalLimit
     case checkTooHot, checkFansBusy, returnTimeout
 
+    /// A momentary condition: the app takes the fans back by itself. A stalled fan or another owner stays with macOS.
+    public var passes: Bool { [.invalidTemperature, .thermalLimit, .leaseExpired].contains(self) }
+
     /// English text, which is also the key of its translation in the core catalog.
     public var text: String {
         switch self {

@@ -44,8 +44,8 @@ actor ScriptedChannel: CoolingChannel {
     func rejectApplies() { rejecting = true }
     /// Fans that keep this RPM whatever their target; the others follow it at once.
     func hold(_ speeds: [Int: Int]) { held = speeds }
-    /// The helper ends a live session over the thermal limit.
-    func overheat() { overheated = true }
+    /// The helper ends a live session over the thermal limit and refuses a new one until the heat passes.
+    func overheat(_ on: Bool = true) { overheated = on }
     /// The helper's own die reads fail once and it ends the live session.
     func glitchSensors() { glitch = true }
     private var glitch = false

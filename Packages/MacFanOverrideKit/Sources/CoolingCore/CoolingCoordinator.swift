@@ -62,8 +62,10 @@ public final class CoolingCoordinator {
     private var lastReadback = -Double.infinity
     private var notice: LocalizedStringResource?
     private var failure: (text: LocalizedStringResource, readings: String)?
-    /// Why and when the helper ended a live session; a new activation clears it.
+    /// Why and when the helper ended a live session or refused a new one; a new activation clears it.
     public private(set) var helperEnded: (issue: CoolingIssue, at: TimeInterval)?
+    /// The latest activation is a retry nobody asked for: its refusal must not open the window.
+    private var retrying = false
     private var blockedPreset: CoolingPreset?
     private var unavailableFans = Set<Int>()
     private var updatingHelper = false
@@ -366,11 +368,12 @@ public final class CoolingCoordinator {
     }
 
     @discardableResult
-    public func activate(_ preset: CoolingPreset, targets: @escaping () -> [Int?]) -> Bool {
+    public func activate(_ preset: CoolingPreset, automatic: Bool = false, targets: @escaping () -> [Int?]) -> Bool {
         // Never retain a hardware command across approval or a qualification probe.
         pending = nil
         notice = nil
         failure = nil
+        retrying = automatic && helperEnded != nil
         helperEnded = nil
         blockedPreset = nil
         let decided = action(for: preset)
@@ -568,7 +571,7 @@ public final class CoolingCoordinator {
                 guard ticket == generation else { return }
                 running = nil
                 guard enabled else {
-                    let alert = forUser || pendingActivation
+                    let alert = (forUser || pendingActivation) && !retrying
                     disconnect()
                     if alert { onActivationFailure?() }
                     return
@@ -579,7 +582,7 @@ public final class CoolingCoordinator {
                 }
                 updateError = nil
                 unanswered = 0
-                let failedSession = session != nil && result.failedTargets != nil
+                let failedSession = session != nil && result.failedTargets != nil && result.issue?.passes != true
                 // Every target change flips starting/confirmed; only other changes and failures are worth a line.
                 let routine = ["starting", "confirmed"].contains(result.state) && ["starting", "confirmed"].contains(reply?.state ?? "")
                 if (result.state != reply?.state && !routine) || result.issue != nil || result.failedTargets != nil {
@@ -605,10 +608,10 @@ public final class CoolingCoordinator {
                 let isStatus: Bool
                 if case .status = operation { isStatus = true } else { isStatus = false }
                 let accepted = drain(afterStatus: isStatus)
-                if failed || failedSession || (hadWaitingActivation && !accepted) { onActivationFailure?() }
+                if failedSession || (!retrying && (failed || (hadWaitingActivation && !accepted))) { onActivationFailure?() }
             } catch {
                 guard ticket == generation else { return }
-                let alert = forUser || pendingActivation
+                let alert = (forUser || pendingActivation) && !retrying
                 let idle = session == nil && probe == nil && checkStarted == nil
                 var checking = checkStarted != nil
                 if case .qualify = operation { checking = true }
@@ -729,7 +732,10 @@ public final class CoolingCoordinator {
             let readings = failedReadings(result)
             let detail = result.issue?.explanation ?? coolingText(result.message)
             failure = (detail, readings.isEmpty ? "" : readings + " RPM.")
-            if previous != nil, let issue = result.issue { helperEnded = (issue, now()) }
+            // Later status replies repeat the failure and must not restart the wait.
+            var refused = false
+            if case .apply = operation { refused = true }
+            if previous != nil || refused, let issue = result.issue { helperEnded = (issue, now()) }
             notice = nil
             reportStall(result, in: previous)
             return

@@ -91,6 +91,32 @@ struct StallAlertTests {
         #expect(rig.model.activeID == rig.model.selectedID)
     }
 
+    /// Under a long load the retry is refused too. It goes on quietly: each refusal would open the window over the person's work.
+    @MainActor @Test func profileReturnsOnceTheHeatPasses() async throws {
+        let rig = try await driving(CoolingPreset.adaptiveID)
+        var windows = 0
+        rig.model.cooling.onActivationFailure = { windows += 1 }
+        await rig.channel.overheat()
+        await rig.poll(seconds: 100, rpm: [1500, 1500])
+        #expect(rig.model.activeID != rig.model.selectedID)
+        #expect(await rig.channel.applied.count >= 3)
+        await rig.channel.overheat(false)
+        await rig.poll(seconds: 40, rpm: [1500, 1500])
+        #expect(rig.model.activeID == rig.model.selectedID)
+        #expect(windows == 0)
+    }
+
+    /// A choice the person makes on a hot Mac still opens the window with the reason.
+    @MainActor @Test func refusedChoiceOpensTheWindow() async throws {
+        let rig = try await select(CoolingPreset.system.id)
+        var windows = 0
+        rig.model.cooling.onActivationFailure = { windows += 1 }
+        await rig.channel.overheat()
+        rig.model.select(profile: CoolingPreset.adaptiveID)
+        await rig.poll(seconds: 10, rpm: [1500, 1500])
+        #expect(windows == 1)
+    }
+
     /// A helper too busy to answer in time, once or again when the profile is retried, must not leave it off for good.
     @MainActor @Test(arguments: [1, 2]) func profileReturnsAfterUnansweredRequests(count: Int) async throws {
         let rig = try await driving(CoolingPreset.adaptiveID)
