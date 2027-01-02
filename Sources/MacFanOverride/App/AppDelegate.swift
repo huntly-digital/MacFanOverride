@@ -236,6 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func askToQualify() {
+        if details?.window?.isVisible != true { showDetails() } // Boost in the popover can ask with the window closed
         // With no window to ask in, the check does not run.
         guard let window = details?.window ?? NSApp.keyWindow else { model.confirmQualification(false); return }
         let prompt = NSAlert()

@@ -33,6 +33,35 @@ struct ProfileTests {
         #expect(model.selectedID == CoolingPreset.adaptiveID && !model.boost)
     }
 
+    @MainActor @Test func boostWaitsUntilTheFansHaveSettled() async {
+        let (model, channel, _, _, _) = makeModel(untested: true)
+        await channel.endCheck(passed: true)
+        model.ingest(fans: twoFans)
+        model.ingest(thermals: cpu(60))
+        await connect(model)
+        await channel.hold([0: 1500])
+        model.select(profile: CoolingPreset.adaptiveID)
+        await waitUntil { model.cooling.startingProfileID != nil }
+        model.toggleBoost()
+        #expect(!model.boost && model.selectedID == CoolingPreset.adaptiveID && model.toast?.isEmpty == false)
+    }
+
+    @MainActor @Test func boostConnectsTheHelperFirst() {
+        let registered = Locked(0)
+        let clock = ManualClock()
+        let cooling = CoolingCoordinator(channel: ScriptedChannel(now: { clock.uptime }), controlAvailable: true,
+                                         serviceStatus: { .notRegistered }, register: { registered.withLock { $0 += 1 } })
+        let defaults = UserDefaults(suiteName: "test-" + UUID().uuidString)!
+        let model = AppModel(prefs: AppPreferences(defaults: defaults), store: PresetStore(defaults: defaults), cooling: cooling,
+                             notifier: FakeNotifier(), activity: FakeActivity(), clock: clock, loginItem: FakeLoginItem())
+        model.ingest(fans: .values([]))
+        model.toggleBoost()
+        #expect(registered.value == 0 && !model.boost) // no fans, nothing to connect
+        model.ingest(fans: twoFans)
+        model.toggleBoost()
+        #expect(registered.value == 1 && !model.boost && model.selectedID == CoolingPreset.system.id)
+    }
+
     @MainActor @Test func choosingAProfileEndsBoostForGood() async {
         let (model, _, _, _, clock) = makeModel()
         model.ingest(fans: twoFans)
@@ -287,19 +316,23 @@ struct OtherMacTests {
         #expect(model.qualifyPrompt != nil)
     }
 
-    @MainActor @Test func passedCheckKeepsTheBoostTimer() async {
+    @MainActor @Test func boostAsksForTheCheckAndStartsOnlyAfterAPass() async {
         let (model, channel) = await Self.start()
-        model.select(profile: CoolingPreset.adaptiveID)
+        model.select(profile: CoolingPreset.system.id)
         model.toggleBoost()
-        model.setUp()
+        #expect(!model.boost && model.boostEnds == nil && model.selectedID == CoolingPreset.system.id)
+        #expect(model.qualifyPrompt?.id == CoolingPreset.turbo.id)
         model.confirmQualification(true)
         await waitUntil { !model.cooling.needsCheck }
+        model.toggleBoost()
+        #expect(!model.boost && model.toast?.isEmpty == false) // the check is running
         await channel.endCheck(passed: true)
         model.tick(visible: true)
         await waitUntil { model.checkResult != nil }
-        model.tick(visible: true)
+        #expect(await channel.applied.isEmpty)
+        model.toggleBoost()
+        #expect(model.boost && model.boostEnds != nil)
         await waitForApply([5500], on: channel)
-        #expect(model.boost && model.boostReturnName != nil)
     }
 
     @MainActor @Test func tuneWaitsForTheCheck() async {

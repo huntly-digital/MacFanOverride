@@ -7,6 +7,7 @@ All notable changes to MacFanOverride are listed here. The format follows [Keep 
 ### Fixed
 - A profile that the helper ended because the CPU was too hot could stay off until you chose it again: the app was not told why the session ended, and gave up after one refused retry. It now tries every 30 seconds until the profile is back, without opening its window each time.
 - Full speed for a hot CPU waited until the fans had settled at the previous speed, and the helper could hand them to macOS in the meantime. It is now sent at once.
+- Boost counted down on a Mac whose fans had not passed the check, although macOS still controlled them. It now starts only when full speed can be applied. Otherwise it opens the fan check or the helper setup, or says why it cannot start ([#2](https://github.com/huntly-digital/MacFanOverride/issues/2)).
 
 ### Changed
 - While a profile waits for its next try, the dashboard says so with a countdown and shows that macOS is in control, instead of "Starting…".

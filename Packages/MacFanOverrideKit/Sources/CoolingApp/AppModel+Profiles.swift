@@ -96,6 +96,9 @@ extension AppModel {
     public func toggleBoost() {
         if let back = boostReturnID {
             select(profile: back)
+        } else if !canApply(CoolingPreset.turbo.id) {
+            // Nothing starts: the chosen profile stays, and the person gets the missing step or the reason.
+            if !fanless, !prepare(.turbo) { showToast(cooling.statusText(for: .turbo)) }
         } else {
             let back = resumeID ?? selectedID
             select(profile: CoolingPreset.turbo.id, keepBoost: true)
@@ -112,12 +115,18 @@ extension AppModel {
     // MARK: Helper
 
     public func setUp() {
-        switch cooling.action(for: selected) {
-        case .activate: select(profile: selectedID)
+        if cooling.action(for: selected) == .activate { select(profile: selectedID) } else { prepare(selected) }
+    }
+
+    /// Opens the step `preset` needs first: the helper's setup or the fan check. `false` when there is none to open.
+    @discardableResult
+    private func prepare(_ preset: CoolingPreset) -> Bool {
+        switch cooling.action(for: preset) {
         case .setup: cooling.setup()
-        case .qualify: if cooling.needsQualification || cooling.needsCheck { qualifyPrompt = selected } else { cooling.setup() }
-        case .wait, .unavailable: break
+        case .qualify: if cooling.needsQualification || cooling.needsCheck { qualifyPrompt = preset } else { cooling.setup() }
+        case .activate, .wait, .unavailable: return false
         }
+        return true
     }
 
     /// After a pass the chosen profile takes over on the next tick, like after a restart.
