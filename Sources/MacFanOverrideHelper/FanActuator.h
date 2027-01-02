@@ -15,6 +15,8 @@ bool MFSetDiagnostic(bool enabled);
 bool MFCompetingApp(void);
 // 0: below 85 °C, 1: hot, 2: 100 °C or more, -1: the die zones could not be read.
 int MFThermalLevel(void);
+// The hottest die zone of the last MFThermalLevel, for the log. Hardware queue only.
+const char *MFHottestZone(double *celsius);
 bool MFWatchPower(void (*onSleepOrWake)(intptr_t, bool));
 void MFAcknowledgeSleep(intptr_t token);
 #endif

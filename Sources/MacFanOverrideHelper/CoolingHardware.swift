@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import IOKit.ps
+import os
 import CoolingContract
 
 struct MacCoolingIO: CoolingIO {
@@ -61,6 +62,15 @@ struct MacCoolingIO: CoolingIO {
         default: return .critical
         }
     }
+
+    var heat: String {
+        var celsius = 0.0
+        let zone = String(cString: MFHottestZone(&celsius))
+        return zone + " \(Int(celsius.rounded())) °C, macOS thermal state \(ProcessInfo.processInfo.thermalState.rawValue)"
+    }
+
+    private static let log = Logger(subsystem: coolingAppID, category: "helper")
+    func record(_ event: String) { Self.log.notice("\(event, privacy: .public)") }
 }
 
 struct PmsetLowPowerSwitch: LowPowerSwitch {

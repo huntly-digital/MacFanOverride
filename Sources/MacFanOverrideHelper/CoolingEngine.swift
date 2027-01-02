@@ -25,6 +25,9 @@ protocol CoolingIO {
     func auto(_ index: Int, diagnostic: Bool) -> Bool
     func setDiagnostic(_ enabled: Bool) -> Bool
     func thermalLevel() -> CoolingThermal
+    /// What the last `thermalLevel()` was decided on, for the log.
+    var heat: String { get }
+    func record(_ event: String)
 }
 
 /// Hottest qualified die zone, read by the helper itself.
@@ -347,7 +350,7 @@ final class CoolingEngine {
             leaseDeadline = now() + 8
             if let wish = r.lowPower { updateLowPower(wish) }
             return status(sender)
-        } catch { return fail(error, sender: sender) }
+        } catch { return fail(error, sender: sender, asked: speeds) }
     }
 
     // Turns Low Power Mode on only when it is off and nobody declined it; never touches the user's own.
@@ -596,16 +599,24 @@ final class CoolingEngine {
         return result
     }
 
-    private func fail(_ error: Error, sender: UUID) -> CoolingReply {
+    private func fail(_ error: Error, sender: UUID, asked: [Int] = []) -> CoolingReply {
         check = nil
         var issue: CoolingIssue?
         if case let CoolingFailure.control(code) = error { issue = code }
+        let s = try? snapshot()
+        // The handback clears all of this.
+        let before = claims.keys.sorted().compactMap { claims[$0]?.original.actual }
+        io.record("""
+            \(client == nil ? "session refused" : startDeadline == nil ? "session ended" : "spin-up ended"): \
+            \(issue?.rawValue ?? error.localizedDescription); held \(desired), asked \(asked), before \(before), \
+            now \(s?.fans.map(\.actual) ?? []); \(io.heat)\(client == nil ? "" : "; lease \(Int(leaseDeadline - now())) s")
+            """)
         guard let owner = client, let oldToken = token else {
-            var result = reply("rejected", error.localizedDescription, try? snapshot())
+            var result = reply("rejected", error.localizedDescription, s)
             result.issue = issue
             return result
         }
-        let actual = (try? snapshot())?.fans.map { Optional($0.actual) } ?? desired.map { _ in nil }
+        let actual = s?.fans.map { Optional($0.actual) } ?? desired.map { _ in nil }
         let wanted = desired.map(Optional.init)
         let restored = abandon()
         lastFailure = (owner, oldToken, error.localizedDescription, issue, wanted, actual)

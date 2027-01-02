@@ -106,6 +106,22 @@ struct StallAlertTests {
         #expect(windows == 0)
     }
 
+    /// The dashboard says when the profile is tried again; choosing macOS calls that off.
+    @MainActor @Test func plannedRetryIsShownUntilMacOSIsChosen() async throws {
+        let rig = try await driving(CoolingPreset.adaptiveID)
+        #expect(rig.model.retryIn == nil)
+        await rig.channel.overheat()
+        await rig.poll(seconds: 4, rpm: [1500, 1500])
+        let first = try #require(rig.model.retryIn)
+        await rig.poll(seconds: 10, rpm: [1500, 1500])
+        #expect(first <= 30 && rig.model.retryIn == first - 10)
+        rig.model.select(profile: CoolingPreset.system.id)
+        #expect(rig.model.retryIn == nil)
+        let applied = await rig.channel.applied.count
+        await rig.poll(seconds: 60, rpm: [1500, 1500])
+        #expect(await rig.channel.applied.count == applied)
+    }
+
     /// A choice the person makes on a hot Mac still opens the window with the reason.
     @MainActor @Test func refusedChoiceOpensTheWindow() async throws {
         let rig = try await select(CoolingPreset.system.id)

@@ -189,6 +189,8 @@ static void checkOtherControllers(void) {
 static void checkUnmappedZones(void) {
     assert(MFThermalLevel() == 0);            // an idle GPU below zero does not count
     zones[3] = 85; assert(MFThermalLevel() == 1); // one hot zone among cool ones is enough
+    double celsius;
+    assert(strcmp(MFHottestZone(&celsius), "Tp04") == 0 && celsius == 85);
     zones[1] = 100; assert(MFThermalLevel() == 2);
     zones[1] = 279; assert(MFThermalLevel() == 1); // nonsense
     zones[1] = 45; zones[3] = 61;
@@ -201,6 +203,7 @@ static void checkUnmappedZones(void) {
     testedMac = true;
     assert(MFThermalLevel() == 0 && openConnections == 0);
     zones[2] = 101; assert(MFThermalLevel() == 2);
+    assert(strcmp(MFHottestZone(&celsius), "Te05") == 0 && celsius == 101);
 }
 
 int main(void) {

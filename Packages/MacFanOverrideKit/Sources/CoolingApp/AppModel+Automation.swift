@@ -29,12 +29,17 @@ extension AppModel {
         shaped = nil
     }
 
+    /// Seconds until the chosen profile is tried again; nil when no retry is planned.
+    public var retryIn: Int? {
+        guard let ended = observedCooling.helperEnded, ended.issue.passes, selectedID != CoolingPreset.system.id,
+              cooling.activeProfileID != selectedID, cooling.startingProfileID == nil else { return nil }
+        return max(0, Int((ended.at + 30 - clock.uptime).rounded(.up)))
+    }
+
     /// A momentary condition (a failed sensor read, a heat spike, a lost heartbeat) made the helper hand the
     /// fans to macOS. Take them back 30 s later, again and again while it lasts.
     private func resumeAfterHelperStop() {
-        guard let ended = cooling.helperEnded, ended.issue.passes,
-              clock.uptime - ended.at >= 30, selectedID != CoolingPreset.system.id, !asleep,
-              cooling.activeProfileID != selectedID, cooling.startingProfileID == nil, canApply(selectedID) else { return }
+        guard retryIn == 0, !asleep, canApply(selectedID) else { return }
         select(profile: selectedID, automatic: true, keepBoost: true)
     }
 

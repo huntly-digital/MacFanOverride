@@ -31,6 +31,8 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
     }
     func hasCompetitor() -> Bool { competitor }
     func thermalLevel() -> CoolingThermal { thermal ? level : .invalid }
+    var heat = "Tp0V 101 °C", events = [String]()
+    func record(_ event: String) { events.append(event) }
     func load() throws -> [Int: CoolingClaim] { records }
     func save(_ next: [Int: CoolingClaim]) throws {
         if failSave { throw CoolingFailure.reason("disk") }
@@ -315,6 +317,26 @@ private final class Fake: CoolingIO, CoolingJournal, LowPowerSwitch {
         #expect(handedBack.state == "rejected" && handedBack.issue == issue && f.records.isEmpty)
         #expect(e.apply(.init(version: 1, targets: [3500, 3500], lease: token), sender: other).issue == nil)
         #expect(apply(e).state == "starting")
+    }
+
+    /// After the handback nothing of this is left to read: the log line is the only evidence.
+    @Test static func failureLeavesItsEvidenceInTheLog() throws {
+        let f = Fake(), e = try f.engine()
+        f.update(0, actual: 2000); f.update(1, actual: 2100)
+        let token = apply(e).lease!
+        f.time += 1; e.tick()
+        f.level = .critical
+        _ = apply(e, 3500, 3600, token)
+        #expect(f.events == ["spin-up ended: thermalLimit; held [3000, 3000], asked [3500, 3600], before [2000, 2100], now [3000, 3000]; Tp0V 101 °C; lease 7 s"])
+        finishHandoff(e, f)
+        _ = apply(e)
+        #expect(f.events.last == "session refused: thermalLimit; held [], asked [3000, 3000], before [], now [3000, 3000]; Tp0V 101 °C")
+        f.level = .normal
+        let next = apply(e).lease!
+        seconds(5, e, f, next)
+        f.time += 9; e.tick()
+        #expect(f.events.last == "session ended: leaseExpired; held [3000, 3000], asked [], before [3000, 3000], now [3000, 3000]; Tp0V 101 °C; lease -1 s")
+        #expect(f.events.count == 3)
     }
 
     @Test static func hotSiliconIgnoresReadingJitter() throws {

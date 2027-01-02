@@ -15,7 +15,13 @@ The app reads sensors and draws the interface as your user. A separate helper, a
 - **Sleep.** The fans go back to macOS before sleep, and your profile returns after waking.
 - **One owner.** The helper does not take the fans while Macs Fan Control or TG Pro is running. If one of them starts during a session, both fans go back to macOS at once. If it has already set its own speed on one of two fans, the helper changes nothing until that app quits: the fans share one control flag, and clearing it would take the other app's fan away. Our fan keeps its last speed until then. On Macs without that flag our fan goes back on its own.
 
-After a short interruption, such as too much heat, a failed sensor read or a lost connection, the profile comes back by itself 30 seconds later. If the helper still refuses it, the app tries again every 30 seconds. A fan that failed stays with macOS until you choose a profile again.
+After a short interruption, such as too much heat, a failed sensor read or a lost connection, the profile comes back by itself 30 seconds later. If the helper still refuses it, the app tries again every 30 seconds, and the dashboard counts down to the next try. A fan that failed stays with macOS until you choose a profile again.
+
+The helper logs why it ended or refused a session:
+
+```bash
+log show --last 1h --predicate 'subsystem == "com.huntlydigital.mac-fan-override"'
+```
 
 What the helper accepts and writes is listed in [SECURITY.md](../SECURITY.md).
 

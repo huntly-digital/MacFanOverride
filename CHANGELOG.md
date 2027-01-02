@@ -6,6 +6,11 @@ All notable changes to MacFanOverride are listed here. The format follows [Keep 
 
 ### Fixed
 - A profile that the helper ended because the CPU was too hot could stay off until you chose it again: the app was not told why the session ended, and gave up after one refused retry. It now tries every 30 seconds until the profile is back, without opening its window each time.
+- Full speed for a hot CPU waited until the fans had settled at the previous speed, and the helper could hand them to macOS in the meantime. It is now sent at once.
+
+### Changed
+- While a profile waits for its next try, the dashboard says so with a countdown and shows that macOS is in control, instead of "Starting…".
+- The helper writes to the system log why it ended or refused a session: the limit, the speeds, the hottest zone and the thermal state of macOS.
 
 ## [1.0.0] - 2026-12-27
 

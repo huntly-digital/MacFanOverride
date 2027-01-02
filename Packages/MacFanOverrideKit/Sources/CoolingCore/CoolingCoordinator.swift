@@ -531,7 +531,7 @@ public final class CoolingCoordinator {
             if !permitted(session.preset, targets) {
                 start(.release(session.lease), caller: "tick: targets \(targets)")
                 notice = "Readings are stale. Handoff to macOS was requested."
-            } else if (targets != session.targets || lowPower != session.lowPower) && reply?.state != "starting" {
+            } else if (targets != session.targets || lowPower != session.lowPower) && (reply?.state != "starting" || isMaximum(targets)) {
                 start(.apply(session.preset, targets, session.lease, lowPower))
             } else {
                 start(.heartbeat(session.lease))
@@ -540,6 +540,9 @@ public final class CoolingCoordinator {
             refreshStatus()
         }
     }
+
+    /// Full speed answers heat and cannot wait for a spin-up to end. Other changes do: the helper gives a spin-up 30 s in all.
+    private func isMaximum(_ targets: [Int?]) -> Bool { !targets.isEmpty && targets == reply?.fans.map(\.maximum) }
 
     public func retirePreset(_ id: String) {
         if case .activate(let preset, _) = pending, preset.id == id { pending = nil }

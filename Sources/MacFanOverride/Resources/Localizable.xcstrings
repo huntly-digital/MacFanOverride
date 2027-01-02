@@ -107,6 +107,16 @@
         }
       }
     },
+    "%@ tries again in %lld s": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: повтор через %lld с"
+          }
+        }
+      }
+    },
     "%@ · %@": {
       "shouldTranslate": false
     },
@@ -2000,6 +2010,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Завершить MacFanOverride"
+          }
+        }
+      }
+    },
+    "Returning to macOS…": {
+      "localizations": {
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Возврат к macOS…"
           }
         }
       }

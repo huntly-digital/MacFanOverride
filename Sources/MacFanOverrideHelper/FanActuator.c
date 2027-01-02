@@ -130,11 +130,19 @@ bool MFSetDiagnostic(bool enabled) {
 
 static int levelOf(double celsius) { return celsius >= 100 ? 2 : celsius >= 85; }
 
+static char hottestZone[5];
+static double hottest;
+static void noteZone(const char *key, double celsius) {
+    if (celsius <= hottest) return;
+    hottest = celsius;
+    strlcpy(hottestZone, key, sizeof(hottestZone));
+}
+const char *MFHottestZone(double *celsius) { *celsius = hottest; return hottestZone; }
+
 // A Mac without a sensor map: the hottest of all die zones its controller lists.
 static int unmappedLevel(io_connect_t c) {
     const char (*keys)[5];
     const int count = FMDieKeys(c, &keys);
-    double hottest = 0;
     int cpuZones = 0;
     for (int i=0; i<count; i++) {
         double v;
@@ -142,7 +150,7 @@ static int unmappedLevel(io_connect_t c) {
         // A zone that is switched off reports nonsense on either side of this range.
         if (v < 15 || v > 125) continue;
         if (keys[i][1] != 'g') ++cpuZones;
-        if (v > hottest) hottest = v;
+        noteZone(keys[i], v);
     }
     return cpuZones < 3 ? -1 : levelOf(hottest);
 }
@@ -156,6 +164,7 @@ int MFThermalLevel(void) {
     io_connect_t c = FMOpenSMC();
     if (!c) { os_log(OS_LOG_DEFAULT, "MacFanOverride helper: die read could not open AppleSMC"); return -1; }
     int level = 0;
+    hottest = 0; hottestZone[0] = 0;
     if (!FMIsMac15_7()) { level = unmappedLevel(c); FMCloseSMC(c); return level; }
     for (unsigned i=0; i<sizeof(keys)/sizeof(keys[0]); i++) {
         double v; char type[5];
@@ -167,7 +176,8 @@ int MFThermalLevel(void) {
                    keys[i], read, type, read ? v : -1.0);
             level = -1; break;
         }
-        if (levelOf(v) > level) level = levelOf(v);
+        noteZone(keys[i], v);
+        level = levelOf(hottest);
     }
     FMCloseSMC(c);
     return level;

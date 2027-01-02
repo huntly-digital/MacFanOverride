@@ -591,20 +591,50 @@ struct UnverifiedSystemChecks {
 }
 
 struct RetargetChecks {
+    static func response(_ state: String, rpm: [Int], targets: [Int?], lease: String? = nil) -> CoolingReply {
+        let fans = rpm.indices.map { i in
+            CoolingFan(index: i, mode: targets[i] == nil ? 3 : 1, target: targets[i] ?? 0,
+                       actual: rpm[i], minimum: 1400, maximum: 5500 + i)
+        }
+        return CoolingReply(state: state, message: "", lease: lease, fans: fans,
+                            verified: state == "confirmed" ? [0, 1] : [], helperBuild: "11", pairedControl: true,
+                            systemControlConfirmed: state == "automatic")
+    }
+
+    /// A hot CPU needs full speed at once: the helper hands the fans to macOS if the maximum waits for the spin-up to end.
+    @Test @MainActor static func maximumDoesNotWaitForTheSpinUp() async throws {
+        let fake = FakeChannel()
+        let coordinator = CoolingCoordinator(channel: fake, controlAvailable: true, serviceStatus: { .enabled },
+                                             register: { fatalError("Unexpected registration") }, expectedHelperBuild: "11")
+        let fixed = CoolingPreset(name: "Desk", rules: [.fixed(rpm: 2600), .fixed(rpm: 3200)])
+        let goals: [Int?] = [2600, 3200], faster: [Int?] = [2700, 3300], full: [Int?] = [5500, 5501]
+        coordinator.refreshStatus()
+        try await fake.respond(.status, response("automatic", rpm: [0, 0], targets: [nil, nil]))
+        try await CoordinatorChecks.wait { coordinator.activeProfileID == "system" }
+        #expect(coordinator.activate(fixed) { goals })
+        try await fake.respond(.apply(goals, nil), response("starting", rpm: [0, 300], targets: goals, lease: "R"))
+        try await CoordinatorChecks.wait { coordinator.startingProfileID == fixed.id }
+        var answered = false
+        coordinator.onChange = { answered = true }
+
+        // Any other change waits: the helper gives one spin-up 30 s in all.
+        coordinator.tick(presetTargets: { _ in faster }, visible: false)
+        answered = false
+        try await fake.respond(.heartbeat("R"), response("starting", rpm: [900, 900], targets: goals, lease: "R"))
+        try await CoordinatorChecks.wait { answered }
+        coordinator.tick(presetTargets: { _ in full }, visible: false)
+        answered = false
+        try await fake.respond(.apply(full, "R"), response("starting", rpm: [1500, 1500], targets: full, lease: "R"))
+        try await CoordinatorChecks.wait { answered }
+        coordinator.tick(presetTargets: { _ in full }, visible: false)
+        try await fake.expect(.heartbeat("R"))
+    }
+
     @Test @MainActor static func confirmedSessionStaysActiveWhileNewTargetSettles() async throws {
         let fake = FakeChannel()
         let coordinator = CoolingCoordinator(channel: fake, controlAvailable: true, serviceStatus: { .enabled },
                                              register: { fatalError("Unexpected registration") }, expectedHelperBuild: "11")
         let fixed = CoolingPreset(name: "Desk", rules: [.fixed(rpm: 2600), .fixed(rpm: 3200)])
-        func response(_ state: String, rpm: [Int], targets: [Int?], lease: String? = nil) -> CoolingReply {
-            let fans = rpm.indices.map { i in
-                CoolingFan(index: i, mode: targets[i] == nil ? 3 : 1, target: targets[i] ?? 0,
-                           actual: rpm[i], minimum: 1400, maximum: 5500)
-            }
-            return CoolingReply(state: state, message: "", lease: lease, fans: fans,
-                                verified: state == "confirmed" ? [0, 1] : [], helperBuild: "11", pairedControl: true,
-                                systemControlConfirmed: state == "automatic")
-        }
         let goals: [Int?] = [2600, 3200], next: [Int?] = [2700, 3300]
         coordinator.refreshStatus()
         try await fake.respond(.status, response("automatic", rpm: [0, 0], targets: [nil, nil]))

@@ -11,6 +11,9 @@ extension AppModel {
         if boost { return ("Boost", Color(hex: "#FF9F0A")) }
         if selectedID == CoolingPreset.system.id { return (L("macOS in control"), Tone.text3) }
         if activeID == selectedID { return (L("Controlling"), Tone.green) }
+        if observedCooling.helperEnded != nil {
+            return (activeID == CoolingPreset.system.id ? L("macOS in control") : L("Returning to macOS…"), Tone.warn)
+        }
         return (L("Starting…"), Tone.text3)
     }
 

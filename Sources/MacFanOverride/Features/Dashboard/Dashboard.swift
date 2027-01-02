@@ -150,7 +150,8 @@ private struct HelperBanner: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(model.needsCheck ? L("Fan control needs a check on this Mac")
                      : model.needsHelper ? L("Fan control needs the helper")
-                     : L("The profile is not in effect yet"))
+                     : model.retryIn.map { L("\(model.selected.displayName) tries again in \($0) s") }
+                     ?? L("The profile is not in effect yet"))
                     .font(.ui(12.5, .semibold))
                 Text(model.needsHelper && !model.needsCheck && model.isAdaptive
                      ? L("Until it is installed, macOS drives the fans and Adaptive only advises.")
